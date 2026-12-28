@@ -1,0 +1,795 @@
+const pArrow=(p,Wd)=>p.x===0?'⇠':p.x===Wd.w-1?'⇢':p.y===0?'⇡':'⇣';
+/* ---------- 畫面 ---------- */
+// ── 動畫排程：全部動畫共用一個節拍，平常每秒 30 次、省電模式 15 次。
+// 看不到的（捲到畫面外、手機上被視窗蓋住）和沒有東西在動的都不畫；全部都不用畫時只留低頻檢查，讓手機休息 ──
+const VIS={scene:true,mapvp:true,harv:true,stWin:true},FR=[];
+if(window.IntersectionObserver){const io=new IntersectionObserver(es=>{for(const e of es)VIS[e.target.id]=e.isIntersecting;frWake()});for(const k in VIS){const e=document.getElementById(k);if(e)io.observe(e)}}
+const mapLiveOn=()=>typeof P!=='undefined'&&P==='map'&&typeof mapTop!=='undefined'&&mapTop==='live';
+const eco=()=>!!(S&&S.set&&S.set.eco),covered=()=>innerWidth<=700&&!$('ov').hidden,seen=k=>k==='mapvp'?(mapLiveOn()&&!document.hidden):VIS[k]&&!document.hidden&&!covered();
+let frT=null,frIdle=false,frLast=0;
+function frame(fn,need){FR.push([fn,need])}
+function frArm(idle){frIdle=idle;frT=setTimeout(frPump,idle?100:Math.max(0,(eco()?66.7:33.3)-4-(performance.now()-frLast)))}
+function frPump(){frT=null;let run=[];try{if(!document.hidden&&S&&A)run=FR.filter(f=>f[1]())}catch(e){console.error(e)}if(!run.length)return frArm(true);
+ requestAnimationFrame(t=>{frLast=performance.now();try{for(const f of run)f[0](t)}finally{frArm(false)}})}
+function frWake(){if(frT&&frIdle){clearTimeout(frT);frArm(false)}}
+function shade(h,f){const n=parseInt(h.slice(1),16);return'#'+[16,8,0].map(s=>z(Math.round(((n>>s)&255)*f).toString(16))).join('')}
+function heroSVG(cls,adv,route){const c=CLS[cls],rr=adv&&route?c.routes[route]:null,coat=rr?rr.coat:c.coat;
+ const gear=cls==='sw'?`<g transform="rotate(25 50 42)"><rect x="48" y="14" width="4" height="32" rx="1" fill="${rr?'#f4f1d8':'#d6dde3'}"/><rect x="43" y="44" width="14" height="4" rx="1" fill="${rr?'#d4a52a':'#8a6a2f'}"/><rect x="48" y="47" width="4" height="9" fill="#5a3b22"/></g>`
+  :cls==='mg'?`<line x1="52" y1="20" x2="52" y2="76" stroke="#8a5a2b" stroke-width="3.5" stroke-linecap="round"/><circle cx="52" cy="17" r="5" fill="${rr?rr.cape:'#7fd3ff'}"/><circle cx="52" cy="17" r="8" fill="${rr?rr.cape:'#7fd3ff'}" opacity=".3"/>`
+  :`<path d="M49 26 Q63 46 49 66" stroke="${rr?rr.cape:'#7a4a20'}" stroke-width="3.5" fill="none" stroke-linecap="round"/><line x1="49" y1="26" x2="49" y2="66" stroke="#eee" stroke-width="1"/><rect x="10" y="34" width="6" height="18" rx="2" fill="#7a4a20"/>`;
+ const hat=cls==='mg'?`<path d="M17 21 L30 -2 Q33 -4 34 0 L47 21 Z" fill="${rr?shade(rr.coat,.6):'#4b2c7a'}"/><rect x="14" y="18" width="36" height="5" rx="2.5" fill="${rr?rr.cape:'#3a215f'}"/>`:'';
+ const cape=rr?`<path d="M20 38 L11 72 Q32 77 53 72 L44 38Z" fill="${rr.cape}"/>`:'';
+ const emb=rr&&route==='tank'?`<path d="M6 40 L16 36 L26 40 L24 56 L16 62 L8 56Z" fill="#cfd6dc" stroke="#6b7680"/>`:rr&&route==='sup'?`<path d="M30 46 h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4z" fill="#fff" opacity=".9"/>`:'';
+ return`<svg viewBox="0 -4 64 86" width="70" height="92" aria-hidden="true"><ellipse cx="32" cy="79" rx="17" ry="3.5" fill="#0003"/>${cape}<rect x="24" y="60" width="7" height="17" rx="2" fill="#3b2f2a"/><rect x="34" y="60" width="7" height="17" rx="2" fill="#3b2f2a"/><path d="M19 39 Q32 32 45 39 L47 63 Q32 68 17 63 Z" fill="${coat}"/><rect x="18" y="53" width="28" height="4" fill="${rr?'#d4a52a':'#5a3b22'}"/><circle cx="32" cy="26" r="12.5" fill="#f3d2b3"/><path d="M19.5 25 Q21 12 32 12 Q44 12 45 25 Q39 18 32 19.5 Q25 18 19.5 25Z" fill="${c.hair}"/><circle cx="27.5" cy="28" r="1.8" fill="#222"/><circle cx="36.5" cy="28" r="1.8" fill="#222"/><path d="M29 33 Q32 35 35 33" stroke="#9a5a44" stroke-width="1.3" fill="none"/>${hat}${gear}${emb}</svg>`}
+// 角色立繪：有圖檔的職業＋性別用「腳色姿勢」資料夾的圖，其餘沿用向量小人
+const POSE={'sw|f':'劍士_女','sw|m':'劍士_男','mg|m':'法師_男','mg|f':'法師_女','ar|f':'弓手_女','ar|m':'弓手_男'};
+// who：要照誰的髮型和頭盔畫；沒給就用預設造型
+function heroPic(cls,g,adv,route,sit,who){const w=who||{cls,g,adv,route},k=POSE[cls+'|'+g]&&lookPn(w);
+ return k?`<canvas class="pose${sit?' sit':''}" data-k="${k}_${sit?'坐姿':'站姿'}${lookKey(w)}" width="${PW}" height="${PH}" aria-hidden="true"></canvas>`:heroSVG(cls,adv,route)}
+// 原圖只載入一次並縮成 PW×PH 快取，之後每個畫面都從快取複製，移動和重繪才不會卡
+const PW=330,PH=440,POSE_C={};
+// 需要在遊戲裡左右翻轉的立繪（原圖面向左邊時加進來，並把 POSE_M 的 cx 改成 PW-cx）。男法師已換成朝右的新圖，目前沒有
+const POSE_FLIP=new Set([]),pFlip=k=>POSE_FLIP.has(k.replace(/_(站姿|坐姿)$/,''));
+function poseSrc(k){let o=POSE_C[k];if(o)return o;o=POSE_C[k]={};if(k.includes('@')){lookPose(k,o,()=>document.querySelectorAll('canvas.pose').forEach(paintPose));return o}const im=new Image();
+ im.onload=()=>{let c=im,w=im.naturalWidth,h=im.naturalHeight;while(w>PW*2){w=Math.round(w/2);h=Math.round(h/2);const t=document.createElement('canvas');t.width=w;t.height=h;const x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,w,h);c=t}
+  const f=document.createElement('canvas');f.width=PW;f.height=PH;const x=f.getContext('2d');x.imageSmoothingQuality='high';if(pFlip(k)){x.translate(PW,0);x.scale(-1,1)}x.drawImage(c,0,0,PW,PH);o.c=f;o.im=im;document.querySelectorAll('canvas.pose').forEach(paintPose)};
+ im.src=`腳色姿勢/${k}.png`;return o}
+function paintPose(cv){const o=poseSrc(cv.dataset.k);if(!o.c||cv._k===cv.dataset.k)return;cv._k=cv.dataset.k;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.imageSmoothingQuality='high';x.drawImage(cv.width>PW&&o.im&&!pFlip(cv.dataset.k)?o.im:o.c,0,0,cv.width,cv.height)}
+// 顯示得比較大的立繪（裝備欄）用兩倍解析度，直接從原圖畫，手機上才清楚
+const bigPic=h=>h.replace(`width="${PW}" height="${PH}"`,`width="${PW*2}" height="${PH*2}"`);
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches('canvas.pose'))paintPose(n);else n.querySelectorAll('canvas.pose').forEach(paintPose)}}).observe(document.documentElement,{childList:true,subtree:true});
+const RMQ=matchMedia('(prefers-reduced-motion: reduce)');
+// ── 攻擊動作：腳色攻擊動作/<女|男><職業>.png 是一排橫向連續動作，載入時自動切成數格 ──
+// 只在上方打怪欄播放。沒有對應圖檔的職業就維持原本的站姿。
+// 誰出的手，傷害數字、扣血與倒下就等誰的動作揮到（箭射到）那一刻才顯示。
+// hitBy：最近出手的人（null 主角、其餘是傭兵 id）；PEN：魔物 uid → 已經算進 HP、畫面上還沒扣的傷害
+let swAct=false,swHit=false,swImp=1,swQ=[],hitBy=null,dyMon=null,dyT=0;const PEN=new Map();
+function swFlush(){const q=swQ;swQ=[];q.forEach(f=>f())}
+function later(f){const a=hitBy&&CPA.get(hitBy);if(a&&a.q)a.q.push(f);else if(!hitBy&&swAct&&!swHit)swQ.push(f);else f()}
+const hpShow=m=>m.max?clamp((m.hp+(PEN.get(m.uid)||0))/m.max,0,1):1;
+function hurtLater(m,v,f){PEN.set(m.uid,(PEN.get(m.uid)||0)+v);later(()=>{const r=(PEN.get(m.uid)||0)-v;if(r>0)PEN.set(m.uid,r);else PEN.delete(m.uid);f()})}
+const vpop=(t,w,c)=>later(()=>pop(t,w,c));
+// 出手後多久打到：飛行物要加上飛行時間，近身和範圍技能在揮到一半多一點的地方
+const impT=(sid,cls,D)=>{const e=SKFX[sid];return(e?e.p:cls!=='sw')?D*.55+(e&&e.slow?.45:.28):D*.55};
+function swEnd(){if(!swAct)return;swAct=false;swFlush();$('swing').hidden=true;$('heroSvg').style.visibility=''}
+const ATK_C={},SWING_T=.45,SW_OY=160,swDur=()=>{const b=layT(atkKey())||SWING_T,a=A&&A.asp;return a&&a<b?Math.max(.16,a):b};let swRaf=0;
+function layFrames(im,L){const sx=im.naturalWidth/L.w,sy=im.naturalHeight/L.h;
+ return L.f.map(f=>{const r=f.r;let x0=1e9,y0=1e9,x1=0,y1=0;for(let i=0;i<r.length;i+=4){x0=Math.min(x0,r[i]);y0=Math.min(y0,r[i+1]);x1=Math.max(x1,r[i]+r[i+2]);y1=Math.max(y1,r[i+1]+r[i+3])}
+  const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;const x=c.getContext('2d');x.beginPath();for(let i=0;i<r.length;i+=4)x.rect(r[i]-x0,r[i+1]-y0,r[i+2],r[i+3]);x.clip();
+  x.drawImage(im,x0*sx,y0*sy,(x1-x0)*sx,(y1-y0)*sy,0,0,x1-x0,y1-y0);return{c,cx:f.cx-x0,feet:f.feet-y0,H:f.H||L.Href}})}
+const atkKey=()=>lookNm(S)+lookKey(S);
+function atkSrc(k){let o=ATK_C[k];if(o)return o;if(k.includes('@'))return lookAnim(k,'atk',ATK_C);o=ATK_C[k]={fr:null};const im=new Image(),L=ATK_LAY[k];o.Href=L&&L.Href;
+ im.onload=()=>{try{o.fr=L?layFrames(im,L):cutSheet(im)}catch(e){o.fr=[]}};im.onerror=()=>{o.fr=[]};im.src=L&&L.src||`腳色攻擊動作/${k}.png`;return o}
+// 走路動作：角色移動時取代站姿，依背景捲動的距離換格，腳步和地面對得上
+const WALK_C={};let wkPh=0,wkOn=false;
+function walkSrc(k){let o=WALK_C[k];if(o)return o;if(k.includes('@'))return lookAnim(k,'walk',WALK_C);o=WALK_C[k]={fr:null};const L=WALK_LAY[k];if(!L){o.fr=[];return o}o.Href=L.Href;
+ const im=new Image();im.onload=()=>{try{o.fr=layFrames(im,L)}catch(e){o.fr=[]}};im.onerror=()=>{o.fr=[]};im.src=L.src;return o}
+function heroFrame(f,ref){const pm=poseM(S),k=pm.H/(ref||f.H||1);
+ const cv=$('swing'),x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.imageSmoothingQuality='high';
+ x.drawImage(f.c,PW/2+pm.cx-f.cx*k,SW_OY+pm.feet-f.feet*k,f.c.width*k,f.c.height*k);cv.hidden=false;$('heroSvg').style.visibility='hidden'}
+function walkTick(dt,v){if(swAct||!S)return;const o=walkSrc(atkKey()),on=v>8&&o.fr&&o.fr.length&&A.ph!=='dead';
+ if(on){wkPh=(wkPh+v*dt/(o.st||48))%1;heroFrame(frAt(o,wkPh),o.Href);wkOn=true}
+ else if(wkOn){wkOn=false;wkPh=0;$('swing').hidden=true;$('heroSvg').style.visibility=''}}
+function cutSheet(im){
+ const sc=Math.min(1,900/im.naturalHeight),w=Math.round(im.naturalWidth*sc),h=Math.round(im.naturalHeight*sc);
+ const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');cx.drawImage(im,0,0,w,h);
+ const D=cx.getImageData(0,0,w,h).data,N=w*h,al=new Uint8Array(N);for(let i=0;i<N;i++)al[i]=D[i*4+3];
+ // 1) 找出每格人物的身體（不透明像素最密集的直條）
+ const col=new Int32Array(w);for(let y=0;y<h;y++)for(let i=0;i<w;i++)if(al[y*w+i]>40)col[i]++;
+ let mx=0;for(const v of col)if(v>mx)mx=v;const thr=mx*.35,runs=[];
+ for(let i=0;i<w;){if(col[i]>thr){const a=i;while(i<w&&col[i]>thr)i++;runs.push([a,i])}else i++}
+ const mg=[];for(const q of runs){if(mg.length&&q[0]-mg[mg.length-1][1]<w*.03)mg[mg.length-1][1]=q[1];else mg.push(q)}
+ const cores=mg.filter(q=>q[1]-q[0]>w*.02).map(q=>(q[0]+q[1])/2);if(!cores.length)return[];
+ // 2) 相連的像素歸給同一格；劍光等把兩格連在一起的，就依左右距離分給最近的那格
+ const own=new Int8Array(N).fill(-1),seen=new Uint8Array(N),stk=new Int32Array(N);
+ for(let p=0;p<N;p++){if(al[p]<20||seen[p])continue;let sp=0,mnx=w,mxx=0;const mem=[];stk[sp++]=p;seen[p]=1;
+  while(sp){const q=stk[--sp];mem.push(q);const qx=q%w,qy=(q-qx)/w;if(qx<mnx)mnx=qx;if(qx>mxx)mxx=qx;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=qx+dx,ny=qy+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const n=ny*w+nx;if(!seen[n]&&al[n]>=20){seen[n]=1;stk[sp++]=n}}}
+  if(mem.length<30)continue;
+  let cs=cores.map((v,i)=>i).filter(i=>cores[i]>=mnx&&cores[i]<=mxx);
+  if(!cs.length){const m=(mnx+mxx)/2;let b=0;cores.forEach((v,i)=>{if(Math.abs(v-m)<Math.abs(cores[b]-m))b=i});cs=[b]}
+  for(const q of mem){const qx=q%w;let b=cs[0];for(const i of cs)if(Math.abs(cores[i]-qx)<Math.abs(cores[b]-qx))b=i;own[q]=b}}
+ // 3) 每格裁成獨立小圖，記下腳底、身體中線與身高（對齊站姿用）
+ const band=Math.max(3,h*.012);
+ return cores.map((cc,i)=>{let x0=w,y0=h,x1=-1,y1=-1,head=h;
+  for(let p=0;p<N;p++)if(own[p]===i){const x=p%w,y=(p-x)/w;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(Math.abs(x-cc)<=band&&al[p]>40&&y<head)head=y}
+  if(x1<0)return null;const fw=x1-x0+1,fh=y1-y0+1,f=document.createElement('canvas');f.width=fw;f.height=fh;
+  const fx=f.getContext('2d'),o=fx.createImageData(fw,fh);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const p=y*w+x;if(own[p]!==i)continue;const j=((y-y0)*fw+(x-x0))*4;o.data[j]=D[p*4];o.data[j+1]=D[p*4+1];o.data[j+2]=D[p*4+2];o.data[j+3]=D[p*4+3]}
+  fx.putImageData(o,0,0);return{c:f,cx:cc-x0,feet:y1-y0,H:y1-head}}).filter(Boolean)}
+// 量站姿圖的腳底、中線、身高，讓攻擊動作和站姿一樣大、站在同一個位置
+const poseM=c=>{const L=LOOKS[lookId(c)];if(L)return L.pm;const pk=POSE[c.cls+'|'+c.g],po=pk&&poseSrc(pk+'_站姿');return(po&&poseMeasure(po,pk))||{cx:PW/2,feet:PH*.97,H:PH*.9}};
+function poseMeasure(o,k){const b=POSE_M[k];if(b)return{cx:b[0],feet:b[1],H:b[2]};if(o.m||!o.c)return o.m;try{const x=o.c.getContext('2d'),D=x.getImageData(0,0,PW,PH).data;let sw=0,sx=0,feet=0;
+ for(let y=0;y<PH;y++)for(let i=0;i<PW;i++)if(D[(y*PW+i)*4+3]>40){sw++;sx+=i;if(y>feet)feet=y}
+ const cx=sw?sx/sw:PW/2;let head=PH;for(let y=0;y<PH&&head===PH;y++)for(let i=Math.round(cx-PW*.02);i<=cx+PW*.02;i++)if(D[(y*PW+i)*4+3]>40){head=y;break}
+ return o.m={cx,feet,H:feet-head}}catch(e){return null}}
+function swingStart(sid){if(Q||!S||!POSE[S.cls+'|'+S.g])return;if(!seen('scene'))return;const o=atkSrc(atkKey());if(!o.fr||!o.fr.length)return;
+ const now=performance.now();if(A.sw&&now-A.sw<swDur()*600)return;if(swAct)swFlush();A.sw=now;swAct=true;swHit=false;swImp=impT(sid,S.cls,swDur());swRaf=1;frWake()}
+function swingTick(){swRaf=0;const cv=$('swing'),ps=$('heroSvg'),o=ATK_C[atkKey()],e=(performance.now()-(A.sw||0))/1000;
+ const stop=()=>{cv.hidden=true;ps.style.visibility='';if(swAct){swAct=false;swFlush()}};
+ if(!o||!o.fr||!o.fr.length||e>=swDur()||A.ph==='dead'||A.ph==='rest'||A.ph==='idle')return stop();
+ if(!swHit&&e>=swImp){swHit=true;swFlush()}
+ const pm=poseM(S);
+ const fr=o.fr,f=frAt(o,e/swDur()),hs=fr.map(q=>q.H).sort((a,b)=>a-b),k=pm.H/(o.Href||hs[0]||1);
+ const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);x.imageSmoothingQuality='high';
+ x.drawImage(f.c,PW/2+pm.cx-f.cx*k,SW_OY+pm.feet-f.feet*k,f.c.width*k,f.c.height*k);
+ cv.hidden=false;ps.style.visibility='hidden';swRaf=1}
+frame(swingTick,()=>swRaf);
+/* ---------- 同伴的動作 ----------
+ 和主角共用同一批攻擊、走路圖。只有換格時才重畫，畫布也比主角小，三個人一起動也不會太耗電。
+ CPA：正在出手的同伴 id → {t 開始時間, D 動作長度}；沒在出手而隊伍在走時播走路 */
+const CPA=new Map();let cwOn=false,cwPh=0;
+const cpEl=id=>document.getElementById('cp-'+id),cpKey=c=>lookNm(c)+lookKey(c);
+function compDraw(c,f,ref){const e=cpEl(c.id),cv=e&&e.querySelector('.cswing');if(!cv)return;if(cv._f===f&&!cv.hidden)return;cv._f=f;
+ const pm=poseM(c),k=pm.H/(ref||f.H||1),q=cv.height/600,x=cv.getContext('2d');
+ x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.setTransform(q,0,0,q,0,0);x.imageSmoothingQuality='high';
+ x.drawImage(f.c,PW/2+pm.cx-f.cx*k,SW_OY+pm.feet-f.feet*k,f.c.width*k,f.c.height*k);cv.hidden=false;e.classList.add('mv')}
+function compStop(id){const e=cpEl(id),cv=e&&e.querySelector('.cswing');if(cv){cv.hidden=true;e.classList.remove('mv')}}
+// 出手：回傳這次動作的長度；上一次還沒播到六成就不重來（攻速很快時才不會卡在第一格），那一下的傷害併進正在播的動作
+// 攻速慢的人動作放慢一點，兩下之間才不會站著發呆。imp 打到的時刻、q 等著一起顯示的傷害
+function cpFlush(a){const q=a.q;a.q=null;if(q)q.forEach(f=>f())}
+function compSwing(c,asp,sid){const b=layT(cpKey(c))||SWING_T,D=asp?asp<b?Math.max(.16,asp):Math.min(.75,Math.max(b,asp*.55)):b,now=performance.now(),p=CPA.get(c.id);if(p){if(now-p.t<p.D*600)return 0;cpFlush(p)}
+ atkSrc(cpKey(c));CPA.set(c.id,{t:now,D,imp:impT(sid,c.cls,D),q:[]});frWake();return D}
+const compOf=id=>squad().find(c=>c.id===id&&!c.dead);
+function compStrike(o){if(!seen('scene')||S.speed>5)return;const c=compOf(o.who),D=c&&compSwing(c,o.asp,o.sid);if(D&&(o.main||PKV.has(o.tg)))fxSkill(o.sid,o.ok,c,D,o.main?0:o.tg);if(!o.ok&&!o.fast&&o.main)vpop('Miss','mon','miss')}
+function compCast(id,sid,ts){if(!seen('scene'))return;const me=id==='me';skSay(id,sid);const c=!me&&compOf(id);if(c)compSwing(c);for(const t of ts)if(compOf(t)&&FX.length<12)fxAdd({k:BUFFX[sid]||'buff',type:'b',dur:.9,src:t})}
+function compTick(){const now=performance.now(),off=A.ph==='dead'||A.ph==='rest'||A.ph==='idle';
+ for(const[id,a]of[...CPA]){const c=compOf(id),e=(now-a.t)/1000,o=c&&ATK_C[cpKey(c)];if(a.q&&e>=a.imp)cpFlush(a);
+  if(!c||off||e>=a.D&&!a.q||o&&o.fr&&!o.fr.length){CPA.delete(id);cpFlush(a);compStop(id);continue}
+  if(!o||!o.fr)continue;const fr=o.fr;compDraw(c,frAt(o,e/a.D),o.Href||(o.hm||(o.hm=Math.min(...fr.map(q=>q.H)))))}}
+// 看不到戰鬥畫面時不等動作，累積的一次結清
+function hitSettle(){if(swAct&&performance.now()-A.sw>swDur()*1000+300)swEnd();for(const[id,a]of[...CPA])if(performance.now()-a.t>(Math.max(a.D,a.imp)+.4)*1000){CPA.delete(id);cpFlush(a);compStop(id)}if(dyMon&&performance.now()-dyT>1500)dyMon=null}
+/* ---------- 頭上的技能名稱 ----------
+ 吟唱中：名稱加進度；施放後停一下再淡出。普攻不顯示 */
+const skBox=id=>document.getElementById('sk-'+id);
+function skSay(id,sid){const e=SK[sid]&&seen('scene')&&S.speed<=5&&skBox(id);if(!e)return;e.textContent=SK[sid].n;e.classList.remove('on','go');void e.offsetWidth;e.classList.add('go');e._t=performance.now()}
+function skCastDraw(id,c,l){const e=skBox(id);if(!e)return;if(e.style.left!==l)e.style.left=l;if(c){const n=SK[c.ac.id].n;if(e.textContent!==n)e.textContent=n;if(!e.classList.contains('on')){e.classList.remove('go');e.classList.add('on')}e.style.setProperty('--p',R((1-c.t/c.tot)*100)+'%')}
+ else if(e.classList.contains('on')||e._t&&performance.now()-e._t>1300){e.classList.remove('on','go');e._t=0}}
+frame(compTick,()=>CPA.size>0);
+// 交戰中還沒輪到出手的同伴：原地起伏備戰，不要像定住一樣。魔物待機時本來就每格都在畫，這裡只是跟著移動一下位置
+let cpRd=false;const cpFight=()=>S&&A&&(A.ph==='fight'||A.ph==='loot'||A.ph==='search')&&S.party.length>0&&!RMQ.matches&&seen('scene');
+function compReady(now){const on=cpFight();squad().forEach((c,i)=>{const e=cpEl(c.id),q=e&&e.querySelector('.cpic');if(!q)return;const go=on&&!c.dead&&!e.classList.contains('mv'),w=go?.5-.5*Math.cos(now/1000*Math.PI*2/1.15+i*1.9):0;
+ q.style.transform=go?`translate(${(w*1.6).toFixed(2)}px,${(-w*1.2).toFixed(2)}px) scale(${(1-.008*w).toFixed(4)},${(1+.022*w).toFixed(4)})`:''});cpRd=on}
+frame(compReady,()=>cpRd||cpFight());
+function compWalk(dt,v){const L=S?squad():[],on=v>8&&A.ph!=='dead'&&L.length>0;if(!on&&!cwOn)return;cwPh=on?cwPh+v*dt:0;
+ L.forEach((c,i)=>{if(CPA.has(c.id))return;const o=on&&!c.dead&&walkSrc(cpKey(c));if(o&&o.fr&&o.fr.length)compDraw(c,frAt(o,(cwPh/(o.st||48)+(i+1)*.29)%1),o.Href);else compStop(c.id)});cwOn=on}
+// ── 魔物圖：魔物圖/<名稱>.png（靜態）、魔物動作/<名稱>_待機.png、<名稱>_攻擊.png（各一排連續動作）──
+// 直接開檔時瀏覽器不讓程式讀圖片像素，所以每張圖的切格範圍、地面線與身高事先算好放在這裡；沒有資料的魔物照舊用向量圖
+// 一隻魔物可以有四組動作：idle 待機、atk 攻擊、hurt 受傷、die 倒下（MON_LAY 裡各一組切格資料；src 是圖檔，沒寫就照上面的檔名找）
+// 缺哪一組，就用現有的圖加上程式算的姿勢代替；完全沒有圖檔的魔物用向量圖，同樣會呼吸、出手、受傷和倒下
+const MIM={},MON_H=50,BOSS_H=76,MATK_T=.6,HURT_T=.34,MCW=400,MCH=300;
+function monImg(n){let o=MIM[n];if(o)return o;o=MIM[n]={};const L=MON_LAY[n];if(!L)return o;
+ const load=(key,paths,lay)=>{const im=new Image();let i=0;im.onload=()=>{o[key]=lay?{fr:monFrames(im,lay),L:lay}:{im,L:L.s}};im.onerror=()=>{if(++i<paths.length)im.src=paths[i]};im.src=paths[0]};
+ if(L.s)load('s',[`魔物圖/${n}.png`]);const one=`魔物動作/${n}_動作.png`,ps=(l,w)=>l.src?[l.src]:l.one?[one]:[`魔物動作/${n}_${w}.png`,`魔物圖/${n}_${w}.png`];
+ for(const[k,w]of[['idle','待機'],['atk','攻擊'],['hurt','受傷'],['die','倒下']])if(L[k])load(k,ps(L[k],w),L[k]);return o}
+// 向量圖魔物：把 SVG 轉成圖片，和有圖檔的魔物走同一套動作
+const MSV={};
+function monVec(id,kind){const key=id+'|'+kind;let o=MSV[key];if(o)return o;o=MSV[key]={ok:false,im:new Image()};o.im.onload=()=>o.ok=true;
+ o.im.src='data:image/svg+xml,'+encodeURIComponent(monSVG(MON[id],kind).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="320" height="380" '));return o}
+function monFrames(im,L){const sx=im.naturalWidth/L.w,sy=im.naturalHeight/L.h;
+ return L.f.map(f=>{const r=f.r;let x0=1e9,y0=1e9,x1=0,y1=0;for(let i=0;i<r.length;i+=4){x0=Math.min(x0,r[i]);y0=Math.min(y0,r[i+1]);x1=Math.max(x1,r[i]+r[i+2]);y1=Math.max(y1,r[i+1]+r[i+3])}
+  const c=document.createElement('canvas');c.width=x1-x0;c.height=y1-y0;const x=c.getContext('2d');if(r.length>4){x.beginPath();for(let i=0;i<r.length;i+=4)x.rect(r[i]-x0,r[i+1]-y0,r[i+2],r[i+3]);x.clip()}
+  x.drawImage(im,x0*sx,y0*sy,(x1-x0)*sx,(y1-y0)*sy,0,0,x1-x0,y1-y0);return{c,x0,y0,cx:f.cx}})}
+// 取一格圖：{c 圖, w,h 畫出來的大小, ax,ay 腳底中心在圖上的位置, real 是不是這個動作專用的圖}；st 動作、p 進度 0–1
+function monCel(vm,st,p,t){const T=MON[vm.id],L0=MON_LAY[T.n],boss=vm.kind==='boss';
+ if(!L0){const v=monVec(vm.id,st==='die'&&vm.kind==='elite'?'normal':vm.kind);if(!v.ok)return null;const w=boss?162:115;return{c:v.im,w,h:w*76/64,ax:w/2,ay:w*74/64,real:false}}
+ const o=monImg(T.n),th=(boss?BOSS_H:MON_H)*2*(1+T.lv*.004)*(L0.z||1);
+ const from=(sh,i,real)=>{const L=sh.L,b=sh===o.idle||!o.idle?sh:o.idle,k=th/Math.sqrt(b.L.f[0].H*b.fr[0].c.width)*(L.k||1),f=sh.fr[i];return{c:f.c,w:f.c.width*k,h:f.c.height*k,ax:(f.cx-f.x0)*k,ay:(L.g-f.y0)*k,real}};
+ const at=(sh,q)=>Math.max(0,Math.min(sh.fr.length-1,Math.floor(q*sh.fr.length)));
+ if(st==='die'&&o.die)return from(o.die,at(o.die,p),true);
+ if((st==='hurt'||st==='die')&&o.hurt)return from(o.hurt,at(o.hurt,st==='die'?.99:p),st==='hurt');
+ if(st==='chg'&&o.atk)return from(o.atk,Math.min(o.atk.L.wind??1,o.atk.fr.length-1),true);
+ if(st==='atk'&&o.atk)return from(o.atk,at(o.atk,p),true);
+ if(o.idle){const s=o.idle.L.seq||o.idle.fr.map((_,i)=>i),frz=st==='hurt'||st==='die';return from(o.idle,frz?0:s[Math.floor(t*(o.idle.L.fps||7))%s.length],st==='idle')}
+ if(o.s){const S0=o.s.L,k=th/Math.sqrt(S0.H*(S0.W||S0.H)),w=(S0.ow||o.s.im.naturalWidth)*k,h=(S0.oh||o.s.im.naturalHeight)*k;return{c:o.s.im,w,h,ax:S0.cx*k,ay:S0.g*k,real:false}}
+ return null}
+// 各體型待機時的姿勢（沒有待機圖時用）：dx,dy 位移、r 旋轉（正值往右後仰）、sx,sy 縮放、kx 傾斜
+const PO=()=>({dx:0,dy:0,r:0,sx:1,sy:1,kx:0});
+function poseIdle(sh,t,boss){const o=PO(),w=(s,ph=0)=>Math.sin((t+ph)*Math.PI*2/s),b=boss?1.35:1;
+ switch(sh){
+ case'blob':{const q=w(1.1*b);o.sy=1+.07*q;o.sx=1-.05*q;break}
+ case'mush':{const q=Math.max(0,w(1.2*b));o.dy=-9*q;o.sy=1+.06*w(1.2*b);o.sx=1-.04*w(1.2*b);break}
+ case'plant':o.kx=.09*w(2.6*b);o.sy=1+.02*w(1.3);break;
+ case'serpent':o.kx=.07*w(2*b);o.dx=3*w(2*b,.3);break;
+ case'fish':o.r=.07*w(1.1*b);o.kx=.05*w(.8);break;
+ case'fly':o.sy=1+.05*w(.5*b);o.r=.04*w(1.6);break;
+ case'ghost':o.kx=.06*w(2.4*b);o.sy=1+.03*w(1.8);break;
+ case'bug':case'crab':o.dx=2.2*w(.7*b);o.sy=1+.025*w(.35*b);break;
+ case'golem':o.sy=1+.018*w(2.8*b);o.r=.018*w(3.6*b);break;
+ default:o.sy=1+.035*w(1.5*b);o.sx=1-.018*w(1.5*b);o.r=.015*w(3)}
+ return o}
+// 出手（沒有攻擊圖時用）：先往後縮，再往左撲出去
+const ez=(a,b,p)=>{p=clamp((p-a)/(b-a),0,1);return p*p*(3-2*p)};
+function poseAtk(sh,p){const o=PO(),wd=ez(0,.34,p)-ez(.34,.52,p),hit=ez(.34,.52,p)-ez(.62,1,p);
+ o.dx=12*wd-44*hit;
+ switch(sh){
+ case'blob':case'mush':o.dy=-46*Math.sin(Math.PI*clamp((p-.3)/.3,0,1));o.sy=1-.22*wd+.1*hit;o.sx=1+.16*wd;break;
+ case'golem':case'human':o.r=.2*wd-.26*hit;o.sy=1+.05*wd-.05*hit;break;
+ case'fly':case'ghost':case'fish':o.dy=-16*wd+18*hit;o.r=.16*wd-.3*hit;break;
+ case'plant':case'serpent':o.kx=.22*wd-.42*hit;o.dx=6*wd-22*hit;o.sx=1+.12*hit;break;
+ default:o.r=.1*wd-.14*hit;o.dy=-10*Math.sin(Math.PI*clamp((p-.3)/.35,0,1));o.sy=1-.1*wd}
+ return o}
+// 受傷：往後頓一下、身體後仰，沒有受傷圖時幅度大一點；a 是強度
+function poseHurt(p,a,real){const o=PO(),k=Math.sin(Math.PI*Math.min(1,p*1.15))*(1-p*.35)*a,s=real?.55:1;
+ o.dx=20*k+Math.sin(p*34)*3.5*(1-p)*a;o.r=.13*k*s;o.sy=1-.08*k*s;o.sx=1+.05*k*s;return o}
+const poseMul=(o,q)=>({dx:o.dx+q.dx,dy:o.dy+q.dy,r:o.r+q.r,sx:o.sx*q.sx,sy:o.sy*q.sy,kx:o.kx+q.kx});
+// 以腳底為支點畫一格；fl 閃白、rd 泛紅、al 透明度
+function monDraw(x,f,gx,gy,o,fl=0,rd=0,al=1){x.save();x.translate(gx+o.dx,gy+o.dy);x.rotate(o.r);x.transform(1,0,-o.kx,1,0,0);x.scale(o.sx,o.sy);x.globalAlpha=al;x.drawImage(f.c,-f.ax,-f.ay,f.w,f.h);x.restore();
+ const tint=(c,a)=>{if(a<=.01)return;x.save();x.globalCompositeOperation='source-atop';x.globalAlpha=Math.min(1,a);x.fillStyle=c;x.fillRect(0,0,MCW,MCH);x.restore()};tint('#ba3a28',rd);tint('#fffaf0',fl)}
+// gnd：圖上已經畫了水面或地面的浮空魔物，不再往上浮
+const monHov=T=>HOVER.has(T.sh)&&!(MON_LAY[T.n]||{}).gnd;
+const monGy=(T,t,on=1)=>MCH-6-(monHov(T)?20+6*Math.sin(t*Math.PI*2/1.6)*on:0);
+const monStill=()=>RMQ.matches||(S&&S.speed>5);
+// 出手、受傷、閃避的起點；數字在揮劍動作播完才跳出來，受傷動作跟著數字一起播
+function monAnimStart(m){if(Q||!m||m!==A.mon)return;A.mAtk={uid:m.uid,t:performance.now()}}
+function monHurt(crit){const m=shownMon;if(!m||Q||monStill())return;const now=performance.now(),q=A.mHurt,again=q&&q.uid===m.uid&&now-q.t<450;A.mHurt={uid:m.uid,t:now,a:(crit?1.35:1)*(again?.55:1)*(m.kind==='boss'?.6:1),c:crit}}
+function monDodge(){const m=shownMon;if(!m||Q||monStill())return;A.mDg={uid:m.uid,t:performance.now()}}
+function monTick(now){const dt=Math.min(.1,(now-(monTick.l||now))/1000);monTick.l=now;corpseTick(now,dt);
+ const cv=document.querySelector('#monSvg canvas.mimg');if(!cv||!shownMon||!A)return;
+ const el=q=>q&&q.uid===shownMon.uid?(now-q.t)/1000:-1;monPaint(cv.getContext('2d'),shownMon,now/1000,el(A.mAtk),el(A.mHurt),A.mHurt,el(A.mDg))}
+// 畫一格魔物：ma 出手、hu 受傷、dg 閃避各經過幾秒（負的表示沒有），H 受傷的強度與是否會心
+function monPaint(x,vm,t,ma,hu,H,dg){const T=MON[vm.id],still=monStill();
+ x.clearRect(0,0,MCW,MCH);x.imageSmoothingQuality='high';
+ const isA=ma>=0&&ma<MATK_T,isH=hu>=0&&hu<HURT_T,st=vm.chg>0?'chg':isA?'atk':isH?'hurt':'idle';
+ const f=monCel(vm,st,isA?ma/MATK_T:isH?hu/HURT_T:0,t);if(!f)return;
+ let o=PO();if(!still){
+  if(st==='chg'){o.dx=6+Math.sin(t*46)*1.8;if(!f.real){o.sy=.9;o.sx=1.06}}
+  else if(st==='atk'){if(f.real)o.dx=-Math.sin(Math.PI*ma/MATK_T)*20;else o=poseAtk(T.sh,ma/MATK_T)}
+  else if(!f.real)o=poseIdle(T.sh,t,vm.kind==='boss');
+  if(isH){const h=poseHurt(hu/HURT_T,H.a,f.real&&st==='hurt');if(st==='hurt')o=poseMul(o,h);else o.dx+=h.dx*.3}
+  if(dg>=0&&dg<.32){const s=Math.sin(Math.PI*dg/.32);o.dx+=26*s;o.dy-=12*s;o.r+=.1*s}}
+ const hp=hu/HURT_T,fl=isH?Math.max(0,1-hp*2.6)*(H.c?.8:.55)*Math.min(1,H.a+.2):0,rd=(isH?Math.max(0,1-hp)*.22:0)+(st==='chg'?.12+.08*Math.sin(t*12):0);
+ monDraw(x,f,MCW/2,monGy(T,t),o,fl,rd)}
+// ── 倒下：打倒的魔物換成獨立的一層播放，角色可以直接去找下一隻 ──
+// 有倒下圖就播圖；沒有就依體型：軟泥癱平、石像崩碎、飛行與魚類翻身墜地、幽靈飄散、植物與菇類枯萎、蟲蟹翻肚、野獸與蛇趴倒、人形倒地。首領會先掙扎一下
+const CORPSE=[],DIE_T=.95,DIE_B=1.9;
+function monDie(m){if(Q||!m)return;A.gone=m;const mo=$('mon');if(shownMon!==m||mo.hidden)return;
+ mo.hidden=true;shownMon=null;if(!seen('scene')||S.speed>5)return;frWake();
+ corpseAdd(m,mo)}
+// from：倒下前那一格畫面的元素，位置和大小照它；圍上來的魔物用半解析度
+function corpseAdd(m,from,small){const el=document.createElement('div'),T=MON[m.id];el.className='mon corpse'+(m.kind!=='normal'?' '+m.kind:'');el.style.left=from.style.left;el.style.transform=from.style.transform;if(small)el.style.bottom=from.style.bottom;el.setAttribute('aria-hidden','true');el.innerHTML=`<canvas class="mimg" width="${small?MCW/2:MCW}" height="${small?MCH/2:MCH}"></canvas>`;$('scene').insertBefore(el,small?$('pkL'):$('mon'));if(small)el.firstChild.getContext('2d').scale(.5,.5);
+ while(CORPSE.length>4)CORPSE.shift().el.remove();
+ const sd=[];for(let i=0;i<20;i++)sd.push([Math.random(),Math.random(),Math.random()]);
+ CORPSE.push({el,x:el.firstChild.getContext('2d'),vm:{id:m.id,kind:m.kind},T,sd,off:0,t:0,D:(m.kind==='boss'?DIE_B:DIE_T)/Math.min(S.speed||1,3)})}
+function corpseTick(now,dt){for(let i=CORPSE.length-1;i>=0;i--){const c=CORPSE[i];c.t+=dt;c.off+=bgV*dt;const p=c.t/c.D;if(p>=1||!S){c.el.remove();CORPSE.splice(i,1);continue}
+  c.el.style.translate=`${-c.off.toFixed(1)}px 0`;const x=c.x;x.clearRect(0,0,MCW,MCH);x.imageSmoothingQuality='high';corpseDraw(x,c,p,now/1000)}}
+function corpseDraw(x,c,p,t){const T=c.T,sh=T.sh,boss=c.vm.kind==='boss',pre=boss?.36:.08;
+ let q=clamp((p-pre)/(1-pre),0,1);const f=monCel(c.vm,p<pre?'hurt':'die',q/.6,t);if(!f)return;const gx=MCW/2,g0=MCH-6,hov=monHov(T)?20:0;
+ if(RMQ.matches){monDraw(x,f,gx,g0-hov,PO(),0,0,1-p);return}
+ // 掙扎：抖動加閃白
+ if(p<pre){const s=p/pre,o=PO();o.dx=Math.sin(p*c.D*70)*(boss?5:3);o.r=boss?.05*Math.sin(p*c.D*22):.05;monDraw(x,f,gx,g0-hov,o,boss?.35*Math.abs(Math.sin(s*Math.PI*3)):.6*(1-s),.2);return}
+ const o=PO(),al=1-ez(.68,1,q),fall=ez(0,.45,q),rd=.18*(1-q);
+ if(f.real){monDraw(x,f,gx,g0-hov*(1-fall),o,0,rd,al)}
+ else switch(sh){
+ case'blob':o.sy=1-.84*ez(0,.5,q)+.06*Math.sin(q*18)*(1-q);o.sx=1+.55*ez(0,.5,q);monDraw(x,f,gx,g0,o,0,rd,al);break;
+ case'golem':{const nx=4,ny=5,w=f.w/nx,h=f.h/ny,iw=(f.c.naturalWidth||f.c.width)/nx,ih=(f.c.naturalHeight||f.c.height)/ny;x.globalAlpha=al;
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const s=c.sd[j*nx+i],d=clamp((q-.16*(ny-1-j)/ny-.06*s[0])/.5,0,1),X0=gx-f.ax+(i+.5)*w,Y0=g0-f.ay+(j+.5)*h,Y1=g0-h*.32-s[2]*5,up=-18*Math.sin(Math.PI*Math.min(1,d*1.6))*s[1];
+    x.save();x.translate(X0+(i-1.5)*16*d+(s[0]-.5)*24*d,Y0+(Math.max(Y1,Y0)-Y0)*d*d+up*(d<.62?1:0));x.rotate((s[1]-.5)*2.4*d);x.scale(1-.12*d,1-.12*d);x.drawImage(f.c,i*iw,j*ih,iw,ih,-w/2,-h/2,w+.6,h+.6);x.restore()}
+   x.globalAlpha=1;break}
+ case'ghost':o.dy=-70*q;o.sx=1-.35*q;o.sy=1+.25*q;o.kx=.25*Math.sin(q*9)*q;monDraw(x,f,gx,g0-hov,o,.45*q,0,1-ez(.15,.95,q));break;
+ case'plant':case'mush':o.kx=-.55*ez(0,.6,q);o.sy=1-.66*ez(.08,.65,q);o.sx=1-.12*q;monDraw(x,f,gx,g0,o,0,.1,al);break;
+ case'bug':case'crab':case'fly':case'fish':{// 往後翻一圈，落地時肚子朝上；飛行類同時從半空掉下來
+   const h=Math.sin(Math.PI*Math.min(1,q/.42)),mid=f.ay-f.h*.42,wob=q>.42?.14*Math.sin((q-.42)*30)*(1-q)*(1-q):0,up=(g0-hov)-mid-(hov?12:34)*h,dn=g0-f.h*(MON_LAY[T.n]?.4:.24),cy=up+(dn-up)*ez(.12,.42,q);
+   x.save();x.translate(gx+12*fall,cy);x.rotate(Math.PI*ez(0,.42,q)+wob);x.globalAlpha=al;x.drawImage(f.c,-f.ax,-(f.ay-mid),f.w,f.h);x.restore();break}
+ case'beast':case'serpent':{// 往後一彈，四肢一軟趴倒在地（地面線以下不畫）
+   const hop=Math.sin(Math.PI*Math.min(1,q/.3)),sink=ez(.26,.46,q),bn=q>.46&&q<.64?Math.sin((q-.46)/.18*Math.PI)*4:0;
+   o.dx=20*ez(0,.3,q);o.dy=-16*hop+f.h*.3*sink-bn;o.r=.16*hop+.07*sink;o.sy=1-.1*sink;o.sx=1+.05*sink;
+   x.save();x.beginPath();x.rect(0,0,MCW,g0+2);x.clip();monDraw(x,f,gx,g0,o,0,rd,al);x.restore();break}
+ default:{const bn=q>.45&&q<.62?Math.sin((q-.45)/.17*Math.PI)*5:0;o.r=1.45*fall*fall;o.dx=14*fall;o.dy=-Math.min(f.w-f.ax,f.h*.36)*.85*fall*fall-bn;monDraw(x,f,gx,g0,o,0,rd,al)}}
+ // 落地揚塵與消散的光點
+ if(!HOVER.has(sh)||sh!=='ghost'){const d=clamp((q-.36)/.4,0,1);if(d>0&&d<1){x.fillStyle='#8d7c66';for(let i=0;i<7;i++){const s=c.sd[i];x.globalAlpha=.32*(1-d);x.beginPath();x.ellipse(gx+(i-3)*17*(.6+d)+s[0]*8,g0-3-d*10*s[1],(7+9*s[2])*(.6+d),(4+4*s[2])*(.6+d),0,0,7);x.fill()}}}
+ const e=clamp((q-(sh==='ghost'?.1:.55))/(sh==='ghost'?.9:.45),0,1);if(e>0){x.fillStyle=T.c;for(let i=0;i<(boss?20:11);i++){const s=c.sd[i],v=clamp(e*1.5-s[0]*.5,0,1);if(v<=0||v>=1)continue;x.globalAlpha=.75*Math.sin(Math.PI*v);x.beginPath();x.arc(gx+(s[1]-.5)*f.w*.95+Math.sin(v*5+i)*5,g0-8-(sh==='ghost'?50:0)-v*(50+40*s[2]),2.2+2.6*s[2],0,7);x.fill()}}
+ x.globalAlpha=1}
+frame(monTick,()=>CORPSE.length||shownMon&&seen('scene'));
+/* ---------- 同場的其他魔物 ----------
+ 圍上來的（A.pk），加上目標旁邊會被波及的，一起畫在目標後方，遠近依實際距離。
+ 畫布是正面那隻的一半大，每次只重畫其中一半，手機才不會太吃力 */
+const PKV=new Map(),PK_LANE=[[17,.86,5],[31,.76,-5],[9,.93,10],[25,.81,-10]];let pkN=0;
+function pkList(){if(!A||pkOff()||!S||A.ph==='dead'||A.ph==='travel'||A.ph==='rest'||A.ph==='idle')return[];const an=A.mon||(A.ph==='loot'||A.ph==='search'?A.lastMon:null),pk=(A.pk||[]).filter(e=>!e.dead&&e!==A.mon),mx=innerWidth<=700?3:4;
+ if(pk.length<mx&&an&&(A.mon?A.mon.dist<=10:true))for(const e of A.mons)if(e!==an&&e!==A.mon&&!e.dead&&e.kind!=='boss'&&!pk.includes(e)&&cheb(e.x,e.y,an.x,an.y)<=2&&eligible(e)){pk.push(e);if(pk.length>=mx)break}
+ return pk.slice(0,mx)}
+// 造型往左伸出多少（像素）：走路和攻擊裡最寬的那一格
+function lookReach(c){const L=c&&LOOKS[lookId(c)];if(!L)return 39;if(L.lx)return L.lx;let m=0;for(const[k,H]of[['walk',L.Hw],['atk',L.Ha]])for(const f of L[k])m=Math.max(m,f[4]*L.pm.H/H-L.pm.cx+PW/2);return L.lx=m*92/PW+3}
+const monLeft=(base,dist)=>base+13+Math.min(dist||1,9)/9*((miniSc&&S.ui.mini?72:84)-base-13);
+// 10 格以外的魔物畫在遠方：越遠越小、越靠近地平線、顏色越淡，走近時逐格放大到原本的大小（9 格以內射得到，照原本的樣子）
+// t：0 近處～1 最遠；k 大小、up 往上移的像素（場景高度的比例）、x 往畫面中間收的百分比、a 清晰度
+const farOf=dist=>{const t=clamp((dist-9)/9,0,1);return{t,k:1-.62*t**.75,up:Math.round(($('scene').clientHeight||200)*.2*t**.7),x:9*t,a:1-.4*t}};
+function pkRender(base){const now=performance.now(),want=seen('scene')&&S.speed<=5?pkList():[],on=new Set();
+ for(const e of want){on.add(e.uid);let v=PKV.get(e.uid);if(!v){const used=new Set([...PKV.values()].map(q=>q.lane)),lane=[0,1,2,3].find(i=>!used.has(i));if(lane===undefined)continue;
+   const el=document.createElement('div'),L=PK_LANE[lane];el.className='mon pk'+(e.kind!=='normal'?' '+e.kind:'');el.setAttribute('aria-hidden','true');el.style.bottom=20+L[0]+'px';el.style.zIndex=String(40-L[0]);el.style.transform=`translateX(-50%) scale(${L[1]})`;
+   el.innerHTML=`<div class="mhp"><i></i></div><canvas class="mimg" width="${MCW/2}" height="${MCH/2}"></canvas>`;$('pkL').append(el);v={e,el,lane,x:el.lastChild.getContext('2d'),bar:el.firstChild,a:-1e9,h:-1e9,H:{a:.8}};v.x.scale(.5,.5);PKV.set(e.uid,v);frWake()}
+  v.e=e;v.last=now;v.el.classList.remove('out');v.el.classList.toggle('foe',!!(A.pk&&A.pk.includes(e)));
+  const d=cheb(e.x,e.y,S.px,S.py),fa=farOf(d),l=(clamp(monLeft(base,Math.max(d,1.6))+PK_LANE[v.lane][2],base+9,innerWidth<=700?86:92)-fa.x).toFixed(1)+'%';if(v.el.style.left!==l)v.el.style.left=l;
+  if(v.fd!==d){v.fd=d;v.el.style.transform=`translate(-50%,${-fa.up}px) scale(${(PK_LANE[v.lane][1]*fa.k).toFixed(3)})`;v.el.lastChild.style.opacity=fa.a;v.el.style.zIndex=String(40-PK_LANE[v.lane][0]-R(fa.t*20))}
+  {const f=hpShow(e);v.bar.style.visibility=f<1?'':'hidden';v.bar.firstChild.style.width=f*100+'%'}}
+ for(const[id,v]of PKV){if(on.has(id)||v.hold)continue;if(v.e===A.mon||v.e.dead||now-v.last>900){v.el.remove();PKV.delete(id)}else if(now-v.last>350)v.el.classList.add('out')}}
+function pkTick(now){pkN++;let i=0;for(const v of PKV.values()){if(i++%2!==pkN%2)continue;monPaint(v.x,v.e,now/1000+v.lane*.37,(now-v.a)/1000,(now-v.h)/1000,v.H,-1)}}
+frame(pkTick,()=>PKV.size>0&&seen('scene'));
+// 波及或打到旁邊的魔物：數字和扣血等出手的人揮到才顯示
+function pkHit(e,dmg){if(S.speed>5)return;const v0=PKV.get(e.uid);if(v0)v0.hold=(v0.hold||0)+1;hurtLater(e,dmg,()=>{if(v0)v0.hold--;if(e===shownMon)return pop(dmg,'mon','ally');const v=PKV.get(e.uid);if(!v)return;v.h=performance.now();v.bar.style.visibility='';v.bar.firstChild.style.width=hpShow(e)*100+'%';
+  const el=document.createElement('span');el.className='pop ally';el.textContent=dmg;el.style.left=v.el.style.left;el.style.top=62-PK_LANE[v.lane][0]+rnd(-6,6)+'px';$('scene').append(el);el.addEventListener('animationend',()=>el.remove())})}
+function pkDie(e){const v=PKV.get(e.uid);if(!v)return;v.hold=(v.hold||0)+1;later(()=>{v.hold--;if(PKV.get(e.uid)!==v)return;PKV.delete(e.uid);if(seen('scene')&&S.speed<=5){corpseAdd({id:e.id,kind:v.el.classList.contains('elite')?'elite':'normal'},v.el,true);frWake()}v.el.remove()})}
+/* ---------- 戰鬥背景捲動 ----------
+ 有「戰鬥背景/<地圖名>.webp」就用那張圖（須左右無縫，高 304 點）；沒有就用程式畫的水彩背景，左右鏡像接成無縫。
+ 角色移動時背景往左捲，停下（戰鬥、休息）就停。 */
+const BGNO=new Set();let bgAsp=8,bgOff=0,bgV=0,bgLast=0,bgId='',bgDirty=true;addEventListener('resize',()=>{bgDirty=true});
+function bgSvgTile(id){const a=sceneArt(id),inner=a.slice(a.indexOf('>')+1,a.lastIndexOf('</svg>'));
+ const t=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="200" viewBox="0 0 1600 200"><svg id="t" width="800" height="200" viewBox="14 0 772 200" preserveAspectRatio="none">${inner}</svg><use href="#t" xlink:href="#t" transform="translate(1600 0) scale(-1 1)"/></svg>`;
+ return'data:image/svg+xml,'+encodeURIComponent(t)}
+function bgSet(id){bgId=id;bgDirty=true;const el=$('scBg');el.innerHTML='<div class="scstrip" id="scStrip"></div>';const st=$('scStrip'),n=MAPS[id].n;
+ const svg=()=>{if(bgId!==id)return;bgAsp=8;st.style.backgroundImage=`url("${bgSvgTile(id)}")`;st.classList.remove('img')};
+ if(BGNO.has(n))return svg();svg();
+ const im=new Image();im.onload=()=>{if(bgId!==id||!im.naturalHeight)return;bgAsp=im.naturalWidth/im.naturalHeight;st.style.backgroundImage=`url("${im.src}")`;st.classList.add('img');bgDirty=true};
+ im.onerror=()=>BGNO.add(n);im.src=`戰鬥背景/${encodeURIComponent(n)}.webp`}
+// 盯上遠處的目標、還沒人出手時，腳步不停：遊戲裡每走一格之間、打完接下一隻之間都有零點幾秒的空檔，照實畫會走走停停像在發呆
+let fgId=0,fgT=0;const bgGap=now=>{const m=A.mon;if(!m||A.ph!=='fight'||m.dist<=8||swAct||CPA.size||living().some(x=>rt(x).cast))return false;if(fgId!==m.uid){fgId=m.uid;fgT=now}return now-(A.mvT||0)<1000||m.dist>=10&&now-fgT<900};
+const bgMove=()=>{const now=performance.now();return A.ph!=='dead'&&(A.mvT&&now-A.mvT<450||bgGap(now))};
+function bgTick(now){const dt=Math.min(.1,(now-(bgLast||now))/1000);bgLast=now;
+ const st=$('scStrip');if(!st)return;bgDirty=false;
+ const moving=bgMove();
+ const tgt=moving?60*Math.min(S.speed||1,3):0;bgV+=(tgt-bgV)*Math.min(1,dt*6);if(bgV<.5&&!moving)bgV=0;
+ const sc=$('scene'),H=sc.clientHeight,W=sc.clientWidth,tw=Math.max(1,H*bgAsp);
+ bgOff=(bgOff+bgV*dt)%tw;const w=Math.ceil(W+tw)+'px';if(st.style.width!==w)st.style.width=w;
+ st.style.transform=`translate3d(${-bgOff.toFixed(1)}px,0,0)`;$('hero').classList.toggle('walking',bgV>8);walkTick(dt,bgV);compWalk(dt,bgV)}
+frame(bgTick,()=>seen('scene')&&(bgDirty||bgV>0||wkOn||cwOn||bgMove()));
+/* ---------- 技能特效 ----------
+ 技能特效/特效表01～06.png、07～09.webp：每張 4 排 × 6 格，每排是一個特效。
+ 飛行物從角色手上飛到魔物身上；命中特效在魔物身上爆開；範圍特效落在魔物腳下；輔助特效出現在角色身上。 */
+const FXS={arrow:[1,0],farrow:[1,1],mbolt:[1,2],fireball:[1,3],ice:[2,0],warrow:[2,1],parrow:[2,2],falcon:[2,3],
+ slash:[3,0],hit:[3,1],boom:[3,2],shatter:[3,3],bolt:[4,0],meteor:[4,1],quake:[4,2],blizz:[4,3],
+ rain:[5,0],gravity:[5,1],smoke:[5,2],heal:[5,3],buff:[6,0],shield:[6,1],rage:[6,2],song:[6,3],note:[6,3],
+ holycut:[7,0],bloodcut:[7,1],whirl:[7,2],lance:[7,3],rune:[8,0],icecage:[8,1],starfall:[8,2],holyray:[8,3],shadow:[9,0],star:[9,1],sound:[9,2],bell:[9,3]};
+// 個別特效的大小（佔戰鬥畫面高度）和對準點（格子裡的比例），沒寫的照種類的預設
+const FXO={holycut:{dy:.08},bloodcut:{dy:.05},whirl:{sz:.8,dy:.14},lance:{sz:.7,ax:.62,dy:.12},rune:{ay:.86},icecage:{sz:.85,ay:.86},holyray:{ay:.86},shadow:{sz:.4,ax:.93},star:{sz:.44,ax:.84},sound:{sz:.42,ax:.8},bell:{sz:.62,ay:.95}};
+// 技能 → 特效：p 飛行物、i 命中、a 範圍、n 連發次數
+const SKFX={bash:{i:'slash'},blades:{i:'slash',n:3},rend:{i:'slash'},flame:{i:'slash',i2:'boom'},quake:{a:'quake'},charge:{a:'quake'},
+ fire:{p:'fireball',i:'boom'},frost:{p:'ice',i:'shatter'},bolt:{a:'bolt'},meteor:{a:'meteor'},blizz:{a:'blizz'},gravity:{a:'gravity'},
+ dbl:{p:'arrow',i:'hit',n:2},farrow:{p:'farrow',i:'boom'},storm:{a:'rain'},pierce:{p:'parrow',i:'hit'},falcon:{p:'falcon',i:'hit',slow:1},
+ lure:{p:'arrow',i:'hit'},weakshot:{p:'warrow',i:'smoke'},
+ holyStrike:{i:'holycut'},judgment:{i:'holycut',n:2},whirl:{i:'whirl',n:2},bloodlust:{i:'bloodcut'},ragnarok:{i:'bloodcut',n:3},spearFlag:{i:'lance',n:2},
+ runeBlast:{a:'rune'},frostPrison:{a:'icecage'},arcBolt:{p:'star',i:'hit',n:3},chainLight:{a:'bolt'},supernova:{a:'starfall'},holyLight:{a:'holyray'},
+ shadowShot:{p:'shadow',i:'smoke',n:2},phantom:{p:'shadow',i:'hit',n:4},multiShot:{p:'arrow',i:'hit',n:3},headshot:{p:'parrow',i:'hit'},tempest:{a:'rain'},dissonance:{p:'sound',i:'smoke',n:2},finale:{a:'rain',b:'bell'}};   // b：同時出現在施放者身上
+const BUFFX={shield:'shield',oath:'shield',mshield:'shield',wall:'shield',fury:'rage',taunt:'rage',song1:'song',song2:'song',song3:'song',smoke:'smoke',
+ heal1:'heal',heal2:'heal',mass:'heal',revive:'heal',rally:'heal',bulwark:'shield',aegis:'shield',overload:'rage',rallyAura:'song',battleHymn:'song',sanctuary:'heal',mirage:'smoke',victory:'heal',miracle:'bell',echo:'bell',
+ intimidate:'rage',holyBarrier:'shield',devotion:'shield',runeArmor:'shield',gravityLock:'gravity',manaSiphon:'buff',shadowTrap:'smoke',shadowArmor:'shield',decoyGuard:'smoke',
+ bladeDance:'rage',bloodOath:'rage',windStep:'buff',rapidFire:'rage',manaFlow:'buff',warCry:'rage',ironOrder:'shield',holyWard:'shield',penance:'holyray',serenade:'song',lullaby:'smoke',dissonance:'sound',finale:'bell'};
+const FXI={},FX=[];
+function fxImg(n){let o=FXI[n];if(o)return o;o=FXI[n]={im:new Image(),ok:false};o.im.onload=()=>o.ok=true;o.im.src=`技能特效/特效表0${n}.webp`;return o}
+const fxOn=()=>S&&S.set&&S.set.fx!==false&&seen('scene')&&!RMQ.matches;
+// 角色與魔物在畫面上的位置（相對於戰鬥畫面）
+function fxPos(){const sc=$('scene').getBoundingClientRect(),h=$('heroSvg').getBoundingClientRect(),mn=$('mon'),ms=$('monSvg').getBoundingClientRect();
+ const hero={x:h.left-sc.left+h.width*.5,y:h.top-sc.top+h.height*.5,feet:h.bottom-sc.top,hand:{x:h.left-sc.left+h.width*.72,y:h.top-sc.top+h.height*.42}};
+ const mon=!mn.hidden&&ms.width?{x:ms.left-sc.left+ms.width*.5,y:ms.top-sc.top+ms.height*.6,feet:ms.bottom-sc.top-ms.height*.06}:null;return{hero,mon,W:sc.width,H:sc.height}}
+const pkPos=id=>{const v=PKV.get(id);if(!v)return null;const r=v.el.lastChild.getBoundingClientRect(),s=$('scene').getBoundingClientRect();return{x:r.left-s.left+r.width*.5,y:r.top-s.top+r.height*.66,feet:r.bottom-s.top-r.height*.06}};
+function fxAdd(o){if(!fxOn())return;if(FX.length>16)FX.shift();o.t0=performance.now()+(o.delay||0)*1000;FX.push(o);fxImg(FXS[o.k][0]);frWake()}
+// 主角出手：依技能放特效（delay 對齊揮劍或放箭的時間點）
+function fxSkill(sid,hit,c,D,tg){if(!fxOn()||$('mon').hidden||c&&FX.length>9)return;const sw=c?D:swDur(),cls=c?c.cls:S.cls,src=c?c.id:null;
+ let e=SKFX[sid];if(sid==='atk'||!e)e=cls==='sw'?{i:'slash'}:cls==='ar'?{p:'arrow',i:'hit'}:{p:'mbolt',i:'hit'};
+ const w=c||S;if(w.cls==='ar'&&w.adv&&w.route==='sup'&&w.g==='m'){if(e.p)e={...e,p:'note'};else if(e.a==='rain')e={p:'note',i:'boom',n:3,pre:1,b:e.b}}   // 男吟遊詩人用魯特琴攻擊：飛出去的是音符
+ const n=e.n||1;if(e.b)fxAdd({k:e.b,type:'b',dur:1,src});
+ for(let j=0;j<n;j++){const lag=j*.16;
+  if(e.p){const fl=e.slow?.45:.28,rel=Math.max(0,sw*.55-(e.pre?fl:0))+lag;fxAdd({k:e.p,type:'p',delay:rel,dur:fl,src,tg});if(hit&&e.i)fxAdd({k:e.i,type:'i',delay:rel+fl,dur:.42,tg});}
+  else if(e.a)fxAdd({k:e.a,type:'a',delay:sw*.45,dur:.75,tg});
+  else if(hit&&e.i){fxAdd({k:e.i,type:'i',delay:sw*.45+lag,dur:.36,tg});if(e.i2)fxAdd({k:e.i2,type:'i',delay:sw*.5+lag,dur:.45,tg})}}}
+function fxBuff(id){if(!fxOn())return;const k=BUFFX[id]||'buff';fxAdd({k,type:'b',dur:k==='shield'?.8:.9});if(id==='shadow'||id==='echo'){const h=$('hero');h.classList.remove('ghost');void h.offsetWidth;h.classList.add('ghost');setTimeout(()=>h.classList.remove('ghost'),1200)}}
+// 音符：三個金色音符順著五線譜的波浪飛向魔物（直接畫，不用圖）
+function fxNote(x,p,a,b,h){const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,s=h*.085,at=q=>{const w=Math.sin(q*8)*s*.55;return[a.x+dx*q+nx*w,a.y+dy*q+ny*w]};
+ x.save();x.lineCap='round';x.lineJoin='round';const q0=Math.max(0,p-.45);
+ for(const k of[-.9,-.3,.3,.9]){x.beginPath();for(let i=0;i<=16;i++){const[u,v]=at(q0+(p-q0)*i/16);x.lineTo(u+nx*k*s,v+ny*k*s)}x.strokeStyle='rgba(214,140,30,.55)';x.lineWidth=Math.max(1,s*.09);x.stroke()}
+ for(let j=0;j<3;j++){const q=p-j*.17;if(q<0)continue;const[u,v]=at(q),z=s*(1-j*.14);x.globalAlpha=Math.min(1,q*8+.3);
+  for(const ol of[1,0]){x.strokeStyle=x.fillStyle=ol?'#5a2a12':'#ffb52e';const g=ol?z*.16:0;x.beginPath();x.ellipse(u,v+z*.55,z*.42+g,z*.3+g,-.4,0,7);x.fill();
+   x.lineWidth=z*.16+g*2;x.beginPath();x.moveTo(u+z*.36,v+z*.45);x.lineTo(u+z*.36,v-z*.85);if(j%2)x.stroke();else{x.quadraticCurveTo(u+z*.45,v-z*.45,u+z*.85,v-z*.2);x.stroke()}}}
+ x.restore()}
+function fxTick(now){const cv=$('fxL');if(!cv)return;
+ if(!FX.length){if(cv._dirty){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._dirty=0}return}
+ const P=fxPos(),of=id=>{if(!id)return P.hero;const m=P.c||(P.c={});if(m[id])return m[id];const e=cpEl(id),h=e&&e.querySelector('.cpic');if(!h)return P.hero;const r=h.getBoundingClientRect(),s=$('scene').getBoundingClientRect();return m[id]={x:r.left-s.left+r.width*.5,y:r.top-s.top+r.height*.5,feet:r.bottom-s.top,hand:{x:r.left-s.left+r.width*.72,y:r.top-s.top+r.height*.42}}},dpr=Math.min(2,devicePixelRatio||1),W=Math.round(P.W*dpr),H=Math.round(P.H*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(dpr,0,0,dpr,0,0);cv._dirty=1;const sH=P.H;
+ for(let i=FX.length-1;i>=0;i--){const o=FX[i],t=(now-o.t0)/1000;if(t<0)continue;if(t>o.dur){FX.splice(i,1);continue}
+  const [sn,row]=FXS[o.k],img=fxImg(sn);if(!img.ok&&o.k!=='note')continue;const cw=img.im.naturalWidth/6,ch=img.im.naturalHeight/4,p=t/o.dur;
+  const now0=o.tg?pkPos(o.tg):P.mon,tgt=now0||o.last;if(now0)o.last=now0;
+  if(o.k==='note'){if(tgt)fxNote(x,p,of(o.src).hand,tgt,sH);continue}
+  let fr,cx,cy,sz,ax=.5,ay=.5;
+  if(o.type==='p'){if(!tgt)continue;const a=of(o.src).hand,b={x:tgt.x,y:tgt.y};fr=Math.floor(t/.07)%6;const isA=o.k==='arrow'||o.k==='farrow'||o.k==='warrow'||o.k==='parrow';sz=sH*(o.k==='falcon'?.5:isA?.26:.42);
+   // 箭：從手上筆直射向魔物身體高度（不拋物線）
+   const e=p<1?p:1;cx=a.x+(b.x-a.x)*e;cy=a.y+(b.y-a.y)*e;ax=isA?.85:.62;o.ang=Math.atan2(b.y-a.y,b.x-a.x)}
+  else if(o.type==='i'){if(!tgt)continue;fr=Math.min(5,Math.floor(p*6));sz=sH*.62;cx=tgt.x;cy=tgt.y}
+  else if(o.type==='a'){if(!tgt)continue;fr=Math.min(5,Math.floor(p*6));sz=sH*.95;cx=tgt.x;cy=tgt.feet+sz*.06;ay=.92}
+  else{fr=Math.min(5,Math.floor(p*6));sz=sH*(o.k==='shield'?.7:.8);const h=of(o.src);if(o.src)sz*=.8;cx=h.x;cy=o.k==='shield'?h.y+sz*.08:h.feet+sz*.06;ay=o.k==='shield'?.55:.9}
+  const O=FXO[o.k];if(O){const s0=sz;sz=O.sz?sH*O.sz*(o.type==='b'&&o.src?.8:1):sz;if(o.type==='a')cy=tgt.feet+sz*.02;else if(o.type==='b')cy+=(sz-s0)*.06;if(O.dy)cy+=sz*O.dy;ax=O.ax||ax;ay=O.ay||ay}
+  x.globalAlpha=o.type==='p'?Math.min(1,p*6,(1-p)*8+.4):1;
+  if(o.type==='p'&&o.ang){x.save();x.translate(cx,cy);x.rotate(o.ang);x.drawImage(img.im,fr*cw,row*ch,cw,ch,-sz*ax,-sz*ay,sz,sz);x.restore()}
+  else x.drawImage(img.im,fr*cw,row*ch,cw,ch,cx-sz*ax,cy-sz*ay,sz,sz)}
+ x.globalAlpha=1}
+frame(fxTick,()=>FX.length||$('fxL')._dirty);
+// ── 這趟收穫：從按下「出發冒險」起算 ──
+function renderHarv(){const u=S.run;if($('resetHv'))$('resetHv').hidden=!u&&!(S.st&&S.st.time>0);if(!u){set('hvT','按「出發冒險」後開始統計');set('hvB','—');set('hvBh','');set('hvJ','—');set('hvJh','');set('hvZ','—');set('hvZh','');set('hvK','—');set('hvKe','');set('hvD','—');set('hvDx','');set('hvR','');$('hvD2').hidden=true;return}
+ const h=Math.max(u.t,1)/3600,k=S.st.kills-u.k0,e=S.st.elite-u.e0,z=S.zeny-u.z0,up=S.blv-(u.l0||S.blv),ju=S.jlv-(u.jl0||S.jlv),ph=(v,x)=>u.t>=60?`${R(v/h).toLocaleString()} / 時${x}`:x.replace('・','');
+ set('hvT',`${S.running?'冒險中':'已暫停'}・${dur(u.t)}`);
+ set('hvB','+'+u.b.toLocaleString());set('hvBh',ph(u.b,up>0?`・升 ${up} 級`:''));
+ set('hvJ','+'+u.j.toLocaleString());set('hvJh',ph(u.j,ju>0?`・升 ${ju} 級`:''));
+ set('hvZ',(z>=0?'+':'')+z.toLocaleString());set('hvZh',ph(z,''));set('hvK',k.toLocaleString());set('hvKe',ph(k,e?`・菁英 ${e}`:''));set('hvD',String(S.st.deaths-u.d0));set('hvDx',u.lx?`經驗 −${u.lx.toLocaleString()}`:'');
+ set('hvR',u.rares&&u.rares.length?'✦ 稀有掉落：'+u.rares.join('、'):'');
+ // 明細：每秒更新一次；看不到這一欄時不更新
+ const now=performance.now();if(!seen('harv')||renderHarv.u===u&&now-(renderHarv.t||0)<900)return;renderHarv.u=u;renderHarv.t=now;harvList(u,z)}
+// 逐列更新：已經在畫面上的列只改數字，不重建圖示
+function hvRows(el,list){const m=el._m||(el._m=new Map()),on=new Set();list.forEach(([k,head,q,v],i)=>{let e=m.get(k);if(!e){e=document.createElement('div');e.innerHTML=head+'<small></small>'+(v==null?'':'<b></b>');m.set(k,e)}
+  on.add(k);const sm=e.querySelector(':scope>small'),bb=e.querySelector(':scope>b');if(sm.textContent!==q)sm.textContent=q;if(bb&&bb.textContent!==v)bb.textContent=v;if(el.children[i]!==e)el.insertBefore(e,el.children[i]||null)});
+ for(const[k,e]of m)if(!on.has(k)){e.remove();m.delete(k)}}
+const HV_MAX=12;
+function harvList(u,z){const L=u.led;$('hvD2').hidden=!L;if(!L)return;
+ const en=c=>Object.entries(L[c]||{}),sum=(c,i)=>en(c).reduce((a,[,v])=>a+v[i],0),N=n=>n.toLocaleString(),it=k=>`${itIcon(k,22)}${ITEMS[k]?`<button type="button" class="matlk" data-drop="${k}" title="查看「${ITEMS[k].n}」掉落魔物與地圖">${ITEMS[k].n}</button>`:`<span>${k}</span>`}`;
+ const cut=(id,l)=>{const all=(S.ui.hvAll||{})[id],b=$(id+'M');b.hidden=l.length<=HV_MAX;if(!b.hidden)set(id+'M',all?'收起':`還有 ${l.length-HV_MAX} 種，全部顯示`);return all?l:l.slice(0,HV_MAX)};
+ // 收支：賣了什麼、買了什麼，加總一定等於上面的淨額
+ const mon=(a,b,sg)=>[...en(a).map(([k,v])=>['i'+k,it(k),'×'+N(v[0]),v[1]]),...en(b).map(([k,v])=>['t'+k,`<span>${k}</span>`,v[0]>1?`×${N(v[0])}`:'',v[1]])].filter(r=>r[3]).sort((x,y)=>y[3]-x[3]).map(r=>[r[0],r[1],r[2],sg+N(r[3])]);
+ const inn=sum('sell',1)+sum('inc',1),out=sum('buy',1)+sum('fee',1),oth=z-(inn-out),I=mon('sell','inc','+'),O=mon('buy','fee','−');if(oth>0)I.push(['o','<span>其他</span>','','+'+N(oth)]);if(oth<0)O.push(['o','<span>其他</span>','','−'+N(-oth)]);
+ set('hvMs',`收入 +${N(inn+Math.max(0,oth))}・支出 −${N(out+Math.max(0,-oth))}`);hvRows($('hvI'),cut('hvI',I));hvRows($('hvO'),cut('hvO',O));$('hvIe').hidden=I.length>0;$('hvOe').hidden=O.length>0;
+ // 拿到的東西與去向
+ const G=en('got').sort((a,b)=>(IT(b[0]).price||0)*b[1][0]-(IT(a[0]).price||0)*a[1][0]),to=[['賣出','sell'],['存進倉庫','stor'],['分解','salv'],['背不動留在原地','left']].map(([n,c])=>[n,sum(c,0)]).filter(x=>x[1]);
+ set('hvGs',G.length?`${G.length} 種・${N(sum('got',0))} 件`:'還沒有');hvRows($('hvG'),cut('hvG',G.map(([k,v])=>[k,it(k),'×'+N(v[0])])));set('hvGt',to.length?'後來：'+to.map(([n,c])=>`${n} ${N(c)} 件`).join('、'):'');
+ const U=en('use').sort((a,b)=>b[1][0]-a[1][0]);$('hvUw').hidden=!U.length;set('hvUs',`${N(sum('use',0))} 個`);hvRows($('hvU'),cut('hvU',U.map(([k,v])=>[k,it(k),'×'+N(v[0])])));
+ const K=en('kill').filter(([k])=>MON[k]).sort((a,b)=>b[1][0]-a[1][0]);$('hvNw').hidden=!K.length;set('hvNs',`${K.length} 種・${N(sum('kill',0))} 隻`);hvRows($('hvN'),cut('hvN',K.map(([k,v])=>[k,`<span>${MON[k].n}</span><i>Lv ${MON[k].lv}</i>`,'×'+N(v[0])])));
+ for(const d of $('hvD2').querySelectorAll('details')){const o=(S.ui.hv||{})[d.dataset.hv];if(o!=null&&d.open!==o)d.open=o}}
+$('harv').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.hv;if(k&&S)(S.ui.hv||(S.ui.hv={}))[k]=e.target.open},true);
+$('harv').addEventListener('click',e=>{const b=e.target.closest('[data-hvm]');if(!b||!S)return;const a=S.ui.hvAll||(S.ui.hvAll={});a[b.dataset.hvm]=!a[b.dataset.hvm];renderHarv.t=0;renderHarv()});
+// ── 戰績：每個腳色的傷害、治療與施放次數 ──
+const ST_SRC={atk:['普','普通攻擊'],splash:['濺','元素濺射'],ctr:['反','反擊'],refl:['彈','反彈傷害'],life:['吸','吸血'],guard:['氣','氣勢「堅守」'],pot:['藥','喝藥水']},ST_SELF=new Set(['life','guard','pot']);
+const stNum=v=>v>=1e8?(v/1e8).toFixed(2)+' 億':v>=1e5?(v/1e4).toLocaleString(undefined,{minimumFractionDigits:v>=1e7?0:1,maximumFractionDigits:v>=1e7?0:1})+' 萬':R(v).toLocaleString();
+const stHead=id=>ST_SRC[id]?`<span class="bfm">${ST_SRC[id][0]}</span><span>${ST_SRC[id][1]}</span>`:`${skIcon(id,22)}<span>${SK[id].n}</span>`;
+function renderStat(){const now=performance.now();if(!seen('stWin')||renderStat.s===S.st&&now-(renderStat.t||0)<900)return;renderStat.s=S.st;renderStat.t=now;
+ const W=S.st.who||{},box=$('stC'),M=box._m||(box._m=new Map()),ids=[...new Set(['me',...S.mcs.filter(c=>W[c.id]||S.party.includes(c)).map(c=>c.id),...Object.keys(W)])];
+ if(!box.firstChild)box.innerHTML='<p class="sub">每個腳色的表現，點名字看明細。傷害只算實際打掉的血量，超出的不算。</p>';
+ const own=id=>Object.entries((W[id]||{sk:{}}).sk).filter(([k])=>ST_SRC[k]||SK[k]),sum=(L,i)=>L.reduce((a,[,v])=>a+v[i],0),all=ids.reduce((a,id)=>a+sum(own(id),1),0);
+ ids.forEach((id,i)=>{const x=id==='me'?S:mcById(id)||S.party.find(c=>c.id===id),w=W[id]||newWho(),L=own(id),dm=sum(L,1);let e=M.get(id);
+  if(!e){e=document.createElement('details');e.className='hvs wide stp';e.dataset.st=id;e.open=!!(S.ui.st||{})[id];
+   e.innerHTML=`<summary>${clsBadge((x||w).cls||w.c)}<span data-q="n"></span><small data-q="s"></small><span class="stb"><i></i></span></summary><div class="hvg">${[['d','傷害'],['dps','每秒傷害'],['h','技能補血'],['tk','承受傷害'],['k','最後一擊'],['hit','命中率'],['cr','會心率'],['dn','倒下']].map(([k,n])=>`<div><small>${n}</small><b data-q="${k}"></b></div>`).join('')}</div>
+    ${[['D','傷害來源'],['H','回復 HP'],['B','增益與輔助']].map(([k,n])=>`<section data-q="${k}w"><h4>${n}<small data-q="${k}t"></small></h4><div class="hvl" data-q="${k}"></div></section>`).join('')}`;
+   e._q={};e.querySelectorAll('[data-q]').forEach(n=>e._q[n.dataset.q]=n);e._b=e.querySelector('.stb i');M.set(id,e)}
+  const q=e._q,put=(k,t)=>{if(q[k].textContent!==t)q[k].textContent=t},pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  if(box.children[i+1]!==e)box.insertBefore(e,box.children[i+1]||null);
+  put('n',x?x.name:w.n+'（已離隊）');put('s',`傷害佔 ${pct(dm,all)}・每秒 ${stNum(w.t?dm/w.t:0)}`);e._b.style.width=(all?dm/all*100:0)+'%';if(!e.open)return;
+  const heal=L.filter(([k,v])=>v[2]>0||SK[k]&&SK[k].heal),sk=heal.filter(([k])=>!ST_SELF.has(k));
+  put('d',stNum(dm));put('dps',stNum(w.t?dm/w.t:0));put('h',stNum(sum(sk,2)));put('tk',stNum(w.tk));put('k',w.k.toLocaleString());put('hit',pct(w.ht,w.ht+w.ms));put('cr',pct(w.cr,w.ht));put('dn',w.dn.toLocaleString());
+  const D=L.filter(([k,v])=>v[1]>0||k==='atk'||SK[k]&&isAtk(SK[k])).sort((a,b)=>b[1][1]-a[1][1]),B=L.filter(([k])=>SK[k]&&(SK[k].buff||SK[k].pbuff||SK[k].tauntS||SK[k].debuff||SK[k].rev||SK[k].esc)).sort((a,b)=>!!SK[b[0]].pbuff-!!SK[a[0]].pbuff||b[1][0]-a[1][0]);
+  const n=v=>v[0]?v[0].toLocaleString()+' 次':'';
+  q.Dw.hidden=!D.length;q.Hw.hidden=!heal.length;q.Bw.hidden=!B.length;
+  hvRows(q.D,D.map(([k,v])=>[k,stHead(k),[n(v),k!=='splash'&&v[3]?`其中波及 ${pct(v[3],v[1])}`:''].filter(Boolean).join('・'),`${stNum(v[1])}（${pct(v[1],dm)}）`]));
+  put('Ht',stNum(sum(heal,2)));hvRows(q.H,heal.sort((a,b)=>b[1][2]-a[1][2]).map(([k,v])=>[k,stHead(k),k!=='pot'&&!(SK[k]&&(SK[k].heal||SK[k].esc))?'':n(v),stNum(v[2])]));
+  hvRows(q.B,B.map(([k,v])=>[k,stHead(k),SK[k].pbuff?'全隊增益':SK[k].buff?'自己的增益':SK[k].tauntS?'挑釁':SK[k].debuff?'減益／牽制':SK[k].rev?'復活隊友':'脫身',v[0].toLocaleString()+' 次']))});
+ for(const[id,e]of M)if(!ids.includes(id)){e.remove();M.delete(id)}}
+$('stC').addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.st;if(!k||!S)return;(S.ui.st||(S.ui.st={}))[k]=e.target.open;if(e.target.open){renderStat.t=0;renderStat()}},true);
+// ── 小地圖的位置：電腦上固定在戰鬥畫面右上角；窄畫面展開地圖時才放進地圖裡 ──
+let dockState=null,miniSc=true;
+function mapDock(){const open=mapLiveOn(),sc=!open,k=open+'|'+sc;if(dockState===k)return;dockState=k;miniSc=sc;
+ const w=$('mapWin')||document.querySelector('.mapwin'),mini=$('mini'),pill=$('miniOpen');if(!w||!mini)return;
+ w.classList.toggle('col',!open);
+ if(pill&&$('mapvp'))$('mapvp').append(pill);
+ $(sc?'scene':'mapvp').append(mini);mini.classList.toggle('insc',sc);
+ try{if(A&&A.W)drawMini()}catch(e){}}
+// ── 戰鬥畫面背景：依獵場用水彩風畫出遠景、中景與地面 ──
+const SC_INK='#2f2419';
+function mixC(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A_=p(a),B_=p(b);return'#'+A_.map((v,i)=>Math.round(v+(B_[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function sceneArt(id){const mp=MAPS[id],c0=mp.c[0],c1=mp.c[1],P='#f4efe4';let sd=0;for(const ch of id)sd=(sd*31+ch.charCodeAt(0))%9973;const rr=()=>(sd=(sd*9301+49297)%233280)/233280;
+ const sky1=mixC(c0,P,.45),sky2=mixC(c0,P,.12),far=mixC(mixC(c0,c1,.35),P,.25),mid=mixC(c1,c0,.25),gnd=c1,gnd2=mixC(c1,SC_INK,.18);
+ const hill=(y,a,f,col,op)=>{let d=`M0 200 L0 ${y}`;for(let x=0;x<=800;x+=40)d+=` L${x} ${(y+Math.sin(x*f+rr()*2)*a+rr()*a*.6).toFixed(1)}`;return`<path d="${d} L800 200Z" fill="${col}" opacity="${op}" filter="url(#scw)"/>`};
+ let motif='';const ink=`stroke="${SC_INK}" stroke-opacity=".35" stroke-width="1.2"`;
+ const kind=mp.town?'town':(mp.scene||id);
+ for(let i=0;i<14;i++){const x=rr()*800,y=118+rr()*14,s=.7+rr()*.7;
+  if(kind==='meadow'){motif+=`<ellipse cx="${x}" cy="${y+8}" rx="${18*s}" ry="${10*s}" fill="${mid}" opacity=".55" ${ink}/>`;if(i%2)motif+=`<circle cx="${x+6}" cy="${y+4}" r="2.2" fill="${mixC('#ba5f4f',P,.3)}" opacity=".8"/>`}
+  else if(kind==='forest'){const h=50*s+20;motif+=`<path d="M${x} ${y+10} L${x-14*s} ${y+10} L${x} ${y-h} L${x+14*s} ${y+10}Z" fill="${mixC(c1,c0,.15)}" opacity=".7" ${ink}/><rect x="${x-2}" y="${y+6}" width="4" height="8" fill="${gnd2}" opacity=".7"/>`}
+  else if(kind==='mine'){motif+=i%3?`<path d="M${x-20*s} ${y+12} Q${x} ${y-24*s} ${x+22*s} ${y+12}Z" fill="${mid}" opacity=".6" ${ink}/>`:`<path d="M${x} ${y+12} V${y-40} M${x-16} ${y-40} H${x+40} M${x+36} ${y+12} V${y-40}" stroke="${mixC('#8a5f3b',P,.1)}" stroke-width="5" opacity=".6" fill="none"/>`}
+  else if(kind==='ash'){motif+=i%4?`<ellipse cx="${x}" cy="${y+12}" rx="${40*s}" ry="${9*s}" fill="${mid}" opacity=".45"/>`:`<path d="M${x} ${y+10} V${y-30} M${x} ${y-14} L${x-10} ${y-26} M${x} ${y-20} L${x+9} ${y-32}" stroke="${gnd2}" stroke-width="2.5" opacity=".7" fill="none"/>`;motif+=`<circle cx="${rr()*800}" cy="${20+rr()*90}" r="1.6" fill="#bd9562" opacity=".7"/>`}
+  else if(kind==='canyon'){const h=40*s+30;motif+=`<path d="M${x-26*s} ${y+12} L${x} ${y-h} L${x+24*s} ${y+12}Z" fill="${mixC(c0,'#ffffff',.3)}" opacity=".75" ${ink}/><path d="M${x-8*s} ${y-h*.55} L${x} ${y-h} L${x+7*s} ${y-h*.6}" fill="#ffffff" opacity=".8"/>`}
+  else if(kind==='ruins'){if(i%2){const h=30+rr()*40;motif+=`<rect x="${x}" y="${y+12-h}" width="${12*s}" height="${h}" fill="${mixC(c0,'#b7aea5',.45)}" opacity=".75" ${ink}/><rect x="${x-3}" y="${y+12-h}" width="${12*s+6}" height="4" fill="${mixC(c0,'#b7aea5',.55)}" opacity=".8"/>`}motif+=`<circle cx="${rr()*800}" cy="${8+rr()*70}" r="${.8+rr()*1.4}" fill="#f4efe4" opacity="${.4+rr()*.5}"/>`}
+  else if(kind==='marsh'){motif+=`<ellipse cx="${x}" cy="${y+12}" rx="${34*s}" ry="${6*s}" fill="${mixC(c0,'#ffffff',.35)}" opacity=".55"/>`;for(let r=0;r<3;r++)motif+=`<path d="M${x+r*5-5} ${y+12} Q${x+r*5-3} ${y-12*s} ${x+r*5-8} ${y-26*s}" stroke="${mixC(c1,SC_INK,.15)}" stroke-width="1.6" fill="none" opacity=".7"/>`;if(i%5===0)motif+=`<path d="M${x-9} ${y+10} Q${x} ${y-12} ${x+9} ${y+10}Z" fill="${mixC('#8a5f3b',P,.3)}" opacity=".55" ${ink}/>`}
+  else if(kind==='storm'){const h=36*s+18;motif+=`<path d="M${x-24*s} ${y+12} L${x-6*s} ${y-h} L${x+20*s} ${y+12}Z" fill="${mid}" opacity=".7" ${ink}/>`;if(i%4===0)motif+=`<path d="M${x+30} ${10+rr()*20} l-10 26 h9 l-12 28" stroke="#f2d36b" stroke-width="2.2" fill="none" opacity=".85"/>`}
+  else if(kind==='dusk'){if(i%3===0){const h=50+rr()*36;motif+=`<rect x="${x}" y="${y+12-h}" width="${16*s}" height="${h}" fill="${mixC(c1,c0,.35)}" opacity=".75" ${ink}/><path d="M${x-4} ${y+12-h} L${x+8*s} ${y-h-4} L${x+16*s+4} ${y+12-h}Z" fill="${mixC(c1,SC_INK,.2)}" opacity=".8"/><circle cx="${x+8*s}" cy="${y+22-h}" r="${3.5*s}" fill="#bd9562" opacity=".85"/>`}else motif+=`<ellipse cx="${x}" cy="${y+12}" rx="${30*s}" ry="${7*s}" fill="${mid}" opacity=".45"/>`}
+  else if(kind==='sea'){motif+=i%3?`<path d="M${x-30*s} ${y+10} q${7*s} -7 ${14*s} 0 t${14*s} 0 t${14*s} 0 t${14*s} 0" stroke="#ffffff" stroke-width="2" fill="none" opacity=".7"/>`:`<ellipse cx="${x}" cy="${y+10}" rx="${16*s}" ry="${9*s}" fill="${mid}" opacity=".6" ${ink}/>`}
+  else if(kind==='dune'){motif+=`<path d="M${x-50*s} ${y+12} Q${x} ${y-22*s} ${x+50*s} ${y+12}Z" fill="${mixC(mid,P,.15)}" opacity=".55" ${ink}/>`}
+  else if(kind==='mast'){if(i%3===0){const h=50+rr()*30;motif+=`<path d="M${x} ${y+12} V${y+12-h} M${x-14} ${y+20-h} H${x+16} M${x-10} ${y+34-h} H${x+12}" stroke="${gnd2}" stroke-width="2.5" opacity=".75"/><path d="M${x+2} ${y+21-h} L${x+14} ${y+30-h} L${x+3} ${y+33-h}Z" fill="${mixC(c0,P,.3)}" opacity=".7"/>`}else motif+=`<path d="M${x-26*s} ${y+11} q${7*s} -6 ${13*s} 0 t${13*s} 0 t${13*s} 0" stroke="#ffffff" stroke-width="1.8" fill="none" opacity=".55"/>`}
+  else if(kind==='town'&&i<9){const w=40+rr()*40,h=30+rr()*30,xx=i*92+rr()*20;motif+=`<rect x="${xx}" y="${130-h}" width="${w}" height="${h}" fill="${mixC('#dfdacf',c1,.25)}" opacity=".8" ${ink}/><path d="M${xx-4} ${130-h} L${xx+w/2} ${130-h-18} L${xx+w+4} ${130-h}Z" fill="${mixC('#8a5f3b',P,.25)}" opacity=".75" ${ink}/>`;if(i===4)motif+=`<rect x="${xx+w/2-8}" y="${130-h-60}" width="16" height="44" fill="${mixC('#dfdacf',c1,.35)}" ${ink}/><path d="M${xx+w/2-11} ${130-h-60} L${xx+w/2} ${130-h-76} L${xx+w/2+11} ${130-h-60}Z" fill="#9a794f" ${ink}/>`}}
+ return`<svg viewBox="0 0 800 200" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+  <defs><linearGradient id="scs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient>
+   <filter id="scw"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="3" seed="${sd%50}"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter>
+   <filter id="scg"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .18  0 0 0 0 .14  0 0 0 0 .1  0 0 0 .09 0"/></filter></defs>
+  <rect width="800" height="200" fill="url(#scs)"/>
+  ${hill(95,10,.012,far,.55)}${hill(112,8,.02,mixC(far,c1,.3),.55)}
+  <g filter="url(#scw)">${motif}</g>
+  ${hill(140,4,.03,gnd,1)}${hill(158,3,.05,gnd2,.35)}
+  <ellipse cx="400" cy="196" rx="420" ry="10" fill="#ae9c8c" opacity=".2"/>
+  <rect width="800" height="200" filter="url(#scg)"/></svg>`}
+function monSVG(T,kind){const c=T.c,k=shade(c,.68),e='#1b1b1b';
+ const ey=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.4" fill="#fff"/><circle cx="${x-.6}" cy="${y}" r="2" fill="${kind==='boss'?'#b0170b':e}"/>`;let g='';
+ switch(T.sh){
+ case'blob':g=`<ellipse cx="32" cy="46" rx="25" ry="17" fill="${c}"/><ellipse cx="22" cy="37" rx="6" ry="3.5" fill="#fff" opacity=".45"/>${ey(25,46)}${ey(37,46)}<path d="M28 53 Q31 56 34 53" stroke="${e}" stroke-width="1.6" fill="none"/>`;break;
+ case'mush':g=`<rect x="22" y="34" width="20" height="26" rx="8" fill="#f1e5cc"/><path d="M6 40 Q32 2 58 40 Z" fill="${c}"/><circle cx="22" cy="27" r="4" fill="#fff" opacity=".85"/><circle cx="38" cy="20" r="3" fill="#fff" opacity=".85"/><circle cx="46" cy="32" r="3.5" fill="#fff" opacity=".85"/>${ey(28,47)}${ey(37,47)}`;break;
+ case'beast':g=`<path d="M52 40 Q63 30 60 21" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="37" cy="42" rx="20" ry="12" fill="${c}"/><rect x="22" y="48" width="5" height="12" rx="2" fill="${k}"/><rect x="30" y="50" width="5" height="10" rx="2" fill="${k}"/><rect x="42" y="50" width="5" height="10" rx="2" fill="${k}"/><rect x="49" y="48" width="5" height="12" rx="2" fill="${k}"/><circle cx="18" cy="34" r="11" fill="${c}"/><path d="M10 27 L12 13 L19 24Z M19 24 L24 12 L27 26Z" fill="${k}"/><ellipse cx="8.5" cy="37" rx="4" ry="3" fill="${k}"/>${ey(16,32)}`;break;
+ case'bug':g=`<g stroke="${k}" stroke-width="2.5"><line x1="24" y1="52" x2="18" y2="61"/><line x1="34" y1="54" x2="32" y2="62"/><line x1="44" y1="53" x2="49" y2="61"/></g><ellipse cx="37" cy="44" rx="21" ry="13" fill="${c}"/><line x1="37" y1="31" x2="37" y2="57" stroke="${k}" stroke-width="1.5"/><circle cx="16" cy="46" r="8" fill="${k}"/><path d="M11 41 L3 27 L15 37Z" fill="${k}"/>${ey(14,45)}`;break;
+ case'golem':g=`<rect x="9" y="30" width="9" height="21" rx="3" fill="${k}"/><rect x="46" y="30" width="9" height="21" rx="3" fill="${k}"/><rect x="18" y="20" width="28" height="35" rx="5" fill="${c}"/><rect x="21" y="55" width="9" height="8" fill="${k}"/><rect x="34" y="55" width="9" height="8" fill="${k}"/><rect x="22" y="30" width="7" height="4" fill="#ffcf5a"/><rect x="35" y="30" width="7" height="4" fill="#ffcf5a"/><path d="M24 44 L40 44" stroke="${k}" stroke-width="2"/>`;break;
+ case'fly':g=`<path d="M26 38 Q6 14 4 42 Q14 36 26 44Z" fill="${k}"/><path d="M38 38 Q58 14 60 42 Q50 36 38 44Z" fill="${k}"/><circle cx="32" cy="40" r="12" fill="${c}"/>${ey(28,39)}${ey(36,39)}<path d="M29 46 L32 49 L35 46" stroke="${e}" stroke-width="1.5" fill="none"/>`;break;
+ case'crab':g=`<g stroke="${k}" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="50" x2="10" y2="60"/><line x1="24" y1="54" x2="20" y2="62"/><line x1="46" y1="50" x2="54" y2="60"/><line x1="40" y1="54" x2="44" y2="62"/><line x1="16" y1="42" x2="10" y2="34"/><line x1="48" y1="42" x2="54" y2="34"/><line x1="27" y1="36" x2="26" y2="28"/><line x1="37" y1="36" x2="38" y2="28"/></g><path d="M3 30 Q8 20 15 28 L10 31 Q14 36 8 38 Q2 36 3 30Z" fill="${c}"/><path d="M61 30 Q56 20 49 28 L54 31 Q50 36 56 38 Q62 36 61 30Z" fill="${c}"/><ellipse cx="32" cy="45" rx="19" ry="11" fill="${c}"/><path d="M18 45 Q32 52 46 45" stroke="${k}" stroke-width="1.5" fill="none"/>${ey(26,27)}${ey(38,27)}`;break;
+ case'fish':g=`<path d="M48 40 L62 28 L60 40 L62 52Z" fill="${k}"/><path d="M24 30 Q32 18 40 30Z" fill="${k}"/><ellipse cx="30" cy="40" rx="21" ry="13" fill="${c}"/><path d="M28 48 Q32 56 37 49" fill="${k}"/><path d="M36 30 Q40 40 36 50" stroke="${k}" stroke-width="1.5" fill="none" opacity=".6"/>${ey(18,37)}<path d="M9 43 L13 42" stroke="${e}" stroke-width="1.5"/>`;break;
+ case'serpent':g=`<path d="M58 56 Q46 64 36 56 Q26 48 36 40 Q46 32 34 24" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M58 56 Q46 64 36 56 Q26 48 36 40 Q46 32 34 24" stroke="${k}" stroke-width="2" fill="none" stroke-dasharray="2 5" opacity=".7"/><ellipse cx="26" cy="20" rx="11" ry="8" fill="${c}"/><path d="M15 22 L6 24 M6 24 L3 21 M6 24 L3 27" stroke="#c0392b" stroke-width="1.5" fill="none"/>${ey(24,17)}`;break;
+ case'plant':g=`<path d="M32 62 L32 40" stroke="${k}" stroke-width="5"/><path d="M32 54 Q16 52 12 40 Q26 42 32 50Z M32 50 Q48 48 52 36 Q38 38 32 46Z" fill="${k}"/><g fill="${c}">${[0,60,120,180,240,300].map(a=>{const x=(32+12*Math.cos(a*Math.PI/180)).toFixed(1),y=(26+12*Math.sin(a*Math.PI/180)).toFixed(1);return`<ellipse cx="${x}" cy="${y}" rx="7" ry="5" transform="rotate(${a} ${x} ${y})"/>`}).join('')}</g><circle cx="32" cy="26" r="10" fill="#f3e4a8"/>${ey(28,25)}${ey(36,25)}`;break;
+ case'ghost':g=`<path d="M12 58 L12 30 Q12 8 32 8 Q52 8 52 30 L52 58 L46 52 L40 58 L34 52 L28 58 L22 52 L16 58Z" fill="${c}" opacity=".88"/><ellipse cx="26" cy="20" rx="6" ry="3" fill="#fff" opacity=".35"/>${ey(25,30)}${ey(39,30)}<ellipse cx="32" cy="42" rx="4" ry="5" fill="${e}" opacity=".7"/>`;break;
+ case'human':g=`<path d="M48 18 L56 60" stroke="#8a8f96" stroke-width="3" stroke-linecap="round"/><path d="M20 62 L24 34 Q32 28 40 34 L44 62Z" fill="${c}"/><rect x="14" y="34" width="8" height="16" rx="3" fill="${k}" transform="rotate(12 18 42)"/><rect x="42" y="32" width="8" height="16" rx="3" fill="${k}" transform="rotate(-20 46 40)"/><circle cx="32" cy="22" r="10" fill="#e8cfae"/><path d="M21 20 Q32 4 43 20 Q32 14 21 20Z" fill="${k}"/>${ey(28,23)}${ey(36,23)}<path d="M20 62 L44 62" stroke="${k}" stroke-width="3"/>`;break}
+ const crown=kind==='boss'?`<path d="M19 6 L24 -6 L29 3 L32 -9 L35 3 L40 -6 L45 6Z" fill="#ffcf3a" stroke="#8a6a10" stroke-width="1"/><circle cx="32" cy="-1" r="1.8" fill="#d6332a"/>`:'';
+ const aura=kind==='elite'?`<ellipse cx="32" cy="42" rx="30" ry="24" fill="none" stroke="#ffd84a" stroke-width="2" stroke-dasharray="4 4" opacity=".85"/>`:'';
+ return`<svg viewBox="0 -12 64 76" aria-hidden="true">${aura}${g}${crown}</svg>`}
+
+function pop(txt,who,cls,ox=0,oy=0){
+ if(Q||S.speed>5||!seen('scene'))return;
+ if(who==='mon'){if(typeof txt==='number')monHurt(cls==='crit');else if(txt==='Miss')monDodge()}
+ const sc=$('scene'),el=document.createElement('span'),tgt=$(who==='hero'?'hero':'mon');
+ el.className='pop '+(cls||'');el.textContent=txt;el.style.left=ox?`calc(${tgt.style.left||'11%'} + ${ox}px)`:(tgt.style.left||'11%');el.style.top=(who==='hero'?40:54)+rnd(-8,8)+oy+'px';
+ sc.append(el);el.addEventListener('animationend',()=>el.remove());
+}
+// 多段連擊瀑布演出：總傷害依段數自然拆分並快速連跳（每段間隔 45–85ms）
+function popMulti(v,cls,h){
+ if(h<=1||Q||S.speed>5||!seen('scene'))return pop(v,'mon',cls);
+ const n=Math.min(h,16),parts=[];let rem=v;
+ for(let i=0;i<n;i++){if(i===n-1){parts.push(Math.max(1,rem));break}const avg=rem/(n-i),p=Math.max(1,Math.min(rem-(n-1-i),R(avg*rnd(.92,1.08))));parts.push(p);rem-=p}
+ const gap=Math.min(85,Math.max(45,R(520/n)));
+ parts.forEach((p,i)=>setTimeout(()=>{if(!Q&&S.speed<=5&&seen('scene'))pop(p,'mon',cls,R(rnd(-18,18)),-Math.min(28,i*3))},i*gap));
+}
+const bar=(id,f,t)=>{$(id).style.width=clamp(f,0,1)*100+'%';$(id+'t').textContent=t};
+const set=(id,t)=>{const e=$(id);if(e&&e.textContent!==t)e.textContent=t};
+const setH0=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};   // 之後還會在裡面改數值的，拿上次寫入的內容比
+const setH=(id,h)=>{const e=$(id);if(e.innerHTML!==h)e.innerHTML=h};
+const bossSt=mp=>{const M=MAPS[mp];if(!M.boss)return'—';const t=(S.bossT[mp]||0)-S.gt;return`${MON[M.boss].n}・${t>0?dur(t)+' 後重生':'可能出現'}`};
+const roleOf=(cls,route,adv)=>adv?route:'pre';
+const rolePill=(route,pre)=>`<span class="pill ${ROLE[route].p}">${ROLE[route].n}${pre?'（二轉後）':''}</span>`;
+// ── 每個人身上的增益：自己的、全隊的、道具的（只對主角有效）、連殺氣勢。i 圖示、n 名稱、d 效果、t 剩餘秒數、tag 沒有時間時顯示的字 ──
+const bufT=(t,long)=>t>=100?`${Math.ceil(t/60)}${long?' 分鐘':'分'}`:`${Math.ceil(t)}${long?' 秒':''}`;
+function bufsOf(x){const o=[];if(x.dead||x.hp<=0)return o;
+ for(const k in x.ail||{})o.push({id:'!'+k,bad:1,i:`<span class="bfm">${AIL[k].c}</span>`,n:AIL[k].n,d:AIL[k].d,t:x.ail[k].t});
+ const r=A&&A.rt?rt(x):null;
+ if(r&&r.potHK&&(r.potH||0)>S.gt&&ITEMS[r.potHK])o.push({id:'@h'+r.potHK,pot:1,i:itIcon(r.potHK,22),n:ITEMS[r.potHK].n+'（冷卻中）',d:'HP 藥水冷卻中',t:r.potH-S.gt});
+ if(r&&r.potSK&&(r.potS||0)>S.gt&&ITEMS[r.potSK])o.push({id:'@s'+r.potSK,pot:1,i:itIcon(r.potSK,22),n:ITEMS[r.potSK].n+'（冷卻中）',d:'SP 藥水冷卻中',t:r.potS-S.gt});
+ const ch=chOf(x),k=momK(ch),f=momF(k,ch);
+ if(f)o.push({id:'~'+k,i:`<span class="bfm">氣</span>`,n:`氣勢「${MOM[k].n}」`,d:MOM[k].t(f),t:0,tag:momTier(comboN())+'階'});
+ for(const id in x.buffs){const sk=SK[id];if(sk&&x.buffs[id]>0)o.push({id,i:skIcon(id,22),n:sk.n,d:sk.desc(ch.skills[id]||1)+((sk.absorb||sk.absorbHp)&&r&&r.absorb?`・護盾剩 ${R(r.absorb)}`:''),t:x.buffs[id]})}
+ for(const id in S.pbuffs){const sk=SK[id];if(sk)o.push({id,i:skIcon(id,22),n:sk.n+'（全隊）',d:sk.desc(S.pbuffs[id].lv)+((sk.pabsorb||sk.pabsorbHp)&&r&&r.absorb?`・護盾剩 ${R(r.absorb)}`:''),t:S.pbuffs[id].t})}
+ if(x===S)for(const id in S.ibuf)if(S.ibuf[id]>0)o.push({id,i:itIcon(id,22),n:ITEMS[id].n,d:fxText(ITEMS[id].fx),t:S.ibuf[id]});
+ return o}
+// 圖示有增減才重畫，平常只改秒數；位置固定留好，出現或消失都不會推動版面；減益永遠排在最前面
+const BFN=5,bfOpen=new Set();
+let bfFocus='';
+function bufDraw(e,x,id,dr){
+ const L=bufsOf(x),op=bfOpen.has(id),v=L.length>BFN?L.slice(0,BFN-1):L,key=v.map(b=>b.id).join()+'+'+(L.length-v.length)+'#'+(op?1:0);
+ if(e._k!==key){e._k=key;
+  e.innerHTML=v.map(b=>`<button type="button" class="bf${b.bad?' bad':''}${b.pot?' pot':''}" data-a="bfi" data-k="${id}" data-m="${b.id}" title="${esc(b.n)}：${esc(b.d)}" aria-label="${esc(b.n)}">${b.i}<small></small></button>`).join('')
+   +(L.length>v.length?`<button type="button" class="bf bfx${op?' on':''}" data-a="bfi" data-k="${id}" data-m="+" aria-expanded="${op}" aria-label="${op?'收起狀態明細':'展開全部狀態'}">${op?'▴':'+'+(L.length-v.length)}</button>`:'')}
+ v.forEach((b,i)=>{const s=e.children[i].lastChild,t=b.t>0?bufT(b.t):b.tag;if(s._t!==t){s._t=t;s.textContent=t;e.children[i].classList.toggle('low',b.t>0&&b.t<=10)}});
+ if(!dr)return;
+ dr.hidden=!op;if(!op)return;
+ const dkey=L.map(b=>b.id).join('|')+'@'+bfFocus;
+ if(dr._k!==dkey){dr._k=dkey;
+  dr.innerHTML=`<div class="pmbuf-h"><span><b>全部狀態</b>（${L.length}）</span><button type="button" class="pmbuf-x" data-a="bfx" data-k="${id}">收起</button></div>`
+   +(L.length?`<div class="pmbuf-l">${L.map(b=>`<div class="pmbuf-r${b.bad?' bad':''}${bfFocus===id+'|'+b.id?' hi':''}">${b.i}<div class="bft"><b>${esc(b.n)}</b><small>${esc(b.d)}</small></div><span class="bfcd"></span></div>`).join('')}</div>`:'<p class="sub" style="margin:0">目前沒有生效中的增益或減益。</p>')}
+ if(L.length){const rows=dr.querySelectorAll('.pmbuf-r');L.forEach((b,i)=>{const r=rows[i];if(!r)return;const c=r.querySelector('.bfcd'),t=b.t>0?bufT(b.t,1):b.tag||'';if(c._t!==t){c._t=t;c.textContent=t}r.classList.toggle('low',b.t>0&&b.t<=10)})}
+}
+let shownMon=null,shownMap=null,shownHero=null,shownComps=null;
+function render(){
+ const d=der();S.hp=Math.min(S.hp,d.maxhp);S.sp=Math.min(S.sp,d.maxsp);
+ const sit=heroSits(),hk=`${S.cls}|${S.g}|${S.adv}|${S.route}|${sit}${lookKey(S)}`;if(shownHero!==hk){shownHero=hk;if(POSE[S.cls+'|'+S.g])atkSrc(atkKey());$('heroSvg').innerHTML=heroPic(S.cls,S.g,S.adv,S.route,sit,S)}
+ const whoTxt=`${S.name}・${cn()}${S.reb?`・轉生 ${S.reb}`:''}・Lv.${S.blv} / 職業 Lv.${S.jlv}`;
+ set('who',whoTxt);set('whoDesk',whoTxt);
+ const mp0=MAPS[S.map];
+ const cityNow=inCity();
+ if($('railField'))$('railField').hidden=cityNow;
+ if($('railTown'))$('railTown').hidden=!cityNow;
+ if($('railReturn'))$('railReturn').disabled=busy();
+ if($('mobTownGo')){$('mobTownGo').hidden=cityNow;$('mobTownGo').disabled=busy()}
+ if($('mobTownBar'))$('mobTownBar').hidden=!cityNow;
+ if(cityNow){set('railCityNm',mp0.n);set('mobCityNm',mp0.n)}
+ {const bm=S.blv>=LV_CAP;bar('bB',bm?1:S.bexp/bNext(S.blv),bm?'經驗 MAX':'經驗 '+pc(S.bexp,bNext(S.blv))+'%')}
+ const jm=S.jlv>=jMax();bar('jB',jm?1:S.jexp/jNext(S.jlv),jm?'職業 MAX':'職業 '+pc(S.jexp,jNext(S.jlv))+'%');
+ bar('hB',S.hp/d.maxhp,`HP ${R(S.hp)} / ${d.maxhp}`);bar('sB',S.sp/d.maxsp,`SP ${R(S.sp)} / ${d.maxsp}`);
+ const w=wt();set('wt',`負重 ${R(w/d.cap*100)}%`);$('wt').title=`負重 ${w} / ${d.cap}`;$('wt').classList.toggle('hot',w>=d.cap*.9);set('zeny',`銀鐘幣 ${S.zeny.toLocaleString()}`);{const hs=$('hSit'),on=!S.running&&A.ph==='idle';hs.hidden=!on;if(on){const t=S.sitIdle?'起身':'坐下';if(hs.textContent!==t){hs.textContent=t;hs.title=S.sitIdle?'站起來':'坐下休息，HP／SP 回復加倍'}}}renderHarv();
+ const av=advOK(),mcTot=S.mcs.reduce((a,c)=>a+mcPts(c)+mcSkp(c),0);
+ const totPts=S.pts+S.skp+mcTot,mcNeed=S.mcs.some(mcTodo),charBdg=av||S.mcs.some(mcAdvOK)?'!':totPts?String(totPts):mcNeed?'!':'';
+ const bagBdg=w>=d.cap*.9?'!':'';
+ set('bdgP',charBdg);set('bdgPm',charBdg);set('bdgI',bagBdg);set('bdgIm',bagBdg);
+ const rb=$('run');set('run',S.running?'❚❚ 暫停冒險':'▶ 出發冒險');rb.classList.toggle('on',S.running);
+ const m=A.mon,ph=A.ph,pc0=rt(S).cast,pcM=pc0?null:squad().map(c=>!c.dead&&rt(c).cast?{n:c.name,id:rt(c).cast.ac.id}:null).find(Boolean);
+ const castTxt=pc0?`吟唱「${SK[pc0.ac.id].n}」`:pcM?`${pcM.n}吟唱「${SK[pcM.id].n}」`:'';
+ const act={idle:castTxt||(S.sitIdle?'坐下休息':'待命'),search:'搜尋獵物',fight:pc0?`吟唱「${SK[pc0.ac.id].n}」`:'交戰中',loot:'拾取中',rest:castTxt?`歇腳・${castTxt}`:'歇腳中',travel:`趕路中 → ${A.to?MAPS[A.to].n:''}`,dead:`倒地（${Math.ceil(A.t)} 秒後回城）`,town:A.fromDead?`城裡休養（${Math.ceil(A.t)} 秒）`:'城裡補給'}[ph]||ph;
+ // 名單結構沒變就只改血條和文字，不重建：否則戰鬥中一直重畫，名字會點不到
+ {const L=[...S.party.map(m=>({x:m,k:m.id,n:m.name,cls:m.cls,sub:`Lv ${m.lv}・${m.adv&&m.route?rName(m.cls,m.route):CLS[m.cls].n}`,dead:m.dead,bdg:mcAdvOK(m)?'!':(mcPts(m)+mcSkp(m))?String(mcPts(m)+mcSkp(m)):'',st:m.dead?`<span class="warnt">倒地・${Math.ceil(m.rt)} 秒後歸隊</span>`:`<span class="onl"></span>${MAPS[S.map].n}`,hp:m.hp,sp:m.sp,d:der(chOf(m))})),{x:S,k:'',n:S.name,cls:S.cls,sub:`Lv ${S.blv}・${cn()}`,dead:S.hp<=0,bdg:av?'!':(S.pts+S.skp)?String(S.pts+S.skp):'',st:A.ph==='dead'?`<span class="warnt">倒地・${Math.ceil(A.t)} 秒後回城</span>`:A.ph==='town'&&A.fromDead?`<span class="warnt">城裡休養・${Math.ceil(A.t)} 秒</span>`:S.hp<=0?'<span class="warnt">倒地</span>':MAPS[S.map].n,hp:S.hp,sp:S.sp,d}],p=S.party.length>0;
+  setH0('pmini',L.map(x=>`<li class="pm">${clsBadge(x.cls)}<div class="pmb"><div class="pmt"><button type="button" class="pmn" data-a="mcopen" data-k="${x.k}" data-m="char">${esc(x.n)}</button><button type="button" class="pmbdg" data-a="mcopen" data-k="${x.k}" data-m="char" title="有未分配點數或可轉職，點擊前往"></button><small>${x.sub}</small></div><div class="pmr"><div class="pml"></div><div class="pmf"></div></div><div class="tb"><span><i style="background:var(--hp)"></i><b></b></span><span><i style="background:var(--sp)"></i><b></b></span></div><div class="pmbuf" hidden></div></div></li>`).join(''));
+  [...$('pmini').children].forEach((e,i)=>{const x=L[i],q=e.querySelector('.pml'),b=e.querySelectorAll('.tb i'),bt=e.querySelectorAll('.tb b'),bg=e.querySelector('.pmbdg');e.classList.toggle('dead',!!x.dead);if(bg&&bg.textContent!==x.bdg)bg.textContent=x.bdg;if(q._t!==x.st){q._t=x.st;q.innerHTML=x.st}bufDraw(e.querySelector('.pmf'),x.x,x.k,e.querySelector('.pmbuf'));const hpP=clamp(x.hp/x.d.maxhp,0,1)*100,spP=clamp(x.sp/x.d.maxsp,0,1)*100;b[0].style.width=hpP+'%';b[1].style.width=spP+'%';const hpT=`HP ${R(x.hp)}/${x.d.maxhp} (${R(hpP)}%)`,spT=`SP ${R(x.sp)}/${x.d.maxsp} (${R(spP)}%)`;if(bt[0]&&bt[0].textContent!==hpT)bt[0].textContent=hpT;if(bt[1]&&bt[1].textContent!==spT)bt[1].textContent=spT});
+  set('ptNm',p?`${S.party.length} / ${mcSlots()}`:'');
+  const pfTxt=p?`經驗：${mcEach()?'依貢獻各自取得':'均分'}・掉落全部歸${S.name}${A.tw?'・試煉塔為個人挑戰':''}`:S.blv<MC_SLOT[0]?`單人冒險・Lv ${MC_SLOT[0]} 起可雇用`:S.mcs.length?'單人冒險・傭兵在城裡待命':'單人冒險・尚未雇用傭兵';
+  set('ptFoot',pfTxt);set('ptFootIn',p?'':pfTxt)}
+ const p1=S.party.length>0;
+ $('pwin').classList.toggle('empty',!p1);
+ const st=S.st,h=st.time/3600||1e-9;
+ set('sTime',dur(st.time));set('sKill',`${st.kills.toLocaleString()}（${st.elite}／${st.boss}）`);
+ set('sDps',st.ct?R(st.dmg/st.ct).toLocaleString()+(st.pdmg?` (+${R(st.pdmg/st.ct).toLocaleString()})`:''):'0');set('sCombo',`最高 ${(st.combo||0).toLocaleString()} 連殺`);
+ renderStat();set('sRare',st.rares.length?'累計稀有：'+st.rares.join('、'):'累計稀有：尚無');
+ // 場景
+ const mp=MAPS[S.map];if(shownMap!==S.map){shownMap=S.map;$('scene').style.background=mp.c[1];bgSet(S.map)}
+ set('scMap',`${mp.n}　${mp.r}${FT[mp.ft]?'・'+FT[mp.ft].n:''}`);set('scSt',act);
+ {let al='';if(m&&m.kind==='boss'){const bm=m.tw?null:bossMech(m.id),lim=m.tw?300:bossEnrageAt(m.id),rem=Math.max(0,Math.ceil(lim-(m.ft||0)));
+  al=`首領戰：${MON[m.id].n}`;
+  if(m.bsh>0)al+=`・🛡 結界 ${R(m.bsh).toLocaleString()}（${Math.ceil(m.bshT)}s）`;
+  else if(m.fl>0)al+=`・🔥 久戰狂暴 ×${m.fl} 層`;
+  else if(bm)al+=`・${bm.ic} ${bm.n}（狂暴 ${rem}s）`;
+  if(m.bbuf)al+=`・${m.bbuf.ic} ${m.bbuf.n} ${Math.ceil(m.bbuf.t)}s`}
+ set('scAl',al)}
+ {const c=comboN(),e=$('scCb'),t=momTier(c);e.hidden=c<2;if(c>=2)set('scCm',t?`${MOM[momK()].n} ${t} 階`:`再 ${MOM_T[0]-c} 連殺`);if(c>=2&&$('scCn').textContent!==String(c)){set('scCn',String(c));e.classList.toggle('hi',t>=4);e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit')}}
+ const n=1+squad().length,p5=n>=5,GAP=p5?6.8:8.5;
+ const order=formOrder(),
+  base=11+Math.max(0,lookReach(order[n-1])/($('scene').clientWidth||800)*100-11)+(n-1)*GAP,posX=x=>base-GAP*order.indexOf(x);   // 畫面窄時整隊往右讓，最後一位的披風、旗子才不會被切掉
+ $('scene').classList.toggle('p5',p5);
+ $('hero').style.left=posX(S)+'%';$('hero').classList.toggle('bk',p5&&order.indexOf(S)%2===1);
+ const ck=squad().map(c=>c.id+c.g+c.route+c.adv+lookKey(c)).join()+sit;if(shownComps!==ck){shownComps=ck;for(const c of squad())if(POSE[c.cls+'|'+c.g])atkSrc(cpKey(c));$('comps').innerHTML=squad().map(c=>`<div class="comp" id="cp-${c.id}" style="left:${posX(c)}%"><div class="cpic">${heroPic(c.cls,c.g,c.adv,c.route,sit,c)}</div><canvas class="cswing" width="650" height="500" hidden aria-hidden="true"></canvas></div>`).join('');$('skL').innerHTML='<span class="skn" id="sk-me"></span>'+squad().map(c=>`<span class="skn" id="sk-${c.id}"></span>`).join('')}
+ order.forEach((x,i)=>{const e=skBox(x===S?'me':x.id);if(e)e.classList.toggle('lo',i%2===1)});   // 技能名稱高低錯開，相鄰兩人同時施放才不會疊在一起
+ squad().forEach(c=>{const e=$('cp-'+c.id);if(!e)return;const l=posX(c)+'%';if(e.style.left!==l)e.style.left=l;e.classList.toggle('bk',p5&&order.indexOf(c)%2===1);skCastDraw(c.id,!c.dead&&rt(c).cast,l);e.classList.toggle('dead',c.dead)});
+ hitSettle();skCastDraw('me',pc0,$('hero').style.left);
+ if(m&&A.gone===m)A.gone=null;const mo=$('mon'),v0=dyMon||m||(ph==='loot'||ph==='dead'?A.lastMon:null),vm=v0&&v0===A.gone?null:v0;
+ if(vm){mo.hidden=false;if(shownMon!==vm){shownMon=vm;const T=MON[vm.id];$('monSvg').innerHTML=`<canvas class="mimg" width="${MCW}" height="${MCH}" aria-hidden="true"></canvas>`;mo.className='mon'+(T.sh==='fly'?' fly':'')+(vm.kind!=='normal'?' '+vm.kind:'');set('mName',`${mName(vm)} Lv.${T.lv}`)}
+  mo.classList.toggle('chg',!!vm.chg);
+  mo.classList.toggle('dying',!m&&!dyMon);{const fa=farOf(vm.dist||1),fresh=mo._u!==vm.uid;if(fresh){mo._u=vm.uid;mo.style.transition='none'}   // 換了一隻：直接出現在牠的位置，不要從上一隻那裡滑過去
+   mo.style.left=monLeft(base,vm.dist)-fa.x+'%';mo.style.transform=`translate(-50%,${-fa.up}px) scale(${fa.k.toFixed(3)})`;mo.style.setProperty('--tk',(1/fa.k).toFixed(3));$('monSvg').style.opacity=fa.a;mo.classList.toggle('far',fa.t>0);
+   if(fresh){void mo.offsetWidth;mo.style.transition='';mo.animate&&fa.t>0&&mo.animate([{opacity:0},{opacity:1}],{duration:350})}}$('mhp').style.width=hpShow(vm)*100+'%';
+  const pn=m&&!pkOff()?(A.pk||[]).filter(e=>!e.dead&&e!==m).length:0;set('scDs',m?`距離 ${m.dist} 格${pn?`・另有 ${pn} 隻圍攻`:''}`:'')}
+ else{mo.hidden=true;shownMon=null;set('scDs','')}
+ pkRender(base);
+ $('hero').style.opacity=ph==='dead'?.35:1;
+ mapDock();
+ svcArrive();renderMap();
+ if(typeof P!=='undefined'&&P==='status'){const now=performance.now();if(now-(render._stT||0)>=500){render._stT=now;$('db').innerHTML=PANELS.status()}}
+}
+
+
+/* ---------- 地圖畫面 ---------- */
+let mapShown=-1,entEls=new Map(),pathKey='',miniBase=null,toastT=null,camX=0,camY=0;
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},2400)}
+function drawWorld(cv,Wd){const{w,h,T,th}=Wd,W=w*CP,H=h*CP;cv.width=W;cv.height=H;cv.style.width=W+'px';cv.style.height=H+'px';const c=cv.getContext&&cv.getContext('2d');if(!c)return;
+ c.fillStyle=th.g;c.fillRect(0,0,W,H);const at=(x,y)=>x>=0&&y>=0&&x<w&&y<h?T[y*w+x]:CL,town=!!Wd.svc;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const t=T[y*w+x],X=x*CP,Y=y*CP,hs=(x*73856093^y*19349663)>>>0;
+  if(t===TG){c.fillStyle=th.tg;c.fillRect(X,Y,CP,CP);c.strokeStyle=th.ts;c.beginPath();const o=hs%5;c.moveTo(X+3+o,Y+11);c.lineTo(X+5+o,Y+7);c.lineTo(X+7+o,Y+11);c.stroke()}
+  else if(t===RD){c.fillStyle=th.rd||'#e3d9c4';c.fillRect(X,Y,CP,CP);if(hs%7===0){c.fillStyle='#0000000f';c.fillRect(X+5,Y+7,2,2)}}
+  else if(t===BR){c.fillStyle='#d6c9ae';c.fillRect(X,Y,CP,CP);c.fillStyle='#b8aa8e';for(let k=0;k<CP;k+=5)c.fillRect(X+k,Y,1,CP)}
+  else if(t===WA){c.fillStyle=th.wa;c.fillRect(X,Y,CP,CP);if(hs%3===0){c.strokeStyle='#ffffff40';c.beginPath();c.moveTo(X+2,Y+9);c.quadraticCurveTo(X+6,Y+5,X+10,Y+9);c.stroke()}
+   c.fillStyle='#0000001f';const ok=t2=>t2===WA||t2===BR;if(!ok(at(x,y-1)))c.fillRect(X,Y,CP,2);if(!ok(at(x,y+1)))c.fillRect(X,Y+14,CP,2);if(!ok(at(x-1,y)))c.fillRect(X,Y,2,CP);if(!ok(at(x+1,y)))c.fillRect(X+14,Y,2,CP)}
+  else if(t===RV){c.fillStyle='#4d524e';c.fillRect(X,Y,CP,CP);c.strokeStyle='#646965';c.beginPath();c.moveTo(X,Y+CP);c.lineTo(X+CP,Y);c.moveTo(X-8,Y+CP);c.lineTo(X+8,Y);c.stroke()}
+  else if(t===CL){c.fillStyle=town?'#8d908b':'#7f8480';c.fillRect(X,Y,CP,CP);if(at(x,y-1)!==CL){c.fillStyle=town?'#a9aca7':'#9da29e';c.fillRect(X,Y,CP,3)}if(at(x,y+1)!==CL){c.fillStyle='#5e635f';c.fillRect(X,Y+10,CP,6)}if(!town&&hs%5===0){c.fillStyle='#6c716d';c.fillRect(X+4+hs%6,Y+4,3,2)}}
+  else if(t===TR){c.fillStyle='#7d837e';c.beginPath();c.arc(X+9,Y+10,6.5,0,7);c.fill();c.fillStyle='#959b96';c.beginPath();c.arc(X+8,Y+8,6.5,0,7);c.fill()}
+  else if(t===RK){c.fillStyle='#777c78';c.beginPath();c.arc(X+8.5,Y+9.5,4.8,0,7);c.fill();c.fillStyle='#8f9490';c.beginPath();c.arc(X+8,Y+8.5,4.3,0,7);c.fill()}
+  else if(t===TN&&at(x-1,y)!==TN&&at(x,y-1)!==TN){c.fillStyle='#a8a194';c.beginPath();c.moveTo(X+2,Y+30);c.lineTo(X+16,Y+3);c.lineTo(X+30,Y+30);c.fill();c.fillStyle='#7f796d';c.beginPath();c.moveTo(X+13,Y+30);c.lineTo(X+16,Y+18);c.lineTo(X+19,Y+30);c.fill()}}
+ c.font='700 14px "Noto Serif TC",serif';c.textAlign='center';c.lineJoin='round';
+ for(const[n,x,y]of Wd.areas){c.lineWidth=4;c.strokeStyle='#ffffffd9';c.strokeText(n,x*CP,y*CP);c.fillStyle='#3d4a40';c.fillText(n,x*CP,y*CP)}}
+function makeMiniBase(Wd){const cv=document.createElement('canvas');cv.width=Wd.w;cv.height=Wd.h;const c=cv.getContext&&cv.getContext('2d');if(!c)return cv;const img=c.createImageData(Wd.w,Wd.h),hx=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
+ const P=[hx(Wd.th.g),[111,116,112],hx(Wd.th.wa),[63,68,64],[139,145,140],[217,207,184],[201,188,159],[154,159,155],hx(Wd.th.tg),[154,147,132]];
+ for(let i=0;i<Wd.w*Wd.h;i++){const p=P[Wd.T[i]];img.data[i*4]=p[0];img.data[i*4+1]=p[1];img.data[i*4+2]=p[2];img.data[i*4+3]=255}c.putImageData(img,0,0);return cv}
+function drawMini(){const Wd=A.W;if(!Wd||!S.ui.mini)return;const cv=$('mcv'),mw=miniSc?120:S.ui.big?360:240,k=mw/Wd.w,mh=Math.round(Wd.h*k);
+ if(cv.width!==mw||cv.height!==mh){cv.width=mw;cv.height=mh;cv.style.width=mw+'px';cv.style.height=mh+'px'}
+ const c=cv.getContext&&cv.getContext('2d');if(!c)return;c.imageSmoothingEnabled=false;c.drawImage(miniBase,0,0,mw,mh);
+ const dot=(x,y,r,f)=>{c.fillStyle=f;c.fillRect((x+.5)*k-r,(y+.5)*k-r,r*2,r*2)};
+ for(const o of A.npcs)dot(o.x,o.y,1.5,'#6f7571');
+ for(const m of A.mons)if(!m.dead){if(miniSc){m.kind==='boss'?dot(m.x,m.y,3.5,'#7b2cbf'):m.kind==='elite'?dot(m.x,m.y,2.2,'#f08a00'):dot(m.x,m.y,1.3,'#e0352b');continue}
+  // 展開地圖時依屬性上色；首領、菁英加外框
+  const f=MEC[mEl(m)]||MEC['無'];if(m.kind==='boss'){dot(m.x,m.y,5,'#7b2cbf');dot(m.x,m.y,3.2,f)}else if(m.kind==='elite'){dot(m.x,m.y,3.2,'#f08a00');dot(m.x,m.y,1.9,f)}else dot(m.x,m.y,1.7,f)}
+ for(const p of Wd.portals){const X=(p.x+.5)*k,Y=(p.y+.5)*k;c.fillStyle='#12a08f';c.beginPath();c.moveTo(X,Y-4);c.lineTo(X+4,Y);c.lineTo(X,Y+4);c.lineTo(X-4,Y);c.fill()}
+ dot(S.px,S.py,4.4,'#8f004f');dot(S.px,S.py,3.6,'#fff');dot(S.px,S.py,2.8,'#ff1f8f');
+ const vp=$('mapvp');c.strokeStyle='#fff';c.lineWidth=1.5;c.strokeRect(camX/CP*k+.5,camY/CP*k+.5,vp.clientWidth/CP*k,vp.clientHeight/CP*k)}
+function ent(key,cls,x,y,tag){let e=entEls.get(key);
+ if(!e){e=document.createElement('div');e.className='e';e.innerHTML='<span class="d"></span><span class="t"></span>';$('ents').append(e);entEls.set(key,e);e._x=-1}
+ if(e._c!==cls){e._c=cls;e.firstChild.className='d '+cls;e.className='e e-'+cls.split(' ')[0]}
+ if(e._t!==tag){e._t=tag;e.lastChild.textContent=tag||'';e.lastChild.hidden=!tag}
+ const X=x*CP+8,Y=y*CP+8,now=performance.now()/1000;if(X!==e.lx||Y!==e.ly)frWake();
+ if(e._x<0){mapDirty=true;Object.assign(e,{_x:X,_y:Y,lx:X,ly:Y,sx:X,sy:Y,q:[],pr:0,iv:.22,lp:now,ls:.7});e.style.transform=`translate3d(${X}px,${Y}px,0)`}
+ else if(X!==e.lx||Y!==e.ly){const g=now-e.lp;
+  if(Math.hypot(X-e.lx,Y-e.ly)>CP*4.5||e.q.length>5){e.q=[];e.sx=e._x=X;e.sy=e._y=Y;e.pr=0}
+  else{if(g<.8)e.iv=Math.min(.6,Math.max(.05,e.iv*.7+g*.3));if(!e.q.length){e.sx=e._x;e.sy=e._y;e.pr=0;if(g>=.8)e.ls=.7}e.q.push([X,Y])}
+  e.lx=X;e.ly=Y;e.lp=now}
+ e._seen=1}
+// 每個圓點把收到的格子排成路線，以「每格固定時間」等速走過去（時間取實際步伐間隔的平均）；
+// 落後太多才用平滑過的落後量微調速度，所以不會一格快一格慢。鏡頭跟著畫面上的角色走
+let animT=0,vpW=0,vpH=0,mapDirty=true;
+function anim(ts){mapDirty=false;const dt=Math.min(.1,(ts-(animT||ts))/1000);animT=ts;if(!S||!A||!A.W)return;
+ entEls.forEach(e=>{if(!e.q||!e.q.length)return;
+  const lag=e.q.length-e.pr;e.ls+=(lag-e.ls)*Math.min(1,dt/.8);
+  let adv=dt/e.iv*Math.min(3,Math.max(.85,1+.5*(e.ls-.7)));
+  while(adv>0&&e.q.length){const need=1-e.pr;if(adv<need){e.pr+=adv;adv=0}else{adv-=need;const t=e.q.shift();e.sx=t[0];e.sy=t[1];e.pr=0}}
+  if(e.q.length){const t=e.q[0];e._x=e.sx+(t[0]-e.sx)*e.pr;e._y=e.sy+(t[1]-e.sy)*e.pr}else{e._x=e.sx;e._y=e.sy}
+ });
+ const me=entEls.get('me'),Wd=A.W;if(!me||!vpW)return;
+ camX=Math.max(0,Math.min(Wd.w*CP-vpW,me._x-vpW/2));camY=Math.max(0,Math.min(Wd.h*CP-vpH,me._y-vpH/2));
+ $('world').style.transform=`translate3d(${-camX.toFixed(1)}px,${-camY.toFixed(1)}px,0)`;
+ // 鏡頭外的圓點不顯示；位置有變才寫入
+ entEls.forEach(e=>{const off=e._x<camX-90||e._x>camX+vpW+90||e._y<camY-30||e._y>camY+vpH+30;if(off!==e._off){e._off=off;e.style.display=off?'none':''}
+  if(off)return;const t=`translate(${e._x.toFixed(1)}px,${e._y.toFixed(1)}px)`;if(t!==e._tf)e.style.transform=e._tf=t})}
+frame(anim,()=>{if(!mapLiveOn()||!seen('mapvp'))return false;if(mapDirty)return true;for(const e of entEls.values())if(e.q&&e.q.length)return true;return false});
+// 地圖圓點的屬性色：比介面用色拉開一點，地和聖才分得清楚（和 index.html 的 .el0～.el5 相同）
+const MEC={火:'#d4552b',水:'#2f78c4',風:'#24977a',地:'#8a5a2b',聖:'#f0c230',暗:'#5a3d7a',無:'#8b9096'};
+// 展開地圖下方的屬性圖例：只列這張地圖上現在有的屬性與數量
+function mapLegend(){if(!mapLiveOn())return;const c={};let el=0,bo=0;for(const m of A.mons)if(!m.dead){const e=mEl(m)||'無';c[e]=(c[e]||0)+1;if(m.kind==='elite')el++;if(m.kind==='boss')bo++}
+ const ks=[...ELS,'無'].filter(e=>c[e]);$('mleg').hidden=!ks.length;
+ setH('mleg',ks.length?`<span class="sub">魔物屬性：</span>${ks.map(e=>`<span class="lgi"><i style="background:${MEC[e]}"></i>${e} ${c[e]}</span>`).join('')}${el?`<span class="lgi"><i class="lge"></i>菁英 ${el}</span>`:''}${bo?'<span class="lgi"><i class="lgb"></i>首領</span>':''}`:'')}
+function renderMap(){const Wd=A.W;if(!Wd)return;const vp=$('mapvp'),wl=$('world');
+ if(mapShown!==A.mapVer){mapShown=A.mapVer;drawWorld($('wcv'),Wd);miniBase=makeMiniBase(Wd);entEls.forEach(e=>e.remove());entEls.clear();pathKey='';$('pathd').textContent='';
+  wl.style.width=Wd.w*CP+'px';wl.style.height=Wd.h*CP+'px';
+  $('ptl').innerHTML=Wd.portals.map((p,i)=>`<button class="btn sm" data-portal="${i}">${pArrow(p,Wd)} ${MAPS[p.to].n}（${p.x}, ${p.y}）</button>`).join('')||'<span class="sub">這張地圖沒有其他出口。</span>';}
+ {const w=vp.clientWidth,h=vp.clientHeight;if(w!==vpW||h!==vpH){vpW=w;vpH=h;mapDirty=true}}
+ if(mapLiveOn()&&seen('mapvp'))drawEnts(Wd);
+ if(seen(miniSc?'scene':'mapvp')&&$('mini').offsetWidth)drawMini();mapLegend();
+ set('mTitle',MAPS[S.map].n);set('mRange',MAPS[S.map].town?MAPS[S.map].r:MAPS[S.map].r+'・專屬獵場');set('mPos',`${areaName()}・(${S.px}, ${S.py})`);
+ const mm=$('mMode');set('mMode',S.running?'冒險中・自動找獵物':'暫停中・點地圖走動');mm.style.color=S.running?'var(--jx)':'var(--acc)';
+ $('mapbtn').style.cursor=S.running?'not-allowed':'pointer';
+ $('mini').hidden=!S.ui.mini;$('miniOpen').hidden=!!S.ui.mini;set('miniBig',S.ui.big?'－':'＋');$('miniBig').setAttribute('aria-label',S.ui.big?'縮小小地圖':'放大小地圖');
+ const B=MAPS[S.map].boss?A.mons.find(e=>e.kind==='boss'):null;set('miniBoss',MAPS[S.map].boss?(B?'首領：在巢穴':'首領：重生中'):'');
+}
+// 地圖上的圓點：地圖收起或看不到時不更新
+function drawEnts(Wd){
+ const names=S.ui.names!==false;
+ entEls.forEach(e=>{e._seen=0});
+ Wd.portals.forEach((p,i)=>{const a=pArrow(p,Wd);ent('p'+i,'portal',p.x,p.y,a==='⇢'?MAPS[p.to].n+' ⇢':a+' '+MAPS[p.to].n)});
+ A.npcs.forEach((o,i)=>ent('n'+i,'npc',o.x,o.y,names?o.n:''));
+ if(Wd.svc)for(const k in Wd.svc)ent('v'+k,'svc',Wd.svc[k][0],Wd.svc[k][1],SVC[k].n);
+ for(const m of A.mons)if(!m.dead)ent('m'+m.uid,(m.kind==='boss'?'boss':m.kind==='elite'?'elite':'mon')+' el'+ELS.indexOf(mEl(m))+(A.mon===m&&m.dist<=1?' hit':''),m.x,m.y,m.kind!=='normal'?mName(m):'');
+ const tr=A.trail.length?A.trail:[[S.px,S.py]];squad().forEach((c,i)=>{const p=tr[Math.min(tr.length-1,2+i*2)]||[S.px,S.py];ent('c'+c.id,'comp'+(c.dead?' dead':''),p[0],p[1],'')});
+ ent('me','me',S.px,S.py,S.name);
+ entEls.forEach((e,k)=>{if(!e._seen){e.remove();entEls.delete(k)}});
+ const pk=(A.walk||[]).length+':'+(A.walk&&A.walk.length?A.walk[A.walk.length-1].join():'');
+ if(pk!==pathKey){pathKey=pk;$('pathd').innerHTML=(A.walk||[]).map(p=>`<i style="left:${p[0]*CP+8}px;top:${p[1]*CP+8}px"></i>`).join('')}
+}
+// ── 手記、提示卡片、傷害數字：計算端送來的事件在這裡變成畫面 ──
+const LEL=new WeakMap();
+// 手記的分類；「自訂」可以勾選要看哪幾類，沒勾的記在 S.ui.logOff（警示平常併在雜記裡，自訂時分開勾）
+const LOG_C=[['battle','交戰'],['party','同伴'],['skill','技藝'],['exp','成長'],['drop','收穫'],['use','用品'],['sys','雜記']],LOG_CM=[...LOG_C,['warn','警示']];
+const logOff=()=>S&&S.ui&&S.ui.logOff||{};
+const show=e=>filter==='all'||(filter==='my'?!logOff()[e.c]:e.c===filter||(filter==='sys'&&e.c==='warn'));
+// 手記的兩種寫法：簡潔（預設，一隻魔物一筆）和詳細（每一招都寫）；方向：由下而上（預設）或由上而下（最新在最上面）
+const logFull=()=>!!(S&&S.ui&&S.ui.logFull);
+const logTop=()=>!!(S&&S.ui&&S.ui.logTop);
+// 手記先收進 lq，最多每 60 毫秒一次寫進畫面：一次寫多行、只捲動一次，不必每行都重新排版
+let lq=[],lqT=0,lgMin='';
+function logRow(e){const dv=document.createElement('div'),el=(c,t,p=dv)=>{const s=document.createElement(c==='kb'?'b':'span');if(c!=='kb')s.className=c;s.textContent=t;p.append(s);return s};
+ if(logFull()){dv.className='c-'+e.c+(e.r?' rare':'')+(e.k?' '+e.k:'');dv.append(document.createTextNode(e.x));LEL.set(e,dv);return dv}
+ if(e.m){dv.className='kr '+e.m;el('kn',e.x);el('kx','經驗 +'+e.b.toLocaleString()+(e.bp?` (${e.bp})`:''));if(e.it.length){const d=el('kd','');e.it.forEach(([t,n,big],i)=>{if(i)d.append('、');const x=t+(n>1?' ×'+n:'');if(big)el('kb',x,d);else d.append(x)})}return dv}
+ dv.className='sr'+(e.r?e.c==='warn'?' im bad':e.c==='drop'?' im loot':e.c==='exp'?' im good':e.c==='skill'?' im sk':' im':'');dv.textContent=e.r?e.x.replace(/^[✦✧⚠⚙]+\s*/,''):e.x;return dv}
+// 時間只在換分鐘時標一次
+function logRows(q){const o=[];for(const e of q){const m=e.t.slice(0,5);if(m!==lgMin){lgMin=m;const t=document.createElement('time');t.textContent=m;o.push(t)}o.push(logRow(e))}return o}
+function addLog(e){lq.push(e);if(!lqT)lqT=setTimeout(flushLog,60)}
+function flushLog(){clearTimeout(lqT);lqT=0;if(!lq.length)return;const lg=$('log'),q=lq.slice(-800),fo=$('auto').checked,top=logTop();lq=[];
+ if(top){
+  const prevH=lg.scrollHeight;
+  for(const e of q){const m=e.t.slice(0,5),dv=logRow(e),fc=lg.firstChild;
+   if(fc&&fc.tagName==='TIME'&&fc.textContent===m)fc.after(dv);
+   else{const t=document.createElement('time');t.textContent=m;lg.prepend(t,dv)}}
+  let x=lg.childElementCount-800;
+  while(x>0&&lg.lastChild){lg.lastChild.remove();x--}
+  while(lg.lastChild&&lg.lastChild.tagName==='TIME')lg.lastChild.remove();
+  if(fo)lg.scrollTop=0;else lg.scrollTop+=lg.scrollHeight-prevH;
+ }else{
+  lg.append(...logRows(q));const x=lg.childElementCount-800;
+  if(x>0){const h=fo?0:lg.scrollHeight;for(let i=0;i<x;i++)lg.firstChild.remove();if(!fo)lg.scrollTop-=h-lg.scrollHeight}
+  if(fo)lg.scrollTop=lg.scrollHeight;
+ }}
+function redrawLog(){const lg=$('log'),fu=logFull();lg.textContent='';lgMin='';lg.classList.toggle('simp',!fu);lq=fu?L.filter(show).slice(-800):SL.slice();flushLog()}
+const NT_K={};
+function showCard(kind,title,text,k,gap,card){if(!S)return;const now=Date.now();if(NT_K[k]&&now-NT_K[k]<gap)return;NT_K[k]=now;
+ const box=$('toasts');if(!box)return;const el=document.createElement('div');el.className='nt '+kind;el.setAttribute('role',kind==='warn'?'alert':'status');
+ el.innerHTML=`${card?cardBtn(card,54,'own'):`<span class="ntm" aria-hidden="true">${kind==='warn'?'▲':kind==='loot'?'✦':'◆'}</span>`}<div><b>${esc(title)}</b>${text?`<small>${esc(text)}</small>`:''}</div><button type="button" class="ntx" aria-label="關閉提示">×</button>`;
+ el.querySelector('.ntx').onclick=()=>el.remove();box.prepend(el);while(box.children.length>4)box.lastChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),400)},card?12000:kind==='warn'?7000:5000)}
+// 傷害數字：攻擊很快時約每 0.25 秒合併顯示一次
+let hitAcc={v:0,c:false,t:0};
+function popHit(v,crit){const p=hitAcc;p.v+=v;p.c=p.c||crit;const now=performance.now();if(now-p.t<250)return false;vpop(p.v,'mon',p.c?'crit':'');hitAcc={v:0,c:false,t:now};return true}
+function openSvc(k){openP(SVC[k].p)}
+Object.assign(SHOW,{
+ log:e=>{if(logFull()&&show(e))addLog(e)},slog:e=>{if(!logFull())addLog(e)},
+ logEdit:e=>{const el=LEL.get(e);if(el){el.lastChild.textContent=e.x;el.classList.toggle('hit',!!e.k)}},
+ card:showCard,toast,pop,num:vpop,buff:id=>{if(id==='taunt'||id==='echo')skSay('me',id);fxBuff(id)},monAtk:m=>{if(m===A.mon)return monAnimStart(m);const v=PKV.get(m.uid);if(v)v.a=performance.now()},splash:pkHit,pkDie,
+ move:()=>{A.mvT=performance.now()},
+ cast:compCast,   // 治療、增益、挑釁、復活：施放的同伴做動作，受到效果的同伴身上出現特效
+ // 出手（who=同伴 id，主角是 null；ok=命中，fast=攻速很快，main=打的是正面這隻）
+ strike:o=>{hitBy=o.who||null;if(o.sid!=='atk')skSay(o.who||'me',o.sid);if(o.who)return compStrike(o);swingStart(o.sid);if(o.main&&(o.ok?!o.fast||performance.now()-hitAcc.t>=250:!o.fast))fxSkill(o.sid,o.ok);if(!o.ok&&!o.fast)vpop('Miss','mon','miss')},
+ damage:(v,c,fast,h)=>{hurtLater(A.mon,v,()=>{if(!fast)popMulti(v,c,h||1)});if(fast)popHit(v,c==='crit')},
+ monDie:m=>{dyMon=m;dyT=performance.now();later(()=>{if(dyMon===m)dyMon=null;PEN.delete(m.uid);monDie(m)})},
+ svc:(k,open)=>{if(open)openSvc(k);else if(P===SVC[k].p)$('db').innerHTML=PANELS[P]()},
+ refresh:()=>refresh(),
+ backup:(v,s)=>{try{localStorage.setItem(KEY+'-bak-v'+v,JSON.stringify(s))}catch(e){}}});
+frArm(true); // 啟動動畫排程
