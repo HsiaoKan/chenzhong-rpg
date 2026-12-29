@@ -128,7 +128,7 @@ function snapOnKill(m,be,je,es){
  const kk=m.id+'|'+(m.kind||'')+'|'+(m.var||'');
  acc.km[kk]=(acc.km[kk]||0)+1;
  if(!S.pt&&m.n>1&&es&&es.sh){
-  acc.mcN++;
+  acc.mcN++;acc.mcSh.me=(acc.mcSh.me||0)+es.sh('me');
   for(const c of S.party)if(m.who&&m.who.includes(c.id))acc.mcSh[c.id]=(acc.mcSh[c.id]||0)+es.sh(c.id);
  }
 }
@@ -214,7 +214,7 @@ function _cloneStateFor1D(mapId,dry){
   buffs:{},pbuffs:{},ibuf:{...S.ibuf},ail:null,bexp:0,jexp:0,
   party,mcs:party.filter(c=>c.mc),bbk:null,
   st:newSt(),run:null,mst:{},bossT:{},bossH:{},
-  map:mapId,hunt:mapId,px:0,py:0,running:true,
+  map:mapId,hunt:mapId,px:0,py:0,running:true,sitIdle:false,
   zeny:dry?0:Math.max(S.zeny,1e9)
  };
  const simA={
@@ -251,11 +251,14 @@ function _sim1DNewMob(id,x,allowElite){
 function _sim1DTickTimers(dt){
  S.gt+=dt;
  for(const x of allies()){
-  for(const k in x.buffs){x.buffs[k]-=dt;if(x.buffs[k]<=0)delete x.buffs[k]}
-  const r=A.rt[aid(x)];if(r)for(const k in r.cd)r.cd[k]=Math.max(0,r.cd[k]-dt);
+  const r=A.rt[aid(x)];let shExp=false;
+  for(const k in x.buffs){x.buffs[k]-=dt;if(x.buffs[k]<=0){if(skHasSh(SK[k]))shExp=true;delete x.buffs[k]}}
+  if(shExp&&r&&r.absorb>0&&!hasShBuff(x)){r.absorb=0;r.shId=null}
+  if(r)for(const k in r.cd)r.cd[k]=Math.max(0,r.cd[k]-dt);
   if(x!==S&&x.dead){x.rt-=dt;if(x.rt<=0){x.dead=false;x.rt=0;const d=der(chOf(x));x.hp=d.maxhp*.5;x.sp=d.maxsp*.5}}
  }
- for(const k in S.pbuffs){S.pbuffs[k].t-=dt;if(S.pbuffs[k].t<=0)delete S.pbuffs[k]}
+ {let pShExp=false;for(const k in S.pbuffs){S.pbuffs[k].t-=dt;if(S.pbuffs[k].t<=0){if(skHasSh(SK[k]))pShExp=true;delete S.pbuffs[k]}}
+  if(pShExp)for(const x of allies()){const r=A.rt[aid(x)];if(r&&r.absorb>0&&!hasShBuff(x)){r.absorb=0;r.shId=null}}}
  ailTick(dt);
 }
 // 解析跳過休息時間（0 迴圈）
@@ -276,19 +279,24 @@ function _sim1DRestTime(){
 function _sim1DFight(m,maxSec,dry){
  const s=S.set;
  let ft=0,fled=false,fleeToTown=false,dead=false;
- const dt=.5,_dMap=new Map();
+ const dt=.5,_dMap=new Map(),prevPh=A.ph;
  const D={get:k=>{let v=_dMap.get(k);if(!v){const y=byId(k);v=der(chOf(y));_dMap.set(k,v)}return v}};
+ A.ph='fight';
+ try{
  while(ft<maxSec&&m.hp>0&&S.hp>0){
   _dMap.clear();
   S.gt+=dt;ft+=dt;S.st.ct+=dt;
   for(const x of living())whoSt(x).t+=dt;
   regen(dt);
   for(const x of allies()){
-   for(const k in x.buffs){x.buffs[k]-=dt;if(x.buffs[k]<=0)delete x.buffs[k]}
-   const r=A.rt[aid(x)];if(r)for(const k in r.cd)r.cd[k]-=dt;
+   const r=A.rt[aid(x)];let shExp=false;
+   for(const k in x.buffs){x.buffs[k]-=dt;if(x.buffs[k]<=0){if(skHasSh(SK[k]))shExp=true;delete x.buffs[k]}}
+   if(shExp&&r&&r.absorb>0&&!hasShBuff(x)){r.absorb=0;r.shId=null}
+   if(r)for(const k in r.cd)r.cd[k]-=dt;
    if(x!==S&&x.dead){x.rt-=dt;if(x.rt<=0){x.dead=false;x.rt=0;const d=D.get(x.id),rx=rt(x);rx.at=null;x.hp=d.maxhp*.5;x.sp=d.maxsp*.5}}
   }
-  for(const k in S.pbuffs){S.pbuffs[k].t-=dt;if(S.pbuffs[k].t<=0)delete S.pbuffs[k]}
+  {let pShExp=false;for(const k in S.pbuffs){S.pbuffs[k].t-=dt;if(S.pbuffs[k].t<=0){if(skHasSh(SK[k]))pShExp=true;delete S.pbuffs[k]}}
+   if(pShExp)for(const x of allies()){const r=A.rt[aid(x)];if(r&&r.absorb>0&&!hasShBuff(x)){r.absorb=0;r.shId=null}}}
   ailTick(dt);
   m.dist=Math.abs(m.x-S.px);m.los=true;
   if(!dry){
@@ -390,6 +398,7 @@ function _sim1DFight(m,maxSec,dry){
   if(S.hp<=0){dead=true;break}
   if(m.hp<=0){_sim1DKillSub(m);break}
  }
+ }finally{A.ph=prevPh}
  return{ft,fled,fleeToTown,dead,killed:m.hp<=0&&!dead};
 }
 function _sim1DKillSub(e){
@@ -398,7 +407,7 @@ function _sim1DKillSub(e){
  const kk=e.id+'|'+(e.kind||'')+'|'+(e.var||'');
  if(Q){
   Q.k++;Q.km[kk]=(Q.km[kk]||0)+1;
-  if(!S.pt&&e.n>1){const es=expShare(e);Q._mcN=(Q._mcN||0)+1;Q._mcSh=Q._mcSh||{};for(const c of S.party)if(e.who&&e.who.includes(c.id))Q._mcSh[c.id]=(Q._mcSh[c.id]||0)+es.sh(c.id)}
+  if(!S.pt&&e.n>1){const es=expShare(e);Q._mcN=(Q._mcN||0)+1;Q._mcSh=Q._mcSh||{};Q._mcSh.me=(Q._mcSh.me||0)+es.sh('me');for(const c of S.party)if(e.who&&e.who.includes(c.id))Q._mcSh[c.id]=(Q._mcSh[c.id]||0)+es.sh(c.id)}
  }
  combo(1);
 }
@@ -446,16 +455,19 @@ function sim1D(mapId,dry=false){
    const mid=_sim1DPickMob(mapId);if(!mid)break;
    const startX=clamp(Math.round(Math.min(d0,openRng)),1,10);
    const m=_sim1DNewMob(mid,startX,true);
-   // 依地圖密集度、主動怪比例與找怪模式生成群怪陪打
+   // 依地圖密集度、主動怪比例與找怪模式生成周圍魔物；只有主動怪會直接圍攻，非主動怪要被範圍技波及或打到才會加入
    const pkCap=pkMax(),pkProb=clamp((densMul>1?.48:.22)+agFrac*.25+(s.tgt==='dense'?.25:0),0,.85);
    const extraN=pkCap>0&&Math.random()<pkProb?1+F(Math.random()*Math.min(pkCap,densMul>1?3:2)):0;
-   const pack=[];
+   const near=[],pack=[];
    for(let j=0;j<extraN;j++){
     const pid=_sim1DPickMob(mapId)||mid,pe=_sim1DNewMob(pid,startX+(j%2),false);
-    prepMon(pe);Object.assign(pe,{angry:true,splashed:true,mAcc:0,atkT:rnd(.2,1),taunt:null,chg:0,cT:9,ini:softTarget(pe),iniT:4});
-    pack.push(pe);
+    near.push(pe);
+    if(MON[pid]&&MON[pid].ag){
+     prepMon(pe);Object.assign(pe,{angry:true,splashed:true,mAcc:0,atkT:rnd(.2,1),taunt:null,chg:0,cT:9,ini:softTarget(pe),iniT:4});
+     pack.push(pe);
+    }
    }
-   A.mons=[m,...pack];A.pk=[...pack];A.mon=m;A.thr={};A.mv=0;A.bfT=9;
+   A.mons=[m,...near];A.pk=[...pack];A.mon=m;A.thr={};A.mv=0;A.bfT=9;
    for(const c of squad()){const r=rt(c);r.at=null;r.side=null;r.mvA=0}
    if(s.autoBuff)castBuffs(living().filter(x=>(setOf(x)||s).autoBuff));
    Object.assign(m,{ft:0,fl:0,aoeM:1,bbuf:null,mAcc:0,atkT:MOB_HIT,skT:8,rT:BOSS.crush,regT:0,bsh:0,bshT:0,bshCd:16,taunt:null,debs:{},angry:true,chg:0,cT:m.kind==='elite'?rnd(4,7):0,rage:false,splashed:false,opened:false,skN:null,dist:startX,los:true});
@@ -489,7 +501,20 @@ function sim1D(mapId,dry=false){
    }
   }
   const T_=Math.max(1,totT);
-  const kmR={};for(const k in Q.km)kmR[k]=Q.km[k]/T_;
+  const kmById={};for(const k in Q.km){const id=k.split('|')[0];kmById[id]=(kmById[id]||0)+Q.km[k]/T_}
+  const pE=s.noElite?0:Math.min(.45,eliteP()*(s.tgt==='elite'?2.2:1)),pV=s.noVar?0:VAR_P;
+  const kmR={};
+  for(const id in kmById){
+   const r=kmById[id],T=MON[id];if(!T)continue;
+   const pool=ELS.filter(e=>e!==T.el),holy=pool.filter(e=>e==='聖'||e==='暗'),basic=pool.filter(e=>!holy.includes(e));
+   const vE=pV>0?[[basic,.8],[holy,.2]].flatMap(([a,w])=>a.map(e=>[e,w/a.length])):null;
+   const add=(k,v)=>{if(v>0)kmR[k]=(kmR[k]||0)+v};
+   for(const[kind,kp]of[['normal',1-pE],['elite',pE]]){
+    if(kp<=0)continue;
+    add(`${id}|${kind}|`,r*kp*(1-pV));
+    if(vE)for(const[el,ep]of vE)add(`${id}|${kind}|${el}`,r*kp*pV*ep);
+   }
+  }
   const puR={};for(const k in Q.pu)puR[k]=Q.pu[k]/T_;
   const mcSh={};if(Q._mcN>0)for(const id in Q._mcSh)mcSh[id]=Q._mcSh[id]/Q._mcN;
   const whoR={d:S.st.dmg/T_,p:S.st.pdmg/T_,c:S.st.ct/T_,w:{}};
@@ -840,7 +865,7 @@ function _rawToKey(id,q,rObj){
 function _rollEqAtQ(id,q){return _rawToKey(id,q,_rollEqRaw(id,q))}
 
 // ── 7. 逐級經驗積分器（精準處理 lvMul 變化與 RO 式轉生曲線） ──
-function _heroExpPerSecAt(lv,mapId,km,expMul){
+function _heroExpPerSecAt(lv,mapId,km,expMul,mcSh){
  const mp=MAPS[mapId],rebM=1+REB_EXP*(S.reb||0),mxp=(mp&&mp.xp)||1,fExp=mft(mapId).exp||1;
  const n=allies().length,sh=n<2?1:S.pt||!mcEach()?(1+ptExp()*(n-1))/n:0;
  let bps=0;
@@ -848,7 +873,7 @@ function _heroExpPerSecAt(lv,mapId,km,expMul){
   const[id,kind,vr]=key.split('|'),T=MON[id];if(!T||kind==='boss')continue;
   const expM=(kind==='elite'?3:1)*(vr?1.5:1);
   const kg=KG(T.lv)*(S.pt?1:mcRw(T.lv,n));
-  const es=sh||bShare('me');
+  const es=sh||(mcSh&&mcSh.me)||bShare('me');
   const one=Math.max(1,R(mEXP(T.lv)*kg*lvMul(T.lv,lv)*expM*es*(1+expMul)*fExp*mxp*rebM));
   bps+=one*km[key];
  }
@@ -860,7 +885,7 @@ function _integrateExp(dt,mapId,km,mcSh,qOut){
  let rem=dt,totB=0,totJ=0,lvUps=0;
  // 最多逐級積分到 LV_CAP，每級只需 O(1) 運算
  for(let g=0;g<LV_CAP&&rem>1e-3;g++){
-  const bps=_heroExpPerSecAt(S.blv,mapId,km,expMul);
+  const bps=_heroExpPerSecAt(S.blv,mapId,km,expMul,mcSh);
   if(bps<=0)break;
   const need=S.blv<LV_CAP?Math.max(1,bNext(S.blv,S.reb||0)-S.bexp):Infinity;
   const tUp=need/bps;
@@ -896,7 +921,7 @@ function _integrateExp(dt,mapId,km,mcSh,qOut){
 }
 
 // ── 8. 首領與自動找王（bhOn）週期解析排程 ──
-function _resolveBosses(dt,curMap,qOut,dropSpec,puTot){
+function _resolveBosses(dt,curMap,qOut,dropSpec,puTot,mcSh){
  const s=S.set;
  let bossMaps=[];
  if(s.bhOn&&s.bhList&&s.bhList.length&&!S.pt){
@@ -939,12 +964,13 @@ function _resolveBosses(dt,curMap,qOut,dropSpec,puTot){
    S.st.boss+=wins;S.st.kills+=wins;qOut.bs+=wins;qOut.k+=wins;
    codexKill(mp.boss,wins);led('kill',mp.boss,wins);
    const ms=S.mst[mid]||(S.mst[mid]={t:0,b:0,k:0,d:0});ms.k+=wins;ms.d+=losses;
-   const oneX=R(mEXP(B.lv)*lvMul(B.lv)*10*(1+dP.exp)*(mft(mid).exp||1)*(mp.xp||1)*(1+REB_EXP*(S.reb||0))*bShare());
+   const hSh=!S.pt&&allies().length>1&&mcEach()&&mcSh&&mcSh.me?mcSh.me:bShare();
+   const oneX=R(mEXP(B.lv)*lvMul(B.lv)*10*(1+dP.exp)*(mft(mid).exp||1)*(mp.xp||1)*(1+REB_EXP*(S.reb||0))*hSh);
    const bx=oneX*wins,jx=R(oneX*.65)*wins;
    totBossExp+=bx;ms.b+=bx;
    gainExp(bx,jx);
    if(!S.pt&&S.party.length){
-    for(const c of S.party){if(!c.mc)continue;const cx=mcExp(c,B.lv,10,bShare(c.id),der(c).exp||0)*wins;if(cx>0)mcGain(c,cx,R(cx*.65),true)}
+    for(const c of S.party){if(!c.mc)continue;const cSh=mcEach()&&mcSh&&mcSh[c.id]?mcSh[c.id]:bShare(c.id);const cx=mcExp(c,B.lv,10,cSh,der(c).exp||0,mid)*wins;if(cx>0)mcGain(c,cx,R(cx*.65),true)}
    }
    // 首領掉落（延遲抽詞條）
    const luk=baseDrop*(mft(mid).drop||1)*GAP_DROP(B.lv-S.blv);
@@ -979,7 +1005,7 @@ function _estItemRate(itemId,mapId,km){
 function _predictNextEvent(rem,mapId,prof,dry,curWallMs){
  let best=rem;
  const cap=t=>{if(t>1&&t<best)best=t};
- const dP=der(),bps=_heroExpPerSecAt(S.blv,mapId,prof.km,dP.exp||0);
+ const dP=der(),bps=_heroExpPerSecAt(S.blv,mapId,prof.km,dP.exp||0,prof.mcSh);
  // (1) 補給銀鐘幣見底時間（dry 轉換點）
  if(!dry){
   const rk=Object.keys(prof.pu).filter(k=>supRestock(k)&&ITEMS[k]&&ITEMS[k].buy);
@@ -1140,6 +1166,7 @@ function _runOfflineCore(sec,opts){
    const mapId=pickFarmMap();
    if(S.map!==mapId){S.map=mapId;applyLoadout(mapId);elapsedMap=0}
    if(!MAPS[mapId]||MAPS[mapId].town)break;
+   autoBuffs();
    // 檢查循環防呆（惡意互跳巨集 DoS 防護）
    const stateSig=`${mapId}|${offCfgHash(mapId,dry)}|${S.blv}|${S.jlv}|${dry?1:0}`;
    visitMap[stateSig]=(visitMap[stateSig]||0)+1;
@@ -1160,7 +1187,7 @@ function _runOfflineCore(sec,opts){
    // 開始結算本段 [0, segDt]
    const dropSpec={mats:{},eqs:[]},puTot={};
    // 1. 首領／自動找王解析結算
-   const bRes=_resolveBosses(segDt,mapId,q,dropSpec,puTot);
+   const bRes=_resolveBosses(segDt,mapId,q,dropSpec,puTot,prof.mcSh);
    const mobDt=Math.max(0,segDt-bRes.bossTime);
    // 2. 一般／菁英／變種擊殺與經驗（逐級積分）
    const expRes=_integrateExp(mobDt,mapId,prof.km,prof.mcSh,q);
@@ -1190,7 +1217,8 @@ function _runOfflineCore(sec,opts){
     const lose=Math.min(S.bexp,F(bNext(S.blv,S.reb||0)*DEATH_EXP));
     S.bexp-=lose;q.lost+=lose;if(S.run)S.run.lx=(S.run.lx||0)+lose;
    }
-   S.st.deaths+=nd;whoSt(S).dn+=nd;q.dth+=nd;ms.d+=nd;
+   S.st.deaths+=nd;whoSt(S).dn+=nd;q.dth+=nd;ms.d+=Math.max(0,nd-bRes.bossDeaths);
+   if(nd>0){const endT=S.gt+segDt;A.dT=(A.dT||[]).filter(t=>endT-t<3600);const span=Math.min(segDt,3599),addN=Math.min(nd,99);for(let i=0;i<addN;i++)A.dT.push(endT-span*(addN-i)/(addN+1))}
    if(lim&&nd>0&&segDt<3600)A.runD=(A.runD||0)+nd;else A.runD=willHalt?lim:0;
    if(lim&&A.runD>=lim)willHalt=true;
    // 5. 傷害統計縮放

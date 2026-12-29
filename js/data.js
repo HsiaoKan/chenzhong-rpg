@@ -20,9 +20,11 @@ const CLS={
    dps:{n:'風行獵手',coat:'#23593a',cape:'#d9b45a',thr:1,d:'單體極速普攻與多段獵鷹追擊流派，多重自身增益強化攻速與迴避，搭配散射與多段暴風箭雨清群但身板脆弱。二轉職業 Lv 35 解鎖「暴風箭雨」。'},
    sup:{n:'吟遊詩人',coat:'#7a3f8a',cape:'#f2c14e',thr:.8,d:'節奏與弱化大師：全隊攻速詠唱、最強回血回魔、獨家豐收之歌與全場強力易傷破防，無直接補血與二轉攻擊技。二轉職業 Lv 35 解鎖「終曲・晨鐘」。'}}}
 };
+const BASE_ST={sw:['str','str','vit','dex','agi'],mg:['int','int','dex','vit'],ar:['dex','dex','agi','luk']};
 const ROUTE_ST={sw:{tank:['vit','vit','vit','int','dex'],dps:['str','str','agi','dex','luk'],sup:['vit','vit','int','int','agi']},
  mg:{tank:['vit','int','vit','int','dex'],dps:['int','int','dex','int','dex','vit'],sup:['int','vit','int','dex','vit']},
  ar:{tank:['agi','agi','vit','agi','vit','int'],dps:['dex','dex','agi','agi','luk'],sup:['vit','int','vit','agi','int']}};
+const statPlan=(cls,route,adv)=>adv&&ROUTE_ST[cls]?.[route]?ROUTE_ST[cls][route]:BASE_ST[cls]||ROUTE_ST[cls][DEF_ROUTE[cls]];
 // 依派系自動配技能的階段優先清單：先快速打通前置解鎖第 2/3 層，再依序衝滿核心招牌與終極技，最後只補有用的一轉輔助/被動
 const BASE_SK={
  sw:[['might',5],['swm',5],['bash',5],['flame',10],['might',10],['swm',10],['quake',10],['taunt',5],['bash',10],['taunt',10]],
@@ -123,14 +125,14 @@ const SK={
  ragnarok:{c:'sw',adv:1,r:'dps',n:'處刑斬',el:'無',m:[7.5,.95],sp:[48,3],cast:[.4,0],range:1,hits:1,cd:16,exec:2,job:35,pre:{blades:5,bloodlust:5}},
 
  // 2. 風行獵手（單體高攻速＋多段獵鷹＋2 招明確範圍箭雨）
- instinct:{c:'ar',adv:1,r:'dps',n:'狩獵本能',buff:1,sp:[24,1.8],dur:[60,6],pre:{eye:10},eff:lv=>({aspd:.12+.025*lv}),desc:lv=>`攻擊間隔 -${R((12+2.5*lv)*10)/10}%`},
+ instinct:{c:'ar',adv:1,r:'dps',n:'狩獵本能',buff:1,sp:[24,1.8],dur:[60,6],pre:{eye:10},eff:lv=>({aspd:.08+.012*lv,dmg:.04+.008*lv}),desc:lv=>`攻擊間隔 -${R((8+1.2*lv)*10)/10}%、傷害 +${R((4+.8*lv)*10)/10}%`},
  weak:{c:'ar',adv:1,r:'dps',n:'弱點洞悉',pas:1,pre:{arm:10},eff:lv=>({crit:1.5*lv,critDmg:.04*lv}),desc:lv=>`爆擊率 +${R(1.5*lv*10)/10}%、爆擊傷害 +${4*lv}%`},
  windStep:{c:'ar',adv:1,r:'dps',n:'疾風姿態',buff:1,sp:[22,1.5],dur:[60,6],pre:{dbl:10},eff:lv=>({atkP:.08+.02*lv,flee:10+2.5*lv,hit:5+2*lv}),desc:lv=>`ATK +${8+2*lv}%、FLEE +${R(10+2.5*lv)}、HIT +${5+2*lv}`},
  falcon:{c:'ar',adv:1,r:'dps',n:'獵鷹突擊',pas:1,pre:{instinct:3},eff:lv=>({falconP:.1+.025*lv,falconM:1.6+.2*lv,falconH:2+F(lv/2)}),desc:lv=>`普通攻擊時有 ${R((10+2.5*lv)*10)/10}% 機率喚出獵鷹追擊（${2+F(lv/2)} 段），造成 ${160+20*lv}% ATK 傷害（可會心）`},
  multiShot:{c:'ar',adv:1,r:'dps',n:'散射',el:'無',m:[2.3,.27],sp:[18,1.5],cast:[.2,0],range:9,hits:lv=>2+F(lv/2),aoe:lv=>.45+.03*lv,pre:{weak:3,storm:5}},
  headshot:{c:'ar',adv:1,r:'dps',n:'爆頭射擊',el:'無',m:[3.5,.4],sp:[24,2],cast:[.3,0],range:9,hits:1,cd:8,exec:1.8,pre:{weak:4}},
- rapidFire:{c:'ar',adv:1,r:'dps',n:'極速連矢',buff:1,sp:[26,1.8],dur:[60,6],pre:{windStep:4},eff:lv=>({dmg:.06+.014*lv,aspd:.04+.008*lv,spReg:.15+.03*lv}),desc:lv=>`傷害 +${R((6+1.4*lv)*10)/10}%、攻擊間隔 -${R((4+.8*lv)*10)/10}%、SP 回復 +${15+3*lv}%`},
- hawkeye:{c:'ar',adv:1,r:'dps',n:'鷹之心',pas:1,pre:{falcon:4},eff:lv=>({hit:3*lv,critDmg:.04*lv,eliteDmg:.025*lv,aspd:.008*lv}),desc:lv=>`HIT +${3*lv}、爆擊傷害 +${4*lv}%、對菁英與首領傷害 +${R(2.5*lv*10)/10}%、攻擊間隔 -${R(.8*lv*10)/10}%`},
+ rapidFire:{c:'ar',adv:1,r:'dps',n:'極速連矢',buff:1,sp:[26,1.8],dur:[60,6],pre:{windStep:4},eff:lv=>({dmg:.08+.016*lv,aspd:.03+.005*lv,spReg:.15+.03*lv}),desc:lv=>`傷害 +${R((8+1.6*lv)*10)/10}%、攻擊間隔 -${R((3+.5*lv)*10)/10}%、SP 回復 +${15+3*lv}%`},
+ hawkeye:{c:'ar',adv:1,r:'dps',n:'鷹之心',pas:1,pre:{falcon:4},eff:lv=>({hit:3*lv,critDmg:.045*lv,eliteDmg:.025*lv,aspd:.005*lv}),desc:lv=>`HIT +${3*lv}、爆擊傷害 +${R(4.5*lv*10)/10}%、對菁英與首領傷害 +${R(2.5*lv*10)/10}%、攻擊間隔 -${R(.5*lv*10)/10}%`},
  tempest:{c:'ar',adv:1,r:'dps',n:'暴風箭雨',el:'風',m:[5.5,.7],sp:[50,3],cast:[.4,0],range:9,hits:lv=>3+lv,cd:18,aoe:()=>.6,job:35,pre:{multiShot:5,falcon:5}},
 
  // 3. 星咒術士（火／水／風／聖／暗五屬多段範圍＋魔傷與 SP 續戰增益）
@@ -538,15 +540,15 @@ function eqGainOf(ch,k){const it=IT(k);if(it.t!=='eq')return 0;if(it.cls&&it.cls
  const g=s=>{const eq={...ch.eq};eq[s]=k;if(it.slot==='weapon'&&it.hd===2)eq.lh=null;if(it.slot==='shield'&&two(ch.eq.rh))return-1;
   return(gearScore({...ch,eq})-gearScore(ch))*100};
  if(it.slot==='acc')return Math.max(ch.eq.acc1?g('acc1'):1,ch.eq.acc2?g('acc2'):1);return ch.eq[SLOT_OF[it.slot]]||ch.mc?g(SLOT_OF[it.slot]):1}
-const junk=()=>Object.keys(S.inv).filter(k=>IT(k).t==='eq'&&!IT(k).uniq&&!S.lock[k]&&eqGain(k)<=0);
+const junk=()=>Object.keys(S.inv).filter(k=>IT(k).t==='eq'&&!IT(k).uniq&&!S.lock[k]&&!loIn(k)&&!gi(k).cards.length&&!(S.set.keepRef&&rf(k)>0)&&eqGain(k)<=0);
 const CROWN='<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 18L2 7l5.5 4L12 4l4.5 7L22 7l-1 11z"/></svg>';
 const clsBadge=cls=>`<span class="cbd" style="--c:${CLS[cls].coat}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IG[{sw:'sword',mg:'staff',ar:'bow'}[cls]]}</svg></span>`;
 const LOCKI='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // 倉庫：每座城市都能存取（各城共用同一個倉庫）；不佔負重、不會被自動賣掉；每種物品占一格
 const STOR_CAP=300,storUsed=()=>Object.keys(S.stor).length;
-const itSort=(a,b)=>{const A=IT(a),Bb=IT(b),o={use:0,ref:1,eq:2,mat:3};return(o[A.t]-o[Bb.t])||((Bb.lv||0)-(A.lv||0))||A.n.localeCompare(Bb.n)};
+const itSort=(a,b)=>{const A=IT(a),Bb=IT(b),o={eq:0,card:1,craft:2,buff:3,use:4,ref:5,mat:6};return((o[A.t]??9)-(o[Bb.t]??9))||((Bb.lv||0)-(A.lv||0))||A.n.localeCompare(Bb.n)};
 const itNote=k=>{const it=IT(k);if(bid(k)==='gust')return'把隊伍帶到同一張獵場的別處，戰鬥中使用可以脫身；行動方針可以設定自動使用';if(it.t==='buff')return buffDesc(bid(k));if(it.t==='craft')return it.en?`在鍛造坊替裝備附上${it.en}屬性（取代原本的屬性）`:CRAFT_D[bid(k)];return it.t==='card'?`${CSN[it.cs]}卡片：${fxText(CARD_FX[it.mon])}。在鍛造坊插進${CSN[it.cs]}裝備的卡片孔`:it.t==='eq'?eqDesc(k):it.t==='use'?(it.hp?'回復 HP '+it.hp:'回復 SP '+it.sp):it.t==='ref'?'強化材料':it.rare?'首領稀有材料・可在鍛造坊王印兌換守護卷軸、強化錘、增益卷軸與終極秘寶':'材料・可以賣給市集，有些能用來製作裝備和道具'};
-function deposit(k,n){if(!has(k))return 0;if(!S.stor[k]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);return 0}n=Math.min(n,S.inv[k]);addItem(k,-n);S.stor[k]=(S.stor[k]||0)+n;return n}
+function deposit(k,n,quiet){if(!has(k))return 0;if(!S.stor[k]&&storUsed()>=STOR_CAP){if(!quiet)log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);return 0}n=Math.min(n,S.inv[k]);addItem(k,-n);S.stor[k]=(S.stor[k]||0)+n;return n}
 function withdraw(k,n){const c=S.stor[k]||0;if(!c)return 0;const w=IT(k).w||0,room=w?F((der().cap-wt())/w):n;n=Math.min(n,c,room);
  if(n<1){log('warn',`背不動了，${IT(k).n}先留在倉庫裡。`);return 0}S.stor[k]-=n;if(S.stor[k]<=0)delete S.stor[k];addItem(k,n);return n}
 const spSum=()=>Object.values(SPEND).reduce((a,b)=>a+b,0),spLeft=()=>S.skp-spSum();
@@ -583,7 +585,7 @@ function perPoint(k,cur){const a=der({...S,stats:cur}),b=der({...S,stats:{...cur
   const v=f((b[x]-a[x])/2*m);if(v)o.push(`${n} ${v>0?'+':'−'}${Math.abs(v)}${u}`)}
  if(k==='luk')o.push('掉寶 +0.5%');
  return o.slice(0,4).join('、')||'—'}
-function autoAlloc(){const pr=ROUTE_ST[S.cls][S.adv?S.route:DEF_ROUTE[S.cls]];let g=1;while(g){g=0;for(const k of pr)if(pv(k)<99&&pLeft()>=sCost(pv(k))){PEND[k]=(PEND[k]||0)+1;g=1}}}
+function autoAlloc(){const pr=statPlan(S.cls,S.route,S.adv);let g=1;while(g){g=0;for(const k of pr)if(pv(k)<99&&pLeft()>=sCost(pv(k))){PEND[k]=(PEND[k]||0)+1;g=1}}}
 const pv=k=>S.stats[k]+(PEND[k]||0),pendCost=()=>{let c=0;for(const k in PEND)for(let i=0;i<PEND[k];i++)c+=sCost(S.stats[k]+i);return c},pLeft=()=>S.pts-pendCost(),hasPend=()=>Object.keys(PEND).length>0;
 // mHP0：首領與試煉塔用的原始血量；mHP：獵場的一般怪與菁英，同等級的一般怪大多要打兩三下
 // KG：獵場魔物每隻的經驗與掉落倍率，補回血量變厚、打得比較少隻的部分；MOB_ATK：獵場魔物的攻擊（活得久，每下輕一點）；ELITE_HP：菁英血量
@@ -610,7 +612,7 @@ const EXP_J2=[9430000, 9770000, 10200000, 10500000, 10900000, 11400000, 11800000
 // 等級上限：補充包擴充時改 LV_CAP，並在 EXP_B 後面補上新等級的經驗值（還沒補的等級先用最後一級每級 ×1.06 暫代）
 const LV_CAP=99;
 // 版本：存檔格式改變時 SAVE_V +1，並在 ui.js 的 MIGR 加一段轉換；GAME_VER 只用來顯示
-const GAME_VER='0.89.0',SAVE_V=16;
+const GAME_VER='0.89.1',SAVE_V=16;
 const bNext=(lv,reb)=>{const base=lv<=EXP_B.length?EXP_B[Math.max(1,lv)-1]:R(EXP_B[EXP_B.length-1]*1.06**(lv-EXP_B.length));return base};
 const hitsOf=(sk,lv)=>typeof sk.hits==='function'?sk.hits(lv):(sk.hits||1);
 const skMul=(sk,lv)=>sk.m[0]+sk.m[1]*lv, skSP=(sk,lv)=>R(sk.sp[0]+sk.sp[1]*lv);

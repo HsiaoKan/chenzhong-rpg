@@ -43,10 +43,14 @@ const REB_LV=99;
 const REB_MAX=10,REB_EXP=.8,REB_ST=3,REB_HP=.05,REB_PTS=20;
 const rebFx=()=>{const r=S.reb||0;if(!r)return null;const o={hpP:REB_HP*r,spP:REB_HP*r};for(const k of STATS)o[k]=REB_ST*r;return o};
 const rebOK=()=>S.blv>=REB_LV&&S.adv&&(S.reb||0)<REB_MAX;
+const rebBusy=()=>!!(A&&(A.tw||A.ph==='fight'||A.ph==='dead'||(A.ph==='travel'&&A.tp)))||!!S.bbk;
 let rebArm=false;
 // 等級需求超過 1 的裝備收進倉庫（倉庫滿了就放行囊並自動鎖定，避免回城整理誤賣／誤拆）
 function rebGear(eq){for(const s in eq){const k=eq[s];if(!k||(IT(k).lv||1)<=1)continue;if(storUsed()<STOR_CAP||S.stor[k])S.stor[k]=(S.stor[k]||0)+1;else{addItem(k);S.lock[k]=1}eq[s]=null}}
-function doRebirth(){if(!rebOK())return;S.reb=(S.reb||0)+1;const c=CLS[S.cls];
+function doRebirth(){if(!rebOK())return;
+ if(A&&A.tw)towerEnd('轉生中斷挑戰');
+ S.bbk=null;if(S.loadout)delete S.loadout['#bk'];S.curB=null;S.running=false;
+ S.reb=(S.reb||0)+1;const c=CLS[S.cls];
  rebGear(S.eq);for(const m of S.mcs)mcRebirth(m);
  S.snap={};S.bossH={};if(typeof snapReset==='function')snapReset();
  S.eq.rh=S.eq.rh||c.w;if(S.cls==='sw'&&!S.eq.lh&&!two(S.eq.rh))S.eq.lh='sh1';S.eq.body=S.eq.body||'ar1';S.eq.legs=S.eq.legs||'lg1';S.eq.foot=S.eq.foot||'ft1';
@@ -56,13 +60,13 @@ function doRebirth(){if(!rebOK())return;S.reb=(S.reb||0)+1;const c=CLS[S.cls];
  for(const m of S.mcs){mcGrow(m);const e=der(m);m.hp=e.maxhp;m.sp=e.maxsp}
  log('sys',`✦ ${S.name}完成了第 ${S.reb} 次轉生！回到 Lv 1，全屬性 +${REB_ST*S.reb}、HP／SP +${R(REB_HP*S.reb*100)}%、經驗 ×${(1+REB_EXP*S.reb).toFixed(1)}，並多了 ${REB_PTS*S.reb} 點屬性點，還拿到一把傳說之錘。${S.mcs.length?`${S.mcs.map(m=>m.name).join('、')}也一起轉生，得到同樣的加成。`:''}原本的裝備收進倉庫了。`,1);
  notify('gain',`第 ${S.reb} 次轉生`,'回到 Lv 1，永久加成提高了','reb'+S.reb)}
-function rebHTML(){const r=S.reb||0;if(!r&&(S.mc||!rebOK()))return'';const nx=r+1;
+function rebHTML(){const r=S.reb||0;if(!r&&(S.mc||!rebOK()))return'';const nx=r+1,dis=rebBusy();
  let h=`<div class="trt"><b>轉生</b>${r?`（已轉生 ${r} 次：全屬性 +${REB_ST*r}、HP／SP +${R(REB_HP*r*100)}%、經驗 ×${(1+REB_EXP*r).toFixed(1)}）`:''}<br>`;
  if(S.mc)return h+'<small>轉生次數和加成跟主角共用；主角轉生時會一起回到 Lv 1。</small></div>';
  if(r>=REB_MAX)return h+'已經轉生到上限 10 次。</div>';
  if(!rebOK())return h+`<small>Lv ${REB_LV} 並完成二轉後，可以再次轉生。</small></div>`;
- h+=`<small>回到 Lv 1、屬性重新分配（另外多 ${REB_PTS*nx} 點），技能、職業等級、物品與圖鑑都保留；等級需求超過 1 的裝備會收進倉庫；每次轉生送一把傳說之錘。${S.mcs.length?`名冊上的傭兵（${S.mcs.map(m=>esc(m.name)).join('、')}）會一起轉生：同樣回到 Lv 1、屬性重新分配，加成和送的點數也一樣，借給他們的裝備收進倉庫。`:''}轉生後：全屬性 +${REB_ST*nx}、HP／SP +${R(REB_HP*nx*100)}%、經驗 ×${(1+REB_EXP*nx).toFixed(1)}。</small><div class="crow">`;
- h+=rebArm?`${B('rebGo','確定轉生（無法復原）','','','btn hot')}${B('rebNo','再想想')}`:B('rebArm',`進行第 ${nx} 次轉生`,'','','btn pri');
+ h+=`<small>回到 Lv 1、屬性重新分配（另外多 ${REB_PTS*nx} 點），技能、職業等級、物品與圖鑑都保留；等級需求超過 1 的裝備會收進倉庫；每次轉生送一把傳說之錘。${S.mcs.length?`名冊上的傭兵（${S.mcs.map(m=>esc(m.name)).join('、')}）會一起轉生：同樣回到 Lv 1、屬性重新分配，加成和送的點數也一樣，借給他們的裝備收進倉庫。`:''}轉生後：全屬性 +${REB_ST*nx}、HP／SP +${R(REB_HP*nx*100)}%、經驗 ×${(1+REB_EXP*nx).toFixed(1)}。</small>${dis?'<p class="warnt">▲ 戰鬥中、試煉塔挑戰中或傳送中無法轉生，請先暫停冒險或結束挑戰。</p>':''}<div class="crow">`;
+ h+=rebArm&&!dis?`${B('rebGo','確定轉生（無法復原）','',dis,'btn hot')}${B('rebNo','再想想')}`:B('rebArm',`進行第 ${nx} 次轉生`,'',dis,'btn pri');
  return h+'</div></div>'}
 
 // ── 無盡試煉塔：一層一隻守衛，越往上越強；屬性每層輪替，每 10 層是首領。倒下不扣經驗 ──
@@ -83,10 +87,10 @@ function towerKill(){const f=A.tw.floor,first=f>(S.tw.best||0);
   if(f%25===0){const ms=Object.keys(MON).filter(id=>!MON[id].boss&&MON[id].lv<=4+f),c='c_'+pick(ms);gain(c);gotCard(c);got.push(ITEMS[c].n)}
   log('sys',`✦ 首次通過試煉塔第 ${f} 層！獲得：${got.join('、')}。`,1);if(f%10===0)notify('gain','試煉塔紀錄',`通過第 ${f} 層`,'tw'+f)}
  else log('sys',`通過試煉塔第 ${f} 層。`);
- A.tw.floor++;{const d=der();S.hp=Math.min(d.maxhp,S.hp+d.maxhp*.3);S.sp=Math.min(d.maxsp,S.sp+d.maxsp*.3)}}
-function towerEnd(why){if(!A.tw)return;const f=A.tw.floor;S.tw.last=f;A.tw=null;A.mons=[];A.mon=null;clearCasts();
+ A.tw.floor++;{const d=der();S.hp=Math.min(d.maxhp,S.hp+d.maxhp*.3);S.sp=Math.min(d.maxsp,S.sp+d.maxsp*.3)}emit('refresh')}
+function towerEnd(why){if(!A.tw)return;const f=A.tw.floor;S.tw.last=f;A.tw=null;S.running=false;A.mons=[];A.mon=null;clearCasts();
  log('sys',`${why}，在試煉塔第 ${f} 層結束挑戰（最高紀錄第 ${S.tw.best||0} 層）。`,1);
- const d=der();S.hp=d.maxhp;S.sp=d.maxsp;enterMap(CITY(S.home)?S.home:'town');A.ph='idle'}
+ const d=der();S.hp=d.maxhp;S.sp=d.maxsp;enterMap(CITY(S.home)?S.home:'town');A.ph='idle';emit('refresh')}
 function towerStep(dt){if(!A.tw){enterMap(CITY(S.home)?S.home:'town');A.ph='idle';return}
  if(A.ph==='fight'){fightStep(dt);return}
  if(A.ph==='loot'){A.loot=[];A.ph='twNext';A.t=1.5;return}

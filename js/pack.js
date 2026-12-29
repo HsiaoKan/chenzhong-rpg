@@ -1,6 +1,6 @@
 /* ---------- 群怪 ----------
  A.pk：除了正在對付的 A.mon 以外，已經纏上隊伍的魔物。會自己走過來、自己出手，打倒目標後接著對付牠們。
- 誰會加入：被波及或被打到還沒倒的、附近的主動魔物、目標身邊來助陣的同種魔物。
+ 誰會加入：被波及或被打到還沒倒的、附近的主動魔物（含前來助陣或被打鬥驚動的主動魔物）；非主動魔物在未受到攻擊或波及前不會主動出手。
  單隻的攻擊比正面那隻輕（單人 PK_ATK、帶傭兵 PK_ATKM）；首領戰與試煉塔不會有。 */
 const PK_ATK=.35,PK_ATKM=.5,PK_NEAR=7,PK_AG=.4,PK_HELP=.5,PK_HR=7,PK_AOE=5,MC_STEP=.18,MC_LEASH=14;
 const pkMax=()=>S.blv<8?1:S.blv<15?2:S.blv<40?3:S.blv<60?4:5;
@@ -30,15 +30,15 @@ function pkStep(dt,D){if(pkOff()){if(A.pk&&A.pk.length)pkClear();return}
   pkLive();pkWound();
   // 想休息時不再引來新的，打完眼前的就坐下；密集型獵場更容易觸發群怪圍攻
   const dn=mft().dens?1.45:1.15;
-  if(!A.tire&&A.pk.length<pkMax())for(const e of A.mons){if(e===m||e.dead||e.kind==='boss'||(e.ign||0)>S.gt)continue;
-   if(MON[e.id].ag&&cheb(e.x,e.y,S.px,S.py)<=PK_NEAR&&Math.random()<PK_AG*dn)pkJoin(e,'也盯上了隊伍，圍了過來。');
+  if(!A.tire&&A.pk.length<pkMax())for(const e of A.mons){if(e===m||e.dead||e.kind==='boss'||!MON[e.id].ag||(e.ign||0)>S.gt)continue;
+   if(cheb(e.x,e.y,S.px,S.py)<=PK_NEAR&&Math.random()<PK_AG*dn)pkJoin(e,'也盯上了隊伍，圍了過來。');
    else if(m&&m.angry&&cheb(e.x,e.y,m.x,m.y)<=PK_HR&&Math.random()<PK_HELP*dn*(e.id===m.id?1:.45))pkJoin(e,e.id===m.id?'見同伴遭到攻擊，衝過來助陣。':'被打鬥聲引了過來。')}}
  for(const e of pkLive()){if(e.iniT>0)e.iniT-=dt;if(e.taunt){e.taunt.t-=dt;if(e.taunt.t<=0)e.taunt=null}mTickDeb(e,dt);const tg=target(e),p=mcAt(tg);
   if(cheb(e.x,e.y,p[0],p[1])>1){e.mAcc+=dt;while(e.mAcc>=e.spd&&cheb(e.x,e.y,p[0],p[1])>1){e.mAcc-=e.spd;monStep(e,p[0],p[1])}}
   else{const sl=1-mDeb(e,'slow');e.atkT-=dt*sl;if(e.atkT<=0){e.atkT=Math.max(.05,e.atkT+e.aspd);monAtk(e,tg)}}
   if(e.hp<=0&&!e.dead)sweep([e]);if(S.hp<=0)return}}
-// 有同伴倒下時，附近的魔物會被驚動（同種的比較容易）
-function pkAlarm(m){if(pkOff()||A.tire||m.kind==='boss')return;for(const e of A.mons)if(e!==m&&!e.dead&&e.kind!=='boss'&&(e.ign||0)<=S.gt&&cheb(e.x,e.y,m.x,m.y)<=PK_HR&&Math.random()<PK_HELP*(e.id===m.id?1:.5))pkJoin(e,'被同伴倒下的動靜驚動，衝了過來。')}
+// 有魔物倒下時，附近的主動魔物會被驚動（同種的比較容易）
+function pkAlarm(m){if(pkOff()||A.tire||m.kind==='boss')return;for(const e of A.mons)if(e!==m&&!e.dead&&e.kind!=='boss'&&MON[e.id].ag&&(e.ign||0)<=S.gt&&cheb(e.x,e.y,m.x,m.y)<=PK_HR&&Math.random()<PK_HELP*(e.id===m.id?1:.5))pkJoin(e,'被同伴倒下的動靜驚動，衝了過來。')}
 // 打倒目標後，先對付已經圍上來的（優先獵物排最前，再來是最近的）
 function pkNext(){pkBusy();const L=A.pk;if(!L.length)return false;const v=e=>(S.set.pri[e.id]?-100:0)+cheb(e.x,e.y,S.px,S.py);const e=L.reduce((a,b)=>v(b)<v(a)?b:a);engage(e,true);log('battle',`${mName(e)}緊接著撲了上來。`);return true}
 // ── 傭兵交戰走位：前鋒與近戰自己上前接敵；後排遠程跟隨到進入射程且有視線後留在後方輸出，不被近戰主角拖進怪堆 ──

@@ -60,8 +60,8 @@ function doCraft(k,n){const r=rcpOf(k);if(!r||!near('smith'))return;n=Math.max(1
  pay('製作物品',r.z*n,n);for(const m in r.m)takeMat(m,r.m[m]*n);
  if(r.eq){const key=rollEq(r.id,'e');addItem(key);S.newIt[key]=1;log('sys',`✦ 鍛造師敲敲打打，做出了${qTag(key)}${nm(key)}！`,1)}
  else{const q=n*(r.qty||1);addItem(r.id,q);log('sys',`做出了 ${ITEMS[r.id].n} ×${q}。`)}}
-function doEnchant(slot,st){const k=S.eq[slot],I=ITEMS[st];if(!k||!I||!I.en||!has(st)||!near('smith'))return;const fee=(IT(k).lv||1)*100;if(S.zeny<fee)return;
- const g=gclone(k);g.el=I.en;pay('附魔',fee);addItem(st,-1);S.eq[slot]=buildKey(g,rf(k));log('sys',`✦ 附魔石化成一道光沒入${whoT()}${IT(k).n}，它現在帶有${I.en}屬性了。`,1)}
+function doEnchant(slot,st){const k=S.eq[slot],I=ITEMS[st];if(!k||!I||!I.en||!(own(st)>0)||!near('smith'))return;const fee=(IT(k).lv||1)*100;if(S.zeny<fee)return;
+ const g=gclone(k);g.el=I.en;pay('附魔',fee);takeMat(st,1);S.eq[slot]=buildKey(g,rf(k));log('sys',`✦ 附魔石化成一道光沒入${whoT()}${IT(k).n}，它現在帶有${I.en}屬性了。`,1)}
 // 重鑄時鎖定的詞條：每鎖一條，重鑄粉加倍、手續費多一份；至少要留一條沒鎖
 const RFL={};
 const rfLocks=slot=>{const k=S.eq[slot],g=k?gi(k):null;return g?(RFL[WHO+slot]||[]).filter(c=>g.aff.some(a=>a[0]===c)).slice(0,Math.max(0,g.q-1)):[]};
@@ -153,14 +153,14 @@ function refineOneHTML(s,k,ok){
  if(r>=REF_MAX)return`<p><span class="pill gd">已達最高 +${REF_MAX}</span></p>`;
  const rate=REF_RATE[r],st=refStone(r),hc=refCore(r),fee=refFee(IT(k).lv||1,r);
  return`<div class="row" style="border:0;padding:4px 0"><div class="g"><b>${nm(k)}</b> → <b>${nm(setRf(k,r+1))}</b><br><small>強化後：${eqDesc(setRf(k,r+1))}</small><br><small>成功率 ${R(rate*100)}%</small> <span class="rate"><i style="width:${rate*100}%"></i></span><br><small>花費：${matLk('stone')} ×${st}、${hc?`<span class="${own('lordheart')<hc?'warnt':''}">${matLk('lordheart')} ×${hc}</span>、`:''}${fee.toLocaleString()} 銀鐘幣</small></div>${B('refine',`強化至 +${r+1}`,`data-k="${s}"`,!ok||own('stone')<st||own('lordheart')<hc||S.zeny<fee,'btn pri')}</div>
-  <label class="ck"><input type="checkbox" data-s="useGuard" ${S.set.useGuard?'checked':''}> 失敗時自動使用 ${matLk('guard')} 不降級（持有 ${own('guard')} 張）</label>`;
+  <label class="ck"><input type="checkbox" data-s="useGuard" ${(smGuard??S.set.useGuard)?'checked':''}> 失敗時自動使用 ${matLk('guard')} 不降級（持有 ${own('guard')} 張）</label>`;
 }
 
 function enchantOneHTML(s,k,ok){
  const st=Object.keys(ITEMS).filter(x=>ITEMS[x].en),E=elOf(k),fee=(IT(k).lv||1)*100;
  return`<p class="sub">目前：${E?(s==='rh'?`${E}屬性攻擊`:`${E}屬性抗性 +${R((RES_SLOT[IT(k).slot]||0)*100)}%`):'沒有屬性'}・手續費 ${fee.toLocaleString()} 銀鐘幣（附魔石在「製作與分解」做）</p>
-  <p class="sub">${st.map(x=>`${matLk(x)} <b>${S.inv[x]||0}</b>`).join('　')}</p>
-  <div class="crow">${st.filter(x=>ITEMS[x].en!==E).map(x=>B('enchant',`改成${ITEMS[x].en}屬性（有 ${S.inv[x]||0}）`,`data-k="${s}" data-m="${x}"`,!ok||!(S.inv[x]>0)||S.zeny<fee,'btn sm')).join('')}</div>`;
+  <p class="sub">${st.map(x=>`${matLk(x)} <b>${own(x)}</b>`).join('　')}</p>
+  <div class="crow">${st.filter(x=>ITEMS[x].en!==E).map(x=>B('enchant',`改成${ITEMS[x].en}屬性（有 ${own(x)}）`,`data-k="${s}" data-m="${x}"`,!ok||!(own(x)>0)||S.zeny<fee,'btn sm')).join('')}</div>`;
 }
 
 function reforgeOneHTML(s,k,ok){

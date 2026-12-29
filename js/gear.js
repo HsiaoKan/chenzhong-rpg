@@ -14,7 +14,7 @@ const AFF={
  M:{k:'matkP',p:1,base:5,on:['weapon','shield'],pre:'秘法的'},
  G:{k:'critDmg',p:1,base:8,on:['weapon'],pre:'殘暴的'},
  C:{k:'crit',base:3,on:['weapon','acc'],pre:'致命的'},
- S:{k:'aspd',p:1,base:4,on:['weapon','legs','acc'],pre:'迅捷的'},
+ S:{k:'aspd',p:1,base:4,on:['weapon','legs','foot','acc'],pre:'迅捷的'},
  K:{k:'cast',p:1,base:5,on:['weapon','head','acc'],pre:'詠唱的'},
  H:{k:'hit',base:6,on:['weapon','head','acc'],pre:'精準的'},
  D:{k:'def',base:5,on:['armor','head','legs','shield','foot'],pre:'堅固的'},
@@ -81,16 +81,16 @@ const CARD_FX={},CARD_SLOT={},CARD_RATE=.0001,CARD_RATE_B=.005,MAP_CARDS={};
 {const cnt={},ctr={race:0,el:0},v=x=>R(x*1000)/1000,n=x=>Math.max(1,R(x));let mi=0,bi=0;
  const normal=(T,slot,k)=>{const t=1+T.lv/150,c=.15+T.lv/1000,st=SH_ST[T.sh]||'str',o={};
   switch(slot){
-  case'weapon':if(k===0)o['vs_'+SHAPES[ctr.race++%SHAPES.length]]=v(c);else if(k===1)o['ve_'+ELS[ctr.el++%ELS.length]]=v(c);else{o.atkP=v(.03*t);o.matkP=v(.03*t);o.crit=n(1.5*t)}break;
+  case'weapon':if(k===0)o['vs_'+SHAPES[ctr.race++%SHAPES.length]]=v(c);else if(k===1)o['ve_'+ELS[ctr.el++%ELS.length]]=v(c);else{o.atkP=v(.03*t);o.matkP=v(.03*t);o.aspd=v(.03*t);o.crit=n(1.5*t)}break;
   case'armor':if(k===0){const e=T.el&&T.el!=='無'?T.el:ELS[ctr.el++%ELS.length];o['res'+e]=v(.15);o.hpP=v(.02*t)}else if(k===1){o.hpP=v(.05*t);o.def=n(2*t)}else{o.regen=v(.15*t);o.vit=n(2*t)}break;
   case'shield':if(k===0)o['rt_'+T.sh]=v(c);else if(k===1){o['res'+ELS[ctr.el++%ELS.length]]=v(.15);o.def=n(2*t)}else{o.def=n(3*t);o.hpP=v(.03*t)}break;
   case'head':if(k===0){o.hit=n(4*t);o.crit=n(1.5*t)}else if(k===1){o.int=n(2*t);o.dex=n(1*t);o.cast=v(.03*t)}else o.exp=v(.02+T.lv/5000);break;
   case'legs':if(k===0){o.flee=n(5*t);o.agi=n(1*t)}else if(k===1)o.aspd=v(.03*t);else o.drop=v(.03*t);break;
-  case'acc':if(k===0){o[st]=n(2*t);o.luk=(o.luk||0)+n(1*t)}else if(k===1){o.spP=v(.04*t);o.healP=v(.04*t)}else{o.crit=n(2*t);o.critDmg=v(.05*t)}break}
+  case'acc':if(k===0){o[st]=n(2*t);o.luk=(o.luk||0)+n(1*t);o.aspd=v(.025*t)}else if(k===1){o.spP=v(.04*t);o.healP=v(.04*t)}else{o.crit=n(2*t);o.critDmg=v(.05*t)}break}
   return o};
  const boss=(T,slot,k)=>{const t=1+T.lv/150,o={};
   switch(slot){
-  case'weapon':if(k%2){o.dmg=v(.04*t);o.eliteDmg=v(.08*t)}else{o.atkP=v(.05*t);o.matkP=v(.05*t);o.life=v(.01*t)}break;
+  case'weapon':if(SH_ST[T.sh]==='agi'){o.aspd=v(.05*t);o.atkP=v(.05*t);o.life=v(.01*t)}else if(k%2){o.dmg=v(.04*t);o.eliteDmg=v(.08*t)}else{o.atkP=v(.05*t);o.matkP=v(.05*t);o.life=v(.01*t)}break;
   case'armor':if(k%2){o.hpP=v(.08*t);o.taken=v(.03*t)}else{o.hpP=v(.05*t);o.reflect=v(.04*t);o.regen=v(.2*t)}break;
   case'shield':if(k%2){o.taken=v(.04*t);o.def=n(4*t)}else{for(const e of ELS)o['res'+e]=v(.04*t)}break;
   case'head':if(k%2){o.exp=v(.03*t);o.int=n(2*t);o.dex=n(2*t)}else{o.crit=n(3*t);o.hit=n(6*t)}break;
@@ -156,7 +156,7 @@ const elPill=e=>e?`<span class="pill" style="background:${ELC2[e]};color:#fff">$
 function loIn(k){for(const m in S.loadout||{})for(const s in S.loadout[m])if(S.loadout[m][s]===k)return m;return null}
 function applyLoadout(id){const lo=S.loadout&&S.loadout[id];if(!lo||!S.set.autoLoad)return;const ch=[];
  for(const s of['rh','lh','head','body','legs','foot','acc1','acc2']){const want=lo[s];if(want===undefined||S.eq[s]===want)continue;
-  if(want&&!(S.inv[want]>0))continue;
+  if(want&&(!(S.inv[want]>0)||!canEq(want)))continue;
   if(s==='lh'&&want&&two(S.eq.rh))continue;
   if(S.eq[s])addItem(S.eq[s]);if(want){addItem(want,-1);if(s==='rh'&&two(want)&&S.eq.lh){addItem(S.eq.lh);S.eq.lh=null}}
   S.eq[s]=want||null;ch.push(SLOTN[s])}

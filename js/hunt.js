@@ -82,7 +82,7 @@ function huntTune(id){
   const none=mp.m.every(m=>off.includes(m));d+=`<div class="hsum${none?' bad':''}"><small>照目前的設定</small><p>${none?'▲ ':''}${huntSum(id)}。</p>${live?`<small>${live}</small>`:''}</div>`}
  d+=st;
  // 0. 此地圖掉落物品總覽（可原地調整回城規則 ＋ 本圖材料一鍵切換 ＋ 直達回城整理規則）
- {const dr=mapDropIds(id),all=[...new Set([...dr.norm,...dr.boss])],mats=all.filter(k=>ITEMS[k].t==='mat'),ovN=all.filter(k=>S.irule[k]).length;
+ {const dr=mapDropIds(id),all=[...new Set([...dr.norm,...dr.boss])],mats=all.filter(k=>ITEMS[k].t==='mat'&&!ITEMS[k].rare),ovN=all.filter(k=>S.irule[k]).length;
   const mSame=mats.length?['auto','keep','stor','sell'].find(r=>mats.every(k=>(S.irule[k]||'auto')===r)):null;
   d+=`<section class="scard"><div class="hh"><h4>此地圖會掉落的物品</h4><span style="flex:1"></span>${ovN?B('mdclr',`重設本圖指定 (${ovN})`,`data-k="${id}"`,false,'btn sm'):''}<button type="button" class="btn sm" data-p="set" data-tidy="1">⚙ 回城整理規則</button></div>
    <p class="sub" style="margin:0 0 6px">點選任一物品即可直接調整回城時保留、存倉或賣出；帶外框的是已個別指定的項目。</p>`
@@ -104,7 +104,7 @@ function huntTune(id){
  // 2. 首領與特殊魔物
  const low=S.blv<Bs.lv-s.bossGap,bm=bossMode(),bM=bossMech(mp.boss);
  d+=`<section class="scard">${hHead('','首領與特殊魔物',1)}
-  <div class="hmon ${bm==='no'?'off':''}"><div class="mpic">${monPic(Bs,'boss',54)}</div><div class="hmb"><div class="mnm"><b>${Bs.n}</b><small>Lv ${Bs.lv}</small>${elPill(Bs.el)}<span class="pill gd">首領</span><span class="pill ${bM.p}">${bM.ic} ${bM.n}</span></div><small class="mex">${bossSt(id).split('・')[1]||''}・擊敗後 ${dur(BOSS_CD)} 重生・建議 3～4 人組隊</small></div>
+  <div class="hmon ${bm==='no'?'off':''}"><div class="mpic">${monPic(Bs,'boss',54)}</div><div class="hmb"><div class="mnm"><b>${Bs.n}</b><small>Lv ${Bs.lv}</small>${elPill(Bs.el)}<span class="pill gd">首領</span><span class="pill ${bM.p}">${bM.ic} ${bM.n}</span></div><small class="mex">${bossSt(id).split('・')[1]||''}・擊敗後 ${dur(BOSS_CD)} 重生・建議 3～5 人組隊</small></div>
    ${seg3('bossm','',bm,Object.entries(BOSS_M).map(([k,t])=>[k,t,k==='no'?'sell':'keep']))}
    ${low&&bm!=='no'?`<p class="warnt">▲ 首領比你高 ${Bs.lv-S.blv} 級，超過設定的 ${s.bossGap} 級，角色會先避開。</p>`:''}
    <details class="hdrop" ${dk('boss')}><summary>招式與掉落物</summary><p class="sub"><b>招式【${Bs.sk}】</b>：每 ${BOSS.sk} 秒施展，${bossSkDesc(mp.boss)}；血量 30% 以下進入狂怒，每 ${BOSS.crush} 秒對前排發動破甲重擊。<br><b>${bM.ic} ${bM.n}機制</b>：${bM.d}</p><div class="mdr">${Bs.d.map(([k,r,q])=>dropChip(k,r,q)).join('')}</div></details></div>

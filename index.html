@@ -101,10 +101,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:0 12px;min-height:34px;font-size:14px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .scene{position:relative;height:136px;border-radius:12px;overflow:hidden;border:1px solid var(--line);transition:background .6s}
-.scene .tag{position:absolute;left:12px;top:10px;background:#0007;color:#fff;font-size:13px;border-radius:6px;padding:2px 8px}
-.scene .st{position:absolute;right:12px;top:10px;background:#fffd;color:#15211a;font-size:13px;border-radius:6px;padding:2px 8px;font-weight:500}
-.scene .ds{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:13px;color:#fff;text-shadow:0 1px 2px #0008}
-.scene .alert{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#7a1d10;color:#ffe9a8;font-size:14px;font-weight:700;border-radius:6px;padding:2px 10px;white-space:nowrap}
+.scene .tag{position:absolute;left:12px;top:10px;z-index:7;background:#0007;color:#fff;font-size:13px;border-radius:6px;padding:2px 8px}
+.scene .st{position:absolute;right:12px;top:10px;z-index:7;background:#fffd;color:#15211a;font-size:13px;border-radius:6px;padding:2px 8px;font-weight:500}
+.scene .ds{position:absolute;left:50%;bottom:4px;z-index:7;transform:translateX(-50%);font-size:13px;color:#fff;text-shadow:0 1px 2px #0008}
+.scene .alert{position:absolute;left:50%;top:10px;z-index:7;transform:translateX(-50%);background:#7a1d10;color:#ffe9a8;font-size:14px;font-weight:700;border-radius:6px;padding:2px 10px;white-space:nowrap}
 .scene .alert:empty{display:none}
 /* 獵場面板 */
 .hvt{display:none;position:sticky;top:-6px;z-index:5;margin:0 -16px;padding:10px 16px 8px;background:var(--paper);gap:0}
@@ -126,7 +126,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 @media(max-width:760px){.hvt{display:flex}.mlay.h{grid-template-columns:minmax(0,1fr);margin-top:4px}.mlay.h[data-view=pick] .mdet,.mlay.h[data-view=tune] .mlist2{display:none}.htgt{grid-template-columns:1fr 1fr}
  .hmon{grid-template-columns:56px minmax(0,1fr);gap:4px 10px}.hmon .mpic{width:56px;height:56px}.hmon .mpic svg{width:38px;height:45px}.hmon .seg.h3{grid-column:1/-1;display:flex;margin-top:4px}.hmon .seg.h3 button{flex:1}.hmon .hdrop,.hmon>.warnt{grid-column:1/-1}}
 .affw{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}.chip.afx{white-space:normal;text-align:left;padding:4px 10px}.chip.afx small{color:inherit;opacity:.75}.chip.afx:disabled{opacity:.55;cursor:not-allowed}
-.scene .cbx{position:absolute;right:12px;bottom:10px;z-index:3;color:var(--paper);background:rgba(34,26,19,.55);border-radius:var(--radius-sm);padding:0 8px 2px;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
+.scene .cbx{position:absolute;right:12px;bottom:10px;z-index:7;color:var(--paper);background:rgba(34,26,19,.55);border-radius:var(--radius-sm);padding:0 8px 2px;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
 .scene .cbx b{font-size:24px;line-height:1.2;margin-right:4px;color:#f1dcb4;display:inline-block}.scene .cbx small{display:block;text-align:right;font-size:12px;line-height:1.3;color:#f1dcb4}.scene .cbx.hi small{color:var(--paper)}.scene .cbx.hi{background:var(--crimson)}.scene .cbx.hit b{animation:cbhit .28s ease-out}
 @keyframes cbhit{0%{transform:scale(1.5)}100%{transform:scale(1)}}
 .hero,.mon{position:absolute;bottom:14px;transform:translateX(-50%)}
@@ -158,7 +158,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .mhp i,.cb i{display:block;height:100%;width:100%;background:#e64a3b}
 .cb{visibility:hidden;margin-bottom:4px}.cb i{background:#7fd0ff;width:0}
 .cb.on{visibility:visible}
-.pop{position:absolute;font-weight:700;font-size:17px;color:#fff;text-shadow:0 1px 0 #000,0 0 4px #000;pointer-events:none;animation:up .9s ease-out forwards;transform:translateX(-50%)}
+.pop{position:absolute;z-index:8;font-weight:700;font-size:17px;color:#fff;text-shadow:0 1px 0 #000,0 0 4px #000;pointer-events:none;animation:up .9s ease-out forwards;transform:translateX(-50%)}
 .pop.hurt{color:#ff9a8a}.pop.heal{color:#8dffb0}.pop.ally{font-size:14px;color:#d8f5e0}.pop.crit{color:#ffd76a;font-size:21px}.pop.miss{color:#d0d0d0}
 @keyframes up{from{opacity:1;translate:0 0}to{opacity:0;translate:0 -40px}}
 </style>
@@ -246,8 +246,6 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .log div{overflow-wrap:anywhere}
 .log time{color:#6c8273;margin-right:6px}
 .c-battle{color:#e6ece8}.c-skill{color:#8fd0ff}.c-exp{color:#f0c463}.c-drop{color:#7fe08f}.c-sys{color:#b9abff}.c-party{color:#9fd8b0}.c-use{color:#7fd6de}.c-warn{color:#ff8b7b}
-.cmd{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}
-.cmd input{flex:1;font-size:16px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:42px}
 .btn{min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--field);padding:0 14px}
 .btn:hover{border-color:var(--mut)}
 .btn.pri{background:var(--moss);color:#fff;border-color:transparent}
@@ -261,10 +259,8 @@ label.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;min-heigh
       <span id="lgm" class="seg" role="group" aria-label="手記寫法"></span>
       <span id="lgd" class="seg" role="group" aria-label="手記排序"></span>
       <label class="ck"><input type="checkbox" id="auto" checked> 跟隨最新</label>
-      <button type="button" class="btn sm cmdtog" id="cmdTog" aria-expanded="false" aria-controls="cmdf" title="開啟或收合文字指令輸入欄">&gt;_</button>
     </div>
     <div class="logw"><div id="filters" role="group" aria-label="訊息篩選" hidden></div><div class="logc" id="logc" role="group" aria-label="自訂要顯示的訊息" hidden></div><div class="log" id="log" aria-live="off"></div></div>
-    <form class="cmd" id="cmdf" hidden><input id="cmd" autocomplete="off" placeholder="寫下指令（例如：狀態、經驗、裝備、同伴、首領；輸入「指令」看全部）" aria-label="指令"><button class="btn">送出</button></form>
   </div>
 </section>
 
@@ -369,7 +365,7 @@ label.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;min-heigh
       <button class="mapbtn" id="mapbtn" aria-label="地圖：暫停冒險時點擊地點即可移動、點怪物上前攻擊，方向鍵逐格移動"></button>
       <div class="mini" id="mini"><div class="mh"><b>小地圖</b><span id="miniBoss"></span><button class="ib" id="miniBig" aria-label="放大小地圖">＋</button><button class="ib" id="miniClose" aria-label="收合小地圖">×</button></div>
         <div class="mc"><canvas id="mcv" width="240" height="160" role="img" aria-label="整張地圖的小地圖，白框是目前畫面範圍"></canvas><button class="mapbtn" id="minibtn" aria-label="小地圖：點擊位置讓角色走過去"></button></div></div>
-      <button class="minipill" id="miniOpen" hidden><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><rect x=".5" y=".5" width="15" height="11" rx="2" fill="none" stroke="#fff"/><rect x="5" y="3" width="6" height="5" fill="none" stroke="#fff"/></svg>小地圖</button>
+      <button class="minipill" id="miniOpen" aria-label="展開小地圖" hidden><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><rect x=".5" y=".5" width="15" height="11" rx="2" fill="none" stroke="#fff"/><rect x="5" y="3" width="6" height="5" fill="none" stroke="#fff"/></svg>小地圖</button>
     </div>
     <div class="ptl mleg" id="mleg" hidden></div>
     <div class="ptl"><span class="sub">通往：</span><span id="ptl" style="display:contents"></span></div>
@@ -405,7 +401,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 24px;display:flex;flex-wrap
 .pill{display:inline-block;font-size:13px;border-radius:999px;padding:0 8px;background:light-dark(#e7efe4,#203027);color:var(--ink);margin-left:4px;font-family:var(--font-serif);font-weight:500}
 .ftd{margin:-4px 0 6px}
 .pill.ag{background:var(--acc);color:#fff}.pill.gd{background:var(--gold);color:#fff}.pill.bl{background:#3b74d6;color:#fff}.pill.tl{background:var(--jx);color:#fff}
-.ctabs{display:flex;gap:6px;position:sticky;top:0;z-index:3;background:var(--panel);padding:10px 0 8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.ctabs{display:flex;gap:6px;position:sticky;top:0;z-index:3;background:var(--panel);padding:10px 0 8px;border-bottom:1px solid var(--line);margin-bottom:6px;overflow-x:auto;scrollbar-width:none}.ctabs::-webkit-scrollbar{display:none}.ctabs .chip{flex:none;white-space:nowrap}
 .ctabs .cnt{display:inline-block;min-width:18px;font-size:11px;line-height:18px;border-radius:9px;background:var(--acc);color:#fff;text-align:center;margin-left:2px}
 .stw{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:6px}
 @media(max-width:700px){.stw{grid-template-columns:minmax(0,1fr)}.stbar .btn{min-height:38px;padding:0 10px}.stbar>span:first-child{flex:1 0 100%}}
@@ -420,8 +416,8 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 24px;display:flex;flex-wrap
 .btn.sb{width:36px;min-height:36px;padding:0;font-size:18px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .pvw{border:1px solid var(--line);border-radius:10px;padding:8px 12px;position:sticky;top:64px}
 .pvw .pvh{font-size:14px;color:var(--mut);padding:2px 0 4px}
-.pvw>div:not(.pvh){display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-bottom:1px dashed var(--line)}.pvw>div:last-child{border:0}
-.pvw span{color:var(--mut)}.pvw .pend{color:var(--acc)}
+.pvw>div:not(.pvh){display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;padding:4px 0;border-bottom:1px dashed var(--line)}.pvw>div:last-child{border:0}
+.pvw>div:not(.pvh)>span{color:var(--mut);white-space:nowrap;flex-shrink:0}.pvw>div:not(.pvh)>b{text-align:right}.pvw span{color:var(--mut)}.pvw .pend{color:var(--acc)}
 .stbar{position:sticky;bottom:-16px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border-top:1px solid var(--line);padding:10px 0 14px;margin-top:8px;font-size:15px}
 .wbar{margin:4px 0 8px}.wbar .wl{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:4px}.wbar .wl b{color:var(--ink)}
 .wbar .wt{display:block;height:8px;border-radius:4px;background:light-dark(#e3eadf,#0d1611);overflow:hidden}.wbar .wt i{display:block;height:100%;background:#3a9a5b;transition:width .3s}
@@ -565,7 +561,7 @@ button.mcard{cursor:pointer}button.mcard:hover{border-color:var(--silver-deep)}
 @media(max-width:880px){.hud{grid-template-columns:auto minmax(0,1fr)}.hmeta{justify-items:start;grid-auto-flow:column;gap:12px}.hbtn{justify-content:flex-end}}
 @media(max-width:520px){.hbars{grid-template-columns:1fr}}
 .scene{height:210px;isolation:isolate}.scbg{position:absolute;inset:0;overflow:hidden}.scbg svg{display:block}
-.mon .mname{background:rgba(34,26,19,.55);border-radius:var(--radius-sm,2px);padding:0 6px;width:max-content;margin:0 auto}
+.mon .mname{background:rgba(34,26,19,.72);border-radius:var(--radius-sm,2px);padding:0 6px;width:max-content;margin:0 auto}
 .scene .ds{background:rgba(34,26,19,.5);border-radius:var(--radius-sm,2px);padding:0 8px}
 .hbtn .btn,.hbtn .run{white-space:nowrap}@media(max-width:700px){.hud .hbtn{grid-column:1/-1;flex-wrap:nowrap}.hud .hbtn .run{flex:1}.hud .hmeta{grid-column:1/-1}}
 .savebox{display:grid;gap:8px;margin:6px 0 4px}.savebox .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.savebox textarea{width:100%;font:12px/1.4 ui-monospace,monospace;padding:6px;border:1px solid var(--line);border-radius:var(--radius-sm,2px);background:var(--paper-white,#fff);color:inherit;resize:vertical;word-break:break-all}
@@ -578,10 +574,10 @@ button.mcard{cursor:pointer}button.mcard:hover{border-color:var(--silver-deep)}
 .hero:has(.pose){width:92px}.comp:has(.pose){width:92px}
 .mon svg{width:74px;height:88px}.mon.boss svg{width:104px;height:124px}
 .mon canvas.mimg{width:257px;height:193px;margin:-104px calc((100% - 257px)/2) 0}.mon.corpse{transition:none;pointer-events:none}.mon{width:90px}.mon.boss{width:120px}
-.skl{position:absolute;inset:0;pointer-events:none;z-index:7}.skn{position:absolute;bottom:142px;transform:translateX(-50%);transition:left .4s;visibility:hidden;white-space:nowrap;font-size:13px;line-height:18px;font-weight:700;padding:0 7px;border-radius:var(--radius-sm,2px);color:var(--paper);background:rgba(34,26,19,.78);pointer-events:none}.skn.lo{bottom:123px}
+.skl{position:absolute;inset:0;pointer-events:none;z-index:7}.skn{position:absolute;bottom:142px;transform:translateX(-50%);transition:left .4s;visibility:hidden;white-space:nowrap;font-size:13px;line-height:18px;font-weight:700;padding:0 7px;border-radius:var(--radius-sm,2px);color:var(--paper);background:rgba(34,26,19,.78);pointer-events:none}.skn.lo{bottom:123px}.skn.hi{bottom:160px}.scene.p5 .skn{font-size:12px;line-height:16px;padding:0 5px}
 .skn.on{visibility:visible;background:linear-gradient(90deg,var(--bronze) var(--p,0%),rgba(34,26,19,.78) var(--p,0%))}.skn.go{visibility:visible;animation:skgo 1.2s ease-out forwards}@keyframes skgo{0%{opacity:0;margin-bottom:-8px}12%{opacity:1;margin-bottom:0}75%{opacity:1}100%{opacity:0}}
 .mon.chg .mname::before{content:"▲ 蓄力中・";color:#f1dcb4}
-.scene .mini.insc{top:40px;bottom:auto;right:8px;padding:3px;background:rgba(34,26,19,.55);border-radius:var(--radius-sm);z-index:3}.mini.insc .mh{display:none}
+.scene .mini.insc{top:40px;bottom:auto;right:8px;padding:3px;background:rgba(34,26,19,.55);border-radius:var(--radius-sm);z-index:7}.mini.insc .mh{display:none}
 .mapwin.col .mapvp{display:none}
 /* 手記和收穫一直在更新，不能拿它們的內容當整頁捲動的定位點，否則頁面會跟著跳 */
 .log,.harv{overflow-anchor:none}
@@ -620,8 +616,8 @@ header.top nav.menu :is(button,a){display:inline-flex;align-items:center;gap:5px
 .offi{display:flex;flex-wrap:wrap;gap:4px}
 .iti .ed{position:absolute;left:1px;bottom:0;font-style:normal;font-size:10px;font-weight:700;line-height:13px;padding:0 2px;border-radius:3px;color:#fff}.iti:is(.q1,.q2,.q3,.q4){border-width:3px}.iti.q4{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent)}.iti .cd{position:absolute;right:1px;bottom:0;font-style:normal;font-size:10px;font-weight:700;line-height:13px;padding:0 3px;border-radius:3px;background:#7a3f8a;color:#fff}.afl{margin:4px 0;padding-left:18px;font-size:14px;color:#3b6aa0}.setb{margin:6px 0;padding:6px 12px;border-left:3px solid var(--bronze,#bd9562);background:var(--paper,#f4efe4);font-size:14px}.setb p{margin:2px 0}.crow{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.cxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.cxc{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;background:var(--paper-white,#fff);border-radius:var(--radius-md,6px);padding:8px;box-shadow:var(--shadow-edge)}.cxc.off{opacity:.55}.cxc .mpic{width:64px;height:64px}.cxc small{display:block;font-size:12px;line-height:18px;color:var(--ink-muted,#554a35)}.cxc small.up{color:var(--moss-deep,#4a4b30)}.cxt{display:flex;gap:3px;margin:3px 0}.cxt i{width:22px;height:6px;border-radius:2px;background:var(--paper-shade,#dfdacf)}.cxt i.f{background:var(--bronze,#bd9562)}
 .offa{display:flex;justify-content:flex-end;margin-top:16px}
-.offh{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}.offh>div{display:grid;align-content:start;gap:2px;background:var(--paper-white);border-radius:var(--radius-md);padding:8px 16px;box-shadow:var(--shadow-edge)}
-.offh small{color:var(--ink-muted);font-size:12px;line-height:18px}.offh b{font-size:22px;font-variant-numeric:tabular-nums;line-height:32px}.offh .offr{border-left:3px solid var(--bronze)}.offh .offr .offi{margin-top:4px}
+.offh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}.offh>div{display:grid;align-content:start;gap:2px;background:var(--paper-white);border-radius:var(--radius-md);padding:8px 16px;box-shadow:var(--shadow-edge)}
+.offh small{color:var(--ink-muted);font-size:12px;line-height:18px}.offh b{font-size:22px;font-variant-numeric:tabular-nums;line-height:32px}.offh .offr{grid-column:1/-1;border-left:3px solid var(--bronze)}.offh .offr .offi{margin-top:4px;max-height:190px;overflow-y:auto;padding-right:4px}
 .offo{margin-top:8px}.offo summary{cursor:pointer;color:var(--ink-muted);font-size:14px}.offo .offi{margin-top:6px}
 @media(max-width:640px){.offh{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.offh .offr{grid-column:1/-1}}
 /* 手機版：選單改成底部分頁列，狀態列固定在上方 */
@@ -738,34 +734,34 @@ header.top nav.menu :is(button,a){display:inline-flex;align-items:center;gap:5px
   </form>
 </div></div>
 
-<script src="js/data.js"></script>
-<script src="js/world.js"></script>
+<script src="js/data.js?v=0.89.1"></script>
+<script src="js/world.js?v=0.89.1"></script>
 <!-- 地區檔：補充包在這裡往下加 -->
-<script src="js/region1.js"></script>
-<script src="js/region2.js"></script>
-<script src="js/region3.js"></script>
-<script src="js/sprites.js"></script>
-<script src="js/looks.js"></script>
-<script src="js/gear.js"></script>
-<script src="js/craft.js"></script>
-<script src="js/endgame.js"></script>
-<script src="js/party.js"></script>
-<script src="js/merc.js"></script>
-<script src="js/pack.js"></script>
-<script src="js/build.js"></script>
-<script src="js/auto.js"></script>
-<script src="js/core.js"></script>
-<script src="js/offline.js"></script>
-<script src="js/state.js"></script>
-<script src="js/view.js"></script>
-<script src="js/hunt.js"></script>
-<script src="js/sim.js"></script>
-<script src="js/check.js"></script>
-<script src="js/mercui.js"></script>
-<script src="js/cmp.js"></script>
-<script src="js/cards.js"></script>
-<script src="js/worldmap.js"></script>
-<script src="js/ui.js"></script>
+<script src="js/region1.js?v=0.89.1"></script>
+<script src="js/region2.js?v=0.89.1"></script>
+<script src="js/region3.js?v=0.89.1"></script>
+<script src="js/sprites.js?v=0.89.1"></script>
+<script src="js/looks.js?v=0.89.1"></script>
+<script src="js/gear.js?v=0.89.1"></script>
+<script src="js/craft.js?v=0.89.1"></script>
+<script src="js/endgame.js?v=0.89.1"></script>
+<script src="js/party.js?v=0.89.1"></script>
+<script src="js/merc.js?v=0.89.1"></script>
+<script src="js/pack.js?v=0.89.1"></script>
+<script src="js/build.js?v=0.89.1"></script>
+<script src="js/auto.js?v=0.89.1"></script>
+<script src="js/core.js?v=0.89.1"></script>
+<script src="js/offline.js?v=0.89.1"></script>
+<script src="js/state.js?v=0.89.1"></script>
+<script src="js/view.js?v=0.89.1"></script>
+<script src="js/hunt.js?v=0.89.1"></script>
+<script src="js/sim.js?v=0.89.1"></script>
+<script src="js/check.js?v=0.89.1"></script>
+<script src="js/mercui.js?v=0.89.1"></script>
+<script src="js/cmp.js?v=0.89.1"></script>
+<script src="js/cards.js?v=0.89.1"></script>
+<script src="js/worldmap.js?v=0.89.1"></script>
+<script src="js/ui.js?v=0.89.1"></script>
 <style id="shuicai">
 /* ── 古典奇幻水彩（古典奇幻水彩設計系統）：紙色底、深褐墨線、低飽和大地色；所有顏色、字型、圓角、陰影取自設計系統 tokens ── */
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;
@@ -945,7 +941,7 @@ h3{font-family:var(--font-ui);font-weight:700}
 :root[data-theme=dark] .sr.loot{background:rgba(223,177,100,.18);color:#f5cf86}
 :root[data-theme=dark] .sr.good{background:rgba(100,163,127,.2);color:#98e0b5}
 :root[data-theme=dark] .svcg{background:#2a2315;border-color:var(--bronze)}
-:root[data-theme=dark] .up{color:#6cd194}:root[data-theme=dark] .dn,:root[data-theme=dark] .warnt{color:#f07c71!important}
+:root[data-theme=dark] .up{color:#6cd194}:root[data-theme=dark] .dn,:root[data-theme=dark] .warnt,:root[data-theme=dark] .hmeta .hot,:root[data-theme=dark] .krl.off small{color:#f07c71!important}
 :root[data-theme=dark] .afl{color:#89bde8}
 :root[data-theme=dark] .mapvp{background:#18241d}
 :root[data-theme=dark] .e .t{color:#e6efe8;text-shadow:0 1px 2px #000,0 0 3px #000}
@@ -980,7 +976,7 @@ h3{font-family:var(--font-ui);font-weight:700}
   header.top{display:none}
   body{padding-right:var(--rail-w)}
   .grid{max-width:1280px;padding:14px 18px 20px}
-  .toasts{top:16px;right:calc(var(--rail-w) + 16px)}
+  .toasts{top:auto;bottom:16px;right:calc(var(--rail-w) + 16px)}
   .ov{padding-right:calc(var(--rail-w) + 16px)}
   body:has(#create:not([hidden])){padding-right:0}
   body:has(#create:not([hidden])) .rrail{display:none}
@@ -1041,8 +1037,11 @@ h3{font-family:var(--font-ui);font-weight:700}
   .mtown:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 12px;border-radius:var(--radius-md);background:color-mix(in srgb,var(--bronze-soft) 70%,var(--paper-white));border:1px solid color-mix(in srgb,var(--bronze) 40%,transparent)}
   .mtown b{font-family:var(--font-serif);font-size:15px;color:var(--ink)}
   .mtown-b{display:flex;flex-wrap:wrap;gap:6px}
-  body{padding-right:0;padding-bottom:68px}
+  body{padding-right:0;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   .toasts{top:auto;bottom:76px;right:12px}
+}
+@media(max-width:480px){
+  .ctabs .chip{padding:6px 9px;font-size:13px}
 }
 
 /* ── 新增元件樣式：行囊升級標記與批次整理、單裝鍛造工坊、精簡行動方針 ── */
@@ -1106,8 +1105,6 @@ h3{font-family:var(--font-ui);font-weight:700}
 .scene .tagbtn{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:filter .15s}
 .scene .tagbtn::after{content:"🗺";font-size:11px;opacity:.85}
 .scene .tagbtn:hover{filter:brightness(1.15)}
-.cmdtog{font-family:ui-monospace,Consolas,monospace;min-width:36px;padding:0 8px}
-.cmdtog[aria-expanded=true]{background:var(--moss-soft);color:var(--moss-deep);border-color:color-mix(in srgb,var(--moss-deep) 35%,transparent)}
 /* 無傭兵時極簡單行 */
 .pfoot-in{display:none;font-size:12.5px;color:var(--ink-muted);margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pwin.empty .wh{box-shadow:none;padding:8px 12px}

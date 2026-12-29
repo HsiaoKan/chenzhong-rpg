@@ -29,11 +29,11 @@ const pre=x=>x===S?'':`［${x.name}］`;
 // 訊息欄：手記式敘述，主詞一律用角色名字，技能用「」，數值放句尾
 const nmOf=x=>x===S?S.name:x.name,ATKV={sw:'揮劍砍向',mg:'以法杖敲擊',ar:'一箭射向'};
 const cat=x=>x===S?'battle':'party';
-function rt(x){const k=aid(x);return A.rt[k]||(A.rt[k]={cast:null,act:.3,cd:{},absorb:0})}
+function rt(x){const k=aid(x);return A.rt[k]||(A.rt[k]={cast:null,act:0,cd:{},absorb:0})}
 const CC={};
 function autoStats(cls,route,blv,adv=S.adv){
  const b={...CLS[cls].stats};let pts=12+(adv?10:0);for(let l=2;l<=blv;l++)pts+=3+F(l/5);
- const pr=ROUTE_ST[cls][route];let g=1;while(g){g=0;for(const k of pr){const c=sCost(b[k]);if(b[k]<99&&pts>=c){pts-=c;b[k]++;g=1}}}
+ const pr=statPlan(cls,route,adv);let g=1;while(g){g=0;for(const k of pr){const c=sCost(b[k]);if(b[k]<99&&pts>=c){pts-=c;b[k]++;g=1}}}
  return b;
 }
 function compEq(cls,blv,route){const W={sw:route==='tank'?['sw1','sw2','swb','sw4','sw5','sw6']:['sw1','sw2','sw3','sw4','swg4','swg5'],mg:['st1','st2','st3','st4','st5','st6'],ar:['bw1','bw2','bw3','bw4','bw8','bw9']},rh=bestOf(W[cls],blv);
@@ -56,12 +56,12 @@ function effs(ch){
  if(TRAIT[ch.cls])add(TRAIT[ch.cls].e);if(ch.adv&&ch.route&&RTRAIT[ch.route])add(RTRAIT[ch.route].e);
  for(const id in ch.skills){const sk=SK[id];if(sk&&sk.pas&&skOK(sk,ch))add(sk.eff(ch.skills[id]))}
  for(const id in ch.buffs){const sk=SK[id];if(sk&&sk.eff)add(sk.eff(ch.skills[id]||1))}
- for(const id in S.pbuffs){const sk=SK[id];if(sk)add(sk.eff(S.pbuffs[id].lv))}
+ for(const id in S.pbuffs){const sk=SK[id];if(sk&&sk.eff)add(sk.eff(S.pbuffs[id].lv))}
  return e;
 }
 // 派系平衡（獨立乘區，不再與裝備 % 傷害相加稀釋）：組隊鐵三角為核心，輸出 100%：輔助 35–45%：坦克 30–40%。
 // [Lv60 以前, Lv80 以後]，中間逐級過渡；只作用於二轉後的角色（含隊友）。
-const RBAL={sw:{tank:[-.22,-.26],dps:[.52,.65],sup:[-.26,-.32]},mg:{tank:[-.35,-.4],dps:[-.12,-.22],sup:[-.36,-.42]},ar:{tank:[-.36,-.42],dps:[.3,.35],sup:[-.38,-.44]}};
+const RBAL={sw:{tank:[-.22,-.26],dps:[.52,.65],sup:[-.26,-.32]},mg:{tank:[-.35,-.4],dps:[-.12,-.22],sup:[-.36,-.42]},ar:{tank:[-.36,-.42],dps:[.44,.46],sup:[-.38,-.44]}};
 // 二轉以前的職業平衡：拉近一轉 Lv1–44 劍／法／弓的練功速度
 const EBAL={sw:.06,mg:0,ar:.02},EBAL_C={mg:.45};
 // 個別派系對首領的傷害倍率（取消狂刃懲罰，讓純輸出坐穩打王主力）
@@ -88,7 +88,7 @@ function _eqFx(EQ){
  let c=_EQC.get(ek);if(c)return c;
  const b={str:0,agi:0,vit:0,int:0,dex:0,luk:0},e={},rs={};let aw=0,mw=0,def=0,flee=0,w=0,wel=null;
  for(const s in EQ){const k=EQ[s];if(!k)continue;const it=IT(k),r=rE(rf(k)),G=gi(k),ba=R((it.atk||0)*G.roll),bm=R((it.matk||0)*G.roll),bd=R((it.def||0)*G.roll);
-  aw+=ba+(it.slot==='weapon'?R(ba*.08*r+2*r):0);mw+=bm+(bm?(it.slot==='weapon'?R(bm*.08*r+2*r):R(bm*.04*r+r)):0);
+  aw+=ba+(it.slot==='weapon'?R(ba*.08*r+2*r):0);mw+=bm+(bm?R(bm*.08*r+2*r):0);
   def+=bd+(bd?R(defR(it)*r):0);flee+=it.flee||0;w+=it.w;if(it.b)for(const x in it.b)b[x]+=it.b[x];if(it.fx)effAdd(it.fx,b,e);
   for(const[cd,v]of G.aff)effAdd(affFx(cd,v),b,e);for(const cd of G.cards)effAdd(CARD_FX[cardMon(cd)],b,e);
   const E=G.el||it.el;if(E){if(it.slot==='weapon')wel=E;else rs[E]=(rs[E]||0)+(RES_SLOT[it.slot]||0)}}
@@ -116,7 +116,8 @@ function der(ch=S){
  const g=k=>e[k]||0,route=ch.adv?c.routes[ch.route]:null,rs=ef.rs;
  let atk=(ch.cls==='ar'?b.dex*2+F(b.dex/10)**2+F(b.str/5)+lv*2:b.str*2+F(b.str/10)**2+F(b.dex/5)+(ch.cls==='sw'?lv*2:lv))+ef.aw+g('atkF');
  atk*=1+g('atkP');
- const asp0=(1.9-b.agi*.012-b.dex*.004)*(1-g('aspd'));
+ // 攻速遞減曲線：單靠等級與高敏捷可順暢推到約 182–185，要觸頂 193 需搭配攻速詞條、攻速卡片與攻速套裝／技能
+ const asp0=(.22+1.68/(1+b.agi*.024+b.dex*.0065))*.22**g('aspd');
  const cap0=600+b.str*25+lv*10;
  const o={b,maxhp:Math.max(40,F(((40+lv*c.hp*am+lv*lv*c.hp2*am)*(1+b.vit*.01)+b.vit*2)*Math.max(.5,1+g('hpP')))),
   maxsp:F((20+lv*c.sp*(ch.adv?1.3:1))*(1+b.int*.01)*(1+g('spP'))),
@@ -130,7 +131,7 @@ function der(ch=S){
  if(_DERC.size>256)_DERC.clear();_DERC.set(dk,{cbx,o});
  return o}
 
-const wt=()=>{let w=der().eqw;for(const k in S.inv)w+=IT(k).w*S.inv[k];return w};
+const wt=()=>{let w=der().eqw;for(const k in S.inv){const it=IT(k);if(it)w+=it.w*S.inv[k]}return w};
 const has=k=>(S.inv[k]||0)>0;
 // ── 這趟的明細帳：S.run.led[類別][物品或項目]=[數量,銀鐘幣] ──
 // 類別：got 拿到、sell 賣出、buy 買進、use 用掉、stor 存倉、salv 分解、left 背不動、kill 打倒的魔物、inc 其他收入、fee 其他花費
@@ -167,10 +168,10 @@ const dur=s=>{s=Math.max(0,F(s));return F(s/3600)+':'+z(F(s/60)%60)+':'+z(s%60)}
 const monMaps=mid=>Object.keys(MAPS).filter(mp=>!MAPS[mp].town&&(MAPS[mp].m.includes(mid)||MAPS[mp].boss===mid));
 // 二轉：等級和職業等級都到了就可以在「角色 → 轉職」直接選派系，不需要任何任務或材料
 const advOK=()=>!S.adv&&S.blv>=ADV.blv&&S.jlv>=ADV.jlv;
-function doAdvance(r){if(!advOK()||!ROLE[r])return;S.adv=true;S.route=r;SPEND={};S.jlv=1;S.jexp=0;S.pts+=10;delete S.advT;healParty();
+function doAdvance(r){if(!advOK()||!ROLE[r])return;S.adv=true;S.route=r;if(S.cls==='mg'&&r==='sup'&&S.set)S.set.skOnly=false;SPEND={};S.jlv=1;S.jexp=0;S.pts+=10;delete S.advT;healParty();
  log('sys',`✦✦ 晨鐘為${S.name}而響——從今天起是${rName(S.cls,r)}（${ROLE[r].n}）了！`,1)}
 // 回城時每樣物品的去向：完全照設定，不判斷好壞；鎖定的和裝備組裡的不動；單一物品或同款裝備可以另外指定
-function ruleOf(k){const it=IT(k),o=S.irule[k];if(o&&o!=='auto'&&(o!=='salv'||canSalv(k)))return{r:o,why:'個別指定'};
+function ruleOf(k){const it=IT(k);if(!it)return{r:'keep',why:''};const o=S.irule[k];if(o&&o!=='auto'&&(o!=='salv'||canSalv(k)))return{r:o,why:'個別指定'};
  if(it.t==='card')return{r:S.set.rules.card,why:'卡片'};
  if(it.t==='eq'&&loIn(k))return{r:'keep',why:loName(loIn(k))};
  if(it.t==='mat'){if(it.rare)return{r:'stor',why:'首領稀有材料'};if(S.set.keepCraft&&S.set.rules.mat==='sell'&&CRAFT_MAT.has(bid(k)))return{r:'stor',why:'製作會用到',cap:bid(k)==='coin'?300:50};return{r:S.set.rules.mat,why:'材料'}}
@@ -203,7 +204,7 @@ let MAT_SRC=null;function matSrc(){if(MAT_SRC)return MAT_SRC;MAT_SRC={};for(cons
 let MAT_GRP=null;function matGrp(){if(MAT_GRP)return MAT_GRP;const at={},g={};
  for(const id in MAPS){const mp=MAPS[id];if(mp.town||mp.tower)continue;for(const mid of[...mp.m,mp.boss].filter(Boolean))for(const[k]of MON[mid].d)if(ITEMS[k]&&ITEMS[k].t==='mat'){const a=at[k]=at[k]||[];if(!a.includes(id))a.push(id)}}
  const put=(id,k)=>(g[id]=g[id]||[]).push(k);
- for(const k in ITEMS)if(ITEMS[k].t==='mat'){const a=at[k];if(!a)put('_other',k);else if(a.length>=5)put('_common',k);else a.forEach(id=>put(id,k))}
+ for(const k in ITEMS)if(ITEMS[k].t==='mat'&&!ITEMS[k].rare){const a=at[k];if(!a)put('_other',k);else if(a.length>=5)put('_common',k);else a.forEach(id=>put(id,k))}
  for(const id in g)g[id].sort((a,b)=>ITEMS[a].price-ITEMS[b].price);return MAT_GRP={at,g}}
 let matOpen=false,matV=null;
 const sellable=()=>bagPlan().reduce((z,q)=>z+(q.r==='sell'?(IT(q.k).price||0)*q.n:0),0);
@@ -212,7 +213,7 @@ const isStorProtected=k=>{const it=IT(k);if(!it)return false;return it.t==='card
 const canClearPlanItem=q=>q.r==='sell'||q.r==='salv'||(q.r==='stor'&&(!!S.stor[q.k]||storUsed()<STOR_CAP||((S.set.storFull==='salv'||S.set.storFull==='sell')&&!isStorProtected(q.k))));
 function tidyBag(){let sn=0,sz=0,dn=0,full=0,ovf=0,storStop=false;const pl=bagPlan(),svL=pl.filter(q=>q.r==='salv').map(q=>[q.k,q.n]),ovSalv=[],sf=S.set.storFull||'salv';
  for(const q of pl){if(q.r==='sell'){const z=(IT(q.k).price||0)*q.n;sn+=q.n;sz+=z;sold(q.k,q.n,z);addItem(q.k,-q.n)}
-  else if(q.r==='stor'){const d=deposit(q.k,q.n);dn+=d;if(d)led('stor',bid(q.k),d);
+  else if(q.r==='stor'){const d=deposit(q.k,q.n,true);dn+=d;if(d)led('stor',bid(q.k),d);
    const rem=q.n-d;if(rem>0){
     if(sf==='stop'){storStop=true;full++}
     else if((sf==='salv'||sf==='sell')&&!isStorProtected(q.k)){
@@ -350,6 +351,7 @@ function enterMap(id,from){
  S.px=pos[0];S.py=pos[1];A.trail=[];A.walk=[];A.walkPortal=null;A.mon=null;A.chase=null;A.lastMon=null;pkClear();mcRegroup();checkBoss(true);
  if(CITY(id))S.home=id;
  if(!M.town)applyLoadout(id);
+ emit('refresh');
 }
 function checkBoss(silent){const M=MAPS[S.map],Wd=A.W;if(!M.boss||!Wd.lair)return;if(A.mons.some(e=>e.kind==='boss'))return;if((S.bossT[S.map]||0)>S.gt)return;
  const B=MON[M.boss],e={uid:++UID,id:M.boss,x:Wd.lair[0],y:Wd.lair[1],hx:Wd.lair[0],hy:Wd.lair[1],kind:'boss',dead:false,rt:0};A.mons.push(e);
@@ -377,7 +379,7 @@ function monStep(m,tx=S.px,ty=S.py){const Wd=A.W;let best=null,bd=cheb(m.x,m.y,t
  if(best){m.x=best[0];m.y=best[1]}}
 function giveUp(m){m.ign=S.gt+60;log('sys',`找不到通往${mName(m)}的路，改找別的獵物。`);A.mon=null;clearCasts();if(S.running)enterSearch();else A.ph='idle'}
 function worldStep(dt){if(!A.W)return;A.wT=(A.wT||0)+dt;A.nT=(A.nT||0)+dt;A.bT=(A.bT||0)+dt;
- for(const e of A.mons)if(e.dead){e.rt-=dt;if(e.rt<=0){const s=spawnSpot(A.W,true);Object.assign(e,{dead:false,x:s[0],y:s[1],hx:s[0],hy:s[1],kind:Math.random()<eliteP()?'elite':'normal',ign:0,splashed:false,hp:undefined,max:undefined});e.affix=e.kind==='elite'?pick(Object.keys(AFX)):null}}
+ for(const e of A.mons)if(e.dead){e.rt-=dt;if(e.rt<=0){const s=spawnSpot(A.W,true);Object.assign(e,{dead:false,x:s[0],y:s[1],hx:s[0],hy:s[1],kind:Math.random()<eliteP()?'elite':'normal',var:rollVar(MON[e.id].el),ign:0,splashed:false,hp:undefined,max:undefined});e.affix=e.kind==='elite'?pick(Object.keys(AFX)):null}}
  if(A.wT>=2.5){A.wT=0;for(const e of A.mons){if(e.dead||e===A.mon||e.kind==='boss'||Math.random()>.25||A.pk&&A.pk.includes(e))continue;const[dx,dy]=DIR8[F(Math.random()*4)],x=e.x+dx,y=e.y+dy;
   if(walkable(A.W,x,y)&&A.W.R[y*A.W.w+x]&&Math.abs(x-e.hx)<=3&&Math.abs(y-e.hy)<=3&&!(x===S.px&&y===S.py)){e.x=x;e.y=y}}}
  if(A.bT>=5){A.bT=0;checkBoss(false)}
@@ -401,11 +403,14 @@ const mDeb=(m,k)=>m&&m.debs&&m.debs[k]&&m.debs[k].t>0?m.debs[k].v:0;
 const mHasDeb=m=>!!(m&&m.debs&&Object.values(m.debs).some(o=>o.t>0));
 function mAddDeb(m,deb,dur){if(!m||!deb)return;const L=m.debs||(m.debs={});for(const k in deb){const v=deb[k];if(!(v>0))continue;const o=L[k];L[k]={v:o&&o.t>0?Math.max(o.v,v):v,t:dur}}}
 function mTickDeb(m,dt){if(!m||!m.debs)return;for(const k in m.debs){m.debs[k].t-=dt;if(m.debs[k].t<=0)delete m.debs[k]}}
-function engage(e,forced){if(e.kind==='boss'&&!e.tw)bossSwap();const T=MON[e.id];
- Object.assign(e,{ft:0,fl:0,aoeM:1,bbuf:null,mAcc:0,atkT:e.kind==='boss'||e.tw?1:MOB_HIT,skT:e.kind==='boss'?BOSS.sk:8,rT:BOSS.crush,regT:0,bsh:0,bshT:0,bshCd:16,taunt:null,debs:{},angry:!!T.ag||!!forced||e.kind!=='normal'});prepMon(e);A.bfT=9;
- e.chg=0;e.cT=e.kind==='elite'?rnd(4,7):0;e.rage=false;e.splashed=false;e.opened=false;e.skN=null;A.fU=0;e.dist=cheb(e.x,e.y,S.px,S.py);
+const BOSS_AGGRO=6;
+function bossWake(m){if(!m||m.kind!=='boss'||m.angry)return;m.angry=true;const T=MON[m.id];log('warn',`⚠ ${S.name}一行人與首領${T.n}（Lv.${T.lv}）正面交鋒！`,1)}
+function engage(e,forced){if(e.kind==='boss'&&!e.tw)bossSwap();const T=MON[e.id],dist=cheb(e.x,e.y,S.px,S.py);
+ const bossNear=e.kind!=='boss'||!!forced||!!e.tw||(dist<=BOSS_AGGRO&&(dist<=1||los(A.W,S.px,S.py,e.x,e.y)));
+ Object.assign(e,{ft:0,fl:0,aoeM:1,bbuf:null,mAcc:0,atkT:e.kind==='boss'||e.tw?1:MOB_HIT,skT:e.kind==='boss'?BOSS.sk:8,rT:BOSS.crush,regT:0,bsh:0,bshT:0,bshCd:16,taunt:null,debs:{},angry:e.kind==='boss'?bossNear:!!T.ag||!!forced||e.kind!=='normal'});prepMon(e);A.bfT=9;
+ e.chg=0;e.cT=e.kind==='elite'?rnd(4,7):0;e.rage=false;e.splashed=false;e.opened=false;e.skN=null;A.fU=0;e.dist=dist;
  A.mon=e;A.ph='fight';A.mv=.3;A.thr={};mcRegroup(e);mcPinBack(e);A.chase=null;A.walk=[];A.walkPortal=null;clearCasts(true);
- if(e.kind==='boss')log('warn',`⚠ ${S.name}一行人與首領${T.n}（Lv.${T.lv}）正面交鋒！`,1);
+ if(e.kind==='boss')log('warn',e.angry?`⚠ ${S.name}一行人與首領${T.n}（Lv.${T.lv}）正面交鋒！`:`⚠ ${S.name}鎖定了 ${dist} 步外巢穴中的首領${T.n}（Lv.${T.lv}），朝巢穴前進。`,e.angry?1:0,e.angry?'':'dt');
  else if(e.kind==='elite')log('warn',`✦ ${e.dist} 步外，菁英 ${mName(e)}（Lv.${T.lv}）擋住了去路。`,0,'dt');
  else if(!forced)log('battle',`${e.dist} 步外有隻${T.n}（Lv.${T.lv}），${S.name}朝牠走去。`);
 }
@@ -422,7 +427,7 @@ function onMapClick(x,y){
 
 /* ---------- 冒險流程 ---------- */
 const isSupCast=c=>!!c&&(c.ac.type==='heal'||c.ac.type==='revive');
-function clearCasts(keepSup){for(const k in A.rt){const r=A.rt[k];if(keepSup&&isSupCast(r.cast))continue;if(r.cast&&isSupCast(r.cast)){const id=r.cast.ac.id;if(r.cd[id]>0)r.cd[id]=0}r.cast=null;r.act=.3}}
+function clearCasts(keepSup){for(const k in A.rt){const r=A.rt[k];if(keepSup&&isSupCast(r.cast))continue;if(r.cast&&isSupCast(r.cast)){const id=r.cast.ac.id;if(r.cd[id]>0)r.cd[id]=0}r.cast=null;r.act=keepSup?Math.min(r.act||0,.05):0}}
 // 「這趟收穫」的起點：出發時和按「重新計算」時都從這裡重新算起
 const newRun=()=>({t:0,b:0,j:0,k0:S.st.kills,e0:S.st.elite,d0:S.st.deaths,z0:S.zeny,rares:[],l0:S.blv,jl0:S.jlv,lx:0,led:{}});
 function startRun(){
@@ -442,14 +447,16 @@ function travelStep(dt){A.wk=(A.wk||0)+dt;while(A.wk>=.2&&A.walk.length){A.wk-=.
  if(A.walk.length)return;A.wk=0;const p=A.walkPortal,from=S.map;A.walkPortal=null;enterMap(p.to,from);
  if(S.map===A.to)arrive(true);else{log('sys',`途經${MAPS[S.map].n}，繼續朝${MAPS[A.to].n}前進。`);planLeg()}}
 function arrive(walked){if(!walked)enterMap(A.to);log('sys',`來到了${MAPS[S.map].n}。`,0,'dt');if(!S.running){A.ph='idle';return}if(inCity()){A.ph='town';A.t=A.fleeW||1;A.fleeW=0}else enterSearch()}
-function enterSearch(){if(checks()||auBossHunt()||auRun())return;A.ph='search';A.t=rnd(.12,.3)}
+function enterSearch(fast){if(checks()||auBossHunt()||auRun())return;A.ph='search';A.t=pkBusy()?0:fast?.04:rnd(.08,.16)}
 function usable0(x,ch,id){return usable(x,ch,id)}
 function usable(x,ch,id){const sk=SK[id],lv=ch.skills[id];if(!sk||!lv||!skOK(sk,ch))return 0;{const s=setOf(x),r=s&&s.skA[id];if(r&&!r.on&&!(auList(x)&&skCastable(sk)))return 0}if(x.sp<spCost(x,sk,lv))return 0;if((rt(x).cd[id]||0)>0)return 0;return lv}
 const skHasSh=sk=>!!(sk&&(sk.absorb||sk.absorbHp||sk.pabsorb||sk.pabsorbHp));
+const skPureSh=sk=>!!(sk&&(sk.absorb||sk.absorbHp)&&(!sk.eff||!Object.keys(sk.eff(1)).length));
+const hasShBuff=x=>{for(const k in x.buffs)if(x.buffs[k]>0&&skHasSh(SK[k]))return true;for(const k in S.pbuffs)if(S.pbuffs[k]&&S.pbuffs[k].t>0&&skHasSh(SK[k]))return true;return false};
 function castBuffs(who,m){
  for(const x of who){const ch=chOf(x),dx=der(ch),set=setOf(x),rx=rt(x);
-  if(rx.shId&&x.buffs[rx.shId]&&!rx.absorb)delete x.buffs[rx.shId];
-  for(const id in ch.skills){const sk=SK[id];if(!(sk.buff||sk.pbuff))continue;const lv=usable(x,ch,id);if(!lv)continue;
+  if(rx.shId&&x.buffs[rx.shId]&&skPureSh(SK[rx.shId])&&!rx.absorb){delete x.buffs[rx.shId];rx.shId=null}
+  for(const id in ch.skills){const sk=SK[id];if(!sk||!(sk.buff||sk.pbuff))continue;const lv=usable(x,ch,id);if(!lv)continue;
    const psh=!!(sk.pabsorb||sk.pabsorbHp),ssh=!!(sk.absorb||sk.absorbHp),bossF=!!(m&&m.kind==='boss');
    if(sk.buff&&x.buffs[id]>(bossF?3:0)&&!(ssh&&!rx.absorb))continue;
    if(sk.pbuff&&S.pbuffs[id]&&S.pbuffs[id].t>(bossF?3:0)&&!(psh&&living().some(y=>!rt(y).absorb)))continue;
@@ -458,8 +465,8 @@ function castBuffs(who,m){
     const lim=skLim(r);if(m?!set.buffIn&&!bossF&&!lim&&!skHasSh(sk):lim)continue;if(r&&!ruleOK(r,sk,lv,x,dx,m,skCtx(x,null,m)))continue}
    x.sp-=spCost(x,sk,lv);if(sk.cd)rx.cd[id]=sk.cd;skSt(x,id,1);const du=R(bDur(sk,lv)*dx.buffDur);
    if(sk.pbuff)S.pbuffs[id]={t:du,lv};else x.buffs[id]=du;
-   if(sk.absorb){rx.absorb=Math.max(rx.absorb||0,R(dx.matk*sk.absorb(lv)));rx.shId=id}
-   if(sk.absorbHp){rx.absorb=Math.max(rx.absorb||0,R(dx.maxhp*sk.absorbHp(lv)));rx.shId=id}
+   if(sk.absorb){rx.absorb=Math.max(rx.absorb||0,R(dx.matk*sk.absorb(lv)));if(skPureSh(sk))rx.shId=id}
+   if(sk.absorbHp){rx.absorb=Math.max(rx.absorb||0,R(dx.maxhp*sk.absorbHp(lv)));if(skPureSh(sk))rx.shId=id}
    if(sk.pabsorb){const v=R(dx.matk*sk.pabsorb(lv));for(const y of living()){const ry=rt(y);ry.absorb=Math.max(ry.absorb||0,v)}}
    if(sk.pabsorbHp){const v=R(dx.maxhp*sk.pabsorbHp(lv));for(const y of living()){const ry=rt(y);ry.absorb=Math.max(ry.absorb||0,v)}}
    log(x===S?'skill':'party',`${nmOf(x)}${sk.pbuff?'為全隊':''}展開「${sk.n}」：${sk.desc(lv)}，維持 ${du} 秒。`);if(x===S||sk.pbuff)emit('buff',id);emit('cast',aid(x),id,sk.pbuff?squad().filter(c=>!c.dead).map(aid):[aid(x)])}}
@@ -553,7 +560,7 @@ function execAct(x,ch,d,ac,m,D){
  case'debuff':{const ts=[m];if(sk.aoeDeb)for(const e of A.pk||[])if(e!==m&&!e.dead)ts.push(e);
   const db=sk.deb?sk.deb(lv):null,mxT=Math.max(0,...Object.values(A.thr||{})),curT=(A.thr||{})[aid(x)]||0;
   const thv=sk.thr?Math.max((d.maxhp*.25+50)*d.threat*(1+lv*.08),sk.tauntD?Math.max(0,mxT*1.15-curT)+(d.maxhp*.15)*d.threat:0):0;
-  for(const e of ts){if(db)mAddDeb(e,db,sk.dDur);if(sk.tauntD&&living().length>1){e.taunt={who:aid(x),t:sk.tauntD(lv)};e.angry=true}}
+  for(const e of ts){if(db)mAddDeb(e,db,sk.dDur);if(e.kind==='boss'&&!e.angry)bossWake(e);if(sk.tauntD&&living().length>1){e.taunt={who:aid(x),t:sk.tauntD(lv)};e.angry=true}}
   if(thv)thr(x,thv);
   const tags=[];if(sk.tauntD&&living().length>1)tags.push('群體挑釁');if(db)for(const k in db)if(DEB_N[k])tags.push(DEB_N[k]);
   log(cat(x),`${nmOf(x)}施放「${sk.n}」${ts.length>1?`震懾了 ${ts.length} 隻魔物`:`壓制了${mName(m)}`}${tags.length?`（${tags.join('・')}）`:''}。`);
@@ -565,7 +572,7 @@ function execAct(x,ch,d,ac,m,D){
   emit('cast',aid(x),ac.id,ts.map(aid));
   if(x===S||ts.includes(S)){emit('pop','+'+R(tot),'hero','heal');emit('buff',ac.id)}break}
  case'revive':{const c=squad().find(c=>c.dead);if(c){c.dead=false;c.rt=0;const dc=der(chOf(c)),rc=rt(c);rc.at=null;rc.path=null;rc.side=null;c.hp=dc.maxhp*sk.rev(lv);c.sp=dc.maxsp*.3;emit('cast',aid(x),ac.id,[c.id]);log('skill',`✦ ${nmOf(x)}施展「${sk.n}」復活了${c.name}（回復 ${R(sk.rev(lv)*100)}% HP）！`,1)}else if(rt(x).cd[ac.id]>0){rt(x).cd[ac.id]=0}break}
- case'taunt':{m.taunt={who:aid(x),t:sk.dur[0]+sk.dur[1]*lv};m.angry=true;const mxT=Math.max(0,...Object.values(A.thr||{})),curT=(A.thr||{})[aid(x)]||0;thr(x,Math.max((d.maxhp*.2+40)*d.threat,Math.max(0,mxT*1.12-curT)+(d.maxhp*.1)*d.threat));if(x===S)emit('buff','taunt');else emit('cast',aid(x),'taunt',[aid(x)]);log(cat(x),`${nmOf(x)}朝${mName(m)}大聲叫陣，把牠的注意力引了過來。`);break}
+ case'taunt':{m.taunt={who:aid(x),t:sk.dur[0]+sk.dur[1]*lv};if(m.kind==='boss'&&!m.angry)bossWake(m);else m.angry=true;const mxT=Math.max(0,...Object.values(A.thr||{})),curT=(A.thr||{})[aid(x)]||0;thr(x,Math.max((d.maxhp*.2+40)*d.threat,Math.max(0,mxT*1.12-curT)+(d.maxhp*.1)*d.threat));if(x===S)emit('buff','taunt');else emit('cast',aid(x),'taunt',[aid(x)]);log(cat(x),`${nmOf(x)}朝${mName(m)}大聲叫陣，把牠的注意力引了過來。`);break}
  }
 }
 function calc(d,magic,mult,el,m){
@@ -600,12 +607,12 @@ const momF=(k,ch=S)=>S&&A&&ch.set&&momK(ch)===k?momTier(comboN())/MOM_T.length:0
 function momFx(o,ch=S){if(!S||!A||!ch.set)return;const f=momTier(comboN())/MOM_T.length;if(!f)return;const k=momK(ch),v=MOM[k].v*f;
  if(k==='gale'){const a=o.aspd,w=a*(1-v);o.aspd=Math.max(ASPD_MIN,w);o.dmgMul*=o.aspd/w}
  else if(k==='break')o.dmgMul*=1+v;else if(k==='crit')o.critDmg+=v;else if(k==='chant')o.castMul*=1-v;else if(k==='guard')o.taken*=1-v;else if(k==='loot')o.drop+=v}
-const spCost=(x,sk,lv)=>{const c=skSP(sk,lv),f=x===S||x.mc?momF('chant',x):0,cut=x.buffs&&x.buffs.manaFlow?SK.manaFlow.eff(chOf(x).skills.manaFlow||1).spCut:0;return Math.max(1,R(c*(1-MOM.chant.sp*f)*(1-cut)))};
+const spCost=(x,sk,lv)=>{const c=skSP(sk,lv),f=x===S||x.mc?momF('chant',x):0,cut=der(chOf(x)).spCut||0;return Math.max(1,R(c*(1-MOM.chant.sp*f)*(1-cut)))};
 function combo(n){const o=comboN(),v=o+n;A.cbN=v;A.cbT=S.gt;for(const x of[S,...S.party]){if(x!==S&&(!x.mc||x.dead))continue;const f=momF('guard',x);if(f&&x.hp>0){const mx=der(x).maxhp,v=Math.min(mx-x.hp,mx*MOM.guard.hp*f*n);if(v>0){x.hp+=v;skSt(x,'guard',0,0,v)}}}
  if(Q)return;{const t=momTier(v);if(t>momTier(o))log('battle',`✦ 連殺 ${v}！氣勢「${MOM[momK()].n}」升到第 ${t} 階：${MOM[momK()].t(t/MOM_T.length)}。${S.party.some(c=>c.mc)?'傭兵各自的氣勢也一起升階。':''}`,1,'hit dt')}
  if(v>(S.st.combo||0))S.st.combo=v;const t=CB_MS.find(t=>o<t&&v>=t);if(t)log('battle',`✦ 連殺 ${t}！${S.name}越戰越勇。`,1,'hit')}
 function hitMon(x,d,r,m,label,tm=1,sid){
- m.angry=true;hitRow=null;
+ if(m.kind==='boss'&&!m.angry)bossWake(m);else m.angry=true;hitRow=null;
  const fast=!label&&d.aspd<FAST,ws=whoSt(x);
  if(r.miss){ws.ms++;if(fast)logHit(x,m,r,d);else log(cat(x),label==='反擊'?`${nmOf(x)}的反擊揮空了。`:label?`${nmOf(x)}的「${label}」落空了。`:`${mName(m)}躲開了${nmOf(x)}的攻擊。`);emit('strike',{who:x===S?null:aid(x),asp:d.aspd,sid:sid||'atk',ok:false,fast,tg:m.uid,main:m===A.mon&&label!=='反擊'});return}
  emit('strike',{who:x===S?null:aid(x),asp:d.aspd,sid:sid||'atk',ok:true,fast,tg:m.uid,main:m===A.mon&&label!=='反擊'});
@@ -667,10 +674,10 @@ function monAtk(m,x,special){
   for(const y of living()){if(y===x)continue;const dy=der(chOf(y));if(dy.cover>bestC&&y.hp>dy.maxhp*.25){bestC=dy.cover;bestTk=y;bestD=dy}}
   if(bestTk){cov=Math.min(dmg-1,R(dmg*bestC));dmg-=cov;covN=nmOf(bestTk);
    const tRes=me!=='無'?(bestD.res[me]||0):0;let td=Math.max(1,R(cov*bestD.taken*(1-tRes)));
-   const rtk=rt(bestTk);let tab=0;if(rtk.absorb>0){tab=Math.min(rtk.absorb,td);rtk.absorb-=tab;td-=tab;if(rtk.absorb<=0&&rtk.shId)delete bestTk.buffs[rtk.shId]}
+   const rtk=rt(bestTk);let tab=0;if(rtk.absorb>0){tab=Math.min(rtk.absorb,td);rtk.absorb-=tab;td-=tab;if(rtk.absorb<=0){if(rtk.shId&&skPureSh(SK[rtk.shId]))delete bestTk.buffs[rtk.shId];rtk.shId=null}}
    const realT=Math.min(td,Math.max(0,bestTk.hp-1));bestTk.hp-=realT;whoSt(bestTk).tk+=realT+tab;ctb(bestTk,1,realT+tab)}}
  const hp0=Math.max(0,R(x.hp));
- const r=rt(x);if(r.absorb>0){ab=Math.min(r.absorb,dmg);r.absorb-=ab;dmg-=ab;if(r.absorb<=0){if(r.shId)delete x.buffs[r.shId];log(cat(x),`${nmOf(x)}身上的護盾碎裂了。`)}}
+ const r=rt(x);if(r.absorb>0){ab=Math.min(r.absorb,dmg);r.absorb-=ab;dmg-=ab;if(r.absorb<=0){if(r.shId&&skPureSh(SK[r.shId]))delete x.buffs[r.shId];r.shId=null;log(cat(x),`${nmOf(x)}身上的護盾碎裂了。`)}}
  whoSt(x).tk+=dmg+ab;x.hp-=dmg;ctb(x,1,dmg+ab);if(d.reflect&&dmg>0){const v=R(dmg*d.reflect),real=Math.min(v,Math.max(0,m.hp+(m.bsh||0)));if(m.bsh>0){const sa=Math.min(m.bsh,v);m.bsh-=sa;m.hp-=Math.max(0,v-sa);if(m.bsh<=0){m.bsh=0;m.bshT=0;mAddDeb(m,{taken:.25},6);log('skill',`✦ ${nmOf(x)}的反彈擊碎了${MON[m.id].n}的能量結界！${MON[m.id].n}露出破綻（承受傷害 +25%，維持 6 秒）！`,1)}}else m.hp-=v;m.kb=x;skSt(x,'refl',1,real);if(x===S)S.st.dmg+=real;else S.st.pdmg+=real}
  // 首領招式附帶抽魔與異常減益
  let spDr=0;if(x.hp>0&&isAoe&&spO&&spO.sk&&spO.sk.sp){spDr=Math.min(R(x.sp),R(d.maxsp*spO.sk.sp));if(spDr>0)x.sp-=spDr}
@@ -744,10 +751,10 @@ function spoils(m,dP){if(m.kb)whoSt(m.kb).k++;
 function kill(){
  const m=A.mon,T=MON[m.id];if(m.kind!=='boss')logDown(m);
  const o=spoils(m,der()),{be,je,drops}=o;
- if(m.kind==='boss'&&!m.tw)bossRec(1);if(m.kind==='boss'){S.st.boss++;if(Q){Q.bs++;Q.bb+=be;Q.bj+=je}S.bossT[S.map]=S.gt+BOSS_CD;notify('loot','擊敗首領',T.n,'b'+S.gt);log('sys',`✦ 首領${T.n}轟然倒地！牠約 ${dur(BOSS_CD)} 後會再回到巢穴。`,1)}
+ if(m.kind==='boss'){S.st.boss++;if(Q){Q.bs++;Q.bb+=be;Q.bj+=je}if(!m.tw){bossRec(1);S.bossT[S.map]=S.gt+BOSS_CD;notify('loot','擊敗首領',T.n,'b'+S.gt);log('sys',`✦ 首領${T.n}轟然倒地！牠約 ${dur(BOSS_CD)} 後會再回到巢穴。`,1)}}
  logExp(o,m);
  combo(1);gainExp(be,je);if(m.tw)towerKill();
- pkAlarm(m);A.lastMon=m;A.mon=null;clearCasts(true);A.gone=null;emit('monDie',m);A.loot=drops;A.ph='loot';A.t=drops.length?.3:.1;
+ pkAlarm(m);A.lastMon=m;A.mon=null;clearCasts(true);A.gone=null;emit('monDie',m);A.loot=drops;A.ph='loot';A.t=drops.length?.1:.04;
 }
 // 每張獵場最近的首領戰績（勝 w、敗 l），離線收益用來推算首領討伐
 function bossRec(win){const o=S.bossH||(S.bossH={}),r=o[S.map]||(o[S.map]={w:0,l:0});if(r.w+r.l>=10){r.w/=2;r.l/=2}r[win?'w':'l']++;r.lv=S.blv}
@@ -828,10 +835,13 @@ const restTo=s=>Math.min(1,Math.max(s.restTo,s.rest+5,s.restHp+5)/100);
 function step(dt){
  if(S.bbk&&A.ph!=='fight')bossUnswap();
  S.gt+=dt;regen(dt);A.potCD-=dt;
- for(const x of allies()){for(const k in x.buffs){x.buffs[k]-=dt;if(x.buffs[k]<=0){delete x.buffs[k];if(x===S)log('skill',`「${SK[k].n}」的效果消散了。`)}}
-  const r=A.rt[aid(x)];if(r)for(const k in r.cd)r.cd[k]-=dt;
+ for(const x of allies()){const r=A.rt[aid(x)];let shExp=false;
+  for(const k in x.buffs){x.buffs[k]-=dt;if(x.buffs[k]<=0){if(skHasSh(SK[k]))shExp=true;delete x.buffs[k];if(x===S)log('skill',`「${SK[k].n}」的效果消散了。`)}}
+  if(shExp&&r&&r.absorb>0&&!hasShBuff(x)){r.absorb=0;r.shId=null}
+  if(r)for(const k in r.cd)r.cd[k]-=dt;
   if(x!==S&&x.dead){x.rt-=dt;if(x.rt<=0){x.dead=false;x.rt=0;const d=der(chOf(x)),rx=rt(x);rx.at=null;rx.path=null;rx.side=null;x.hp=d.maxhp*.5;x.sp=d.maxsp*.5;log('party',`${x.name}休整完畢，重新站起來回到隊伍裡。`,1)}}}
- for(const k in S.pbuffs){S.pbuffs[k].t-=dt;if(S.pbuffs[k].t<=0){delete S.pbuffs[k];log('skill',`全隊身上的「${SK[k].n}」消散了。`)}}
+ {let pShExp=false;for(const k in S.pbuffs){S.pbuffs[k].t-=dt;if(S.pbuffs[k].t<=0){if(skHasSh(SK[k]))pShExp=true;delete S.pbuffs[k];log('skill',`全隊身上的「${SK[k].n}」消散了。`)}}
+  if(pShExp)for(const x of allies()){const r=A.rt[aid(x)];if(r&&r.absorb>0&&!hasShBuff(x)){r.absorb=0;r.shId=null}}}
  ailTick(dt);worldStep(dt);if(S.ptApp)ptResolve();buffTick(dt);
  if(A.tw&&S.map==='tower'&&A.ph!=='travel'){towerStep(dt);return}
  if(A.ph==='travel'){if(A.tp){A.t-=dt;if(A.t<=0)arrive()}else travelStep(dt);return}
@@ -857,7 +867,10 @@ function pickUp(ids){if(!ids.length)return false;const cap=der().cap;let w=wt(),
   w+=I.w;addItem(id);led('got',bid(id));if(!Q)S.newIt[id]=1;if(Q)Q.it[id]=(Q.it[id]||0)+1;if(I.t==='eq')eq=true;}
  return eq}
 function lootStep(dt){A.t-=dt;if(A.t>0)return;
- const nq=pickUp(A.loot)||A.nq;A.nq=0;A.loot=[];if(nq){const ph=A.ph;A.ph='idle';auEquip();mcEquip();A.ph=ph}if(S.running)enterSearch();else A.ph='idle'}
+ const nq=pickUp(A.loot)||A.nq;A.nq=0;A.loot=[];if(nq){const ph=A.ph;A.ph='idle';auEquip();mcEquip();A.ph=ph}
+ if(!S.running){A.ph='idle';return}
+ enterSearch(true);
+ if(A.ph==='search'&&A.t<=0){if(pkNext()||aggroCheck())return;const e=findTarget();if(e)engage(e,false);else A.t=1.5}}
 function kiteBack(m,x=S){const W=A.W,p=mcAt(x);let best=null,bv=1;
  for(const[dx,dy]of DIR8){const x1=p[0]+dx,y1=p[1]+dy,x2=p[0]+2*dx,y2=p[1]+2*dy;if(!canGo(W,p[0],p[1],dx,dy)||!canGo(W,x1,y1,dx,dy))continue;if(A.mons.some(e=>!e.dead&&((e.x===x1&&e.y===y1)||(e.x===x2&&e.y===y2))))continue;
   const v=cheb(x2,y2,m.x,m.y)+(los(W,x2,y2,m.x,m.y)?.5:0);if(v>bv){bv=v;best=[[x1,y1],[x2,y2]]}}
@@ -894,6 +907,8 @@ function fightStep(dt){
   if(living().length>1&&formSlot(x)===0)continue;
   const p=mcAt(x),ds=cheb(p[0],p[1],m.x,m.y);
   if(ds<=1){r.kT=(r.kT??dx.kite)-dt;if(r.kT<=0){r.kT=dx.kite;if(kiteBack(m,x)&&x===S)m.dist=cheb(m.x,m.y,S.px,S.py)}}else r.kT=Math.min(r.kT??dx.kite,1)}}
+ // 首領在巢穴裡等待，隊伍走近（進到視線內 BOSS_AGGRO 格）或先出手攻擊時才會正式開打
+ if(m.kind==='boss'&&m.hp>0&&!m.angry&&living().some(x=>{const p=mcAt(x),d=cheb(m.x,m.y,p[0],p[1]);return d<=BOSS_AGGRO&&(d<=1||los(A.W,p[0],p[1],m.x,m.y))}))bossWake(m);
  // 魔物走向牠盯上的人；傭兵衝在前面時就在那裡打起來，不會追到主角身邊
  const tp=mcAt(target(m)),nr=()=>cheb(m.x,m.y,tp[0],tp[1])<=1;
  if(m.hp>0&&m.angry){if(!nr()){if(!m.chg)m.mAcc+=dt;while(m.mAcc>=m.spd&&!nr()){m.mAcc-=m.spd;monStep(m,tp[0],tp[1]);m.dist=cheb(m.x,m.y,S.px,S.py)}}
@@ -906,7 +921,7 @@ function fightStep(dt){
    const p=mcAt(tg);if(cheb(m.x,m.y,p[0],p[1])<=1&&tg&&alive(tg))monAtk(m,tg,'charge');else{log('battle',`${mName(m)}的蓄力重擊砸了個空。`);emit('pop','落空','mon','miss')}}}
  if(S.hp>0)pkStep(dt,D);
  // 首領輸出檢定機制（A 狂暴競速／B 再生護盾／C 終焉壓迫；試煉塔單人首領維持 300s 基礎久戰）
- if(m.kind==='boss'&&m.hp>0){
+ if(m.kind==='boss'&&m.hp>0&&m.angry){
   if(m.bbuf){m.bbuf.t-=dt;if(m.bbuf.t<=0)m.bbuf=null}
   m.ft=(m.ft||0)+dt;
   const bm=m.tw?null:bossMech(m.id),lim=m.tw?300:bossEnrageAt(m.id),stp=bm?bm.step:30;
@@ -1013,9 +1028,9 @@ function offlineHTML(off,q){
  const bl=S.blv-q.bl,jl=S.jlv-q.jl;
  return`<p class="sub">你離開了 ${durTxt(off)}${off>OFF_MAX?'，最多計算 24 小時':''}。這段時間${S.name}在${MAPS[S.hunt]?.n||'獵場'}掛機的收穫：</p>
  <div class="offh">
-  <div class="offr"><small>稀有物</small>${rare.length?`<div class="offi">${rare.map(chip).join('')}</div>`:'<p class="sub">這段時間沒有稀有掉落。</p>'}</div>
-  <div><small>經驗值</small><b>+${q.b.toLocaleString()}</b><small>${bl>0?`◆ 升了 ${bl} 級，現在 Lv ${S.blv}`:`Lv ${S.blv}・${pc(S.bexp,bNext(S.blv))}%`}</small><small>職業經驗 +${q.j.toLocaleString()}${jl>0?`・職業 Lv ${S.jlv}`:''}</small>${q.lost?`<small>倒下扣掉 −${q.lost.toLocaleString()}</small>`:''}</div>
+  <div><small>經驗值</small><b>+${q.b.toLocaleString()}</b><small>${bl>0?`◆ 升了 ${bl} 級，現在 Lv ${S.blv}`:S.blv>=LV_CAP?`Lv ${S.blv}・已達上限`:`Lv ${S.blv}・${pc(S.bexp,bNext(S.blv))}%`}</small><small>職業經驗 +${q.j.toLocaleString()}${jl>0?`・職業 Lv ${S.jlv}`:''}</small>${q.lost?`<small>倒下扣掉 −${q.lost.toLocaleString()}</small>`:''}</div>
   <div><small>銀鐘幣（淨收入）</small><b>${q.zn>=0?'+':''}${q.zn.toLocaleString()}</b><small>現在共 ${S.zeny.toLocaleString()}</small>${q.pot?`<small>其中補給 −${q.pot.toLocaleString()}</small>`:''}${q.dry?`<small class="warnt">▲ ${S.set.supKeep?'到了保留金額':'錢花光了'}，約有 ${durTxt(q.dry)}沒有藥水</small>`:''}</div>
+  <div class="offr"><small>稀有物${rare.length?`（${rare.length} 項）`:''}</small>${rare.length?`<div class="offi">${rare.map(chip).join('')}</div>`:'<p class="sub">這段時間沒有稀有掉落。</p>'}</div>
  </div>
  <div class="offg">${[['討伐',q.k.toLocaleString(),`菁英 ${q.e}・首領 ${q.bs}`],['倒下',q.dth+' 次',q.dth?'▲ 可以到行動方針調整停手次數':'']].map(([l,v,sm])=>`<div><small>${l}</small><b>${v}</b>${sm?`<small>${sm}</small>`:''}</div>`).join('')}</div>
  ${Object.keys(q.bu).length?`<p class="sub">用掉的增益道具：${Object.entries(q.bu).map(([k,n])=>`${ITEMS[k].n} ×${n}`).join('、')}</p>`:''}

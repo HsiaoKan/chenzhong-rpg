@@ -65,7 +65,7 @@ function mcRst(){const city=true,fs=stFee(),fk=skFee(),one=(k,t,sub,f)=>`<div cl
 // 行動方針裡只有傭兵才有的一塊：打哪一隻（站位統一在「傭兵 → 隊伍陣型」排列）
 const mcPlan=c=>`<section class="scard"><h3><span aria-hidden="true">⚔</span>打法</h3>
   <div class="potord"><span>打哪一隻<small>${c.tg==='side'?'主角目標旁邊 2 格內還有怪時，先打旁邊的。主角自己就能一擊清掉時選這個，比較不會搶到同一隻':'集中火力，適合打血多的怪、菁英和首領'}</small></span>${mseg('mcset',c.tg,Object.entries(MC_TG),'tg')}</div>
-  <p class="sub">隊伍的 1～4 號位站位順序（含主角），請在「傭兵」頁面的「隊伍陣型」統一調整。</p></section>`;
+  <p class="sub">隊伍的 1～5 號位站位順序（含主角），請在「傭兵」頁面的「隊伍陣型」統一調整。</p></section>`;
 // 傭兵名冊的按鈕
 function mcAct(a,k,m,el){switch(a){
  case'who':setWho(k);break;

@@ -84,7 +84,7 @@ function ctbShare(ids){const o=A.ctb||{},W=[.6,.2,.2],t=[0,0,0];for(const k of i
  return k=>{const e=o[k]||[0,0,0];return w[0]*e[0]/t[0]+(w[1]?w[1]*e[1]/t[1]:0)+(w[2]?w[2]*e[2]/t[2]:0)}}
 const ctbFade=()=>{const o=A.ctb;if(o)for(const k in o)for(let i=0;i<3;i++)o[k][i]*=.97};
 // 某位傭兵打倒這種魔物、分到比例 sh 時的經驗
-const mcExp=(c,mlv,expM,sh,dExp)=>Math.max(1,R(mEXP(mlv)*lvMul(mlv,c.blv)*expM*sh*(1+dExp)*(mft().exp||1)*(MAPS[S.map].xp||1)*(1+REB_EXP*(S.reb||0))));
+const mcExp=(c,mlv,expM,sh,dExp,mapId=S.map)=>Math.max(1,R(mEXP(mlv)*lvMul(mlv,c.blv)*expM*sh*(1+dExp)*(mft(mapId).exp||1)*(MAPS[mapId].xp||1)*(1+REB_EXP*(S.reb||0))));
 function mcGain(c,b,j,boss){if(Q){const o=Q.mx||(Q.mx={}),e=o[c.id]||(o[c.id]=[0,0]);if(!boss){e[0]+=b;e[1]+=j}(Q.mlv||(Q.mlv={}))[c.id]??=c.blv}
  c.bexp+=b;c.jexp+=j;let up=false;const cap=Math.min(LV_CAP,S.blv);
  while(c.blv<cap&&c.bexp>=bNext(c.blv)){c.bexp-=bNext(c.blv);c.blv++;c.pts+=3+F(c.blv/5);up=true}

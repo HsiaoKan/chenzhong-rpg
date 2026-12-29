@@ -67,6 +67,13 @@ function migrate(){
  if(!SEX[S.g])S.g='f';syncParty();formSync();
  if(S.adv&&!S.route){S.route=DEF_ROUTE[S.cls];S.freeRespec=true}
  for(const k in S.buffs)if(!SK[k])delete S.buffs[k];
+ for(const k in S.pbuffs)if(!SK[k])delete S.pbuffs[k];
+ for(const c of S.mcs||[]){for(const k in c.buffs)if(!SK[k])delete c.buffs[k];for(const id in c.skills||{})if(!SK[id]){c.skp=(c.skp||0)+c.skills[id];delete c.skills[id]}}
+ for(const o of[S.inv,S.stor,S.lock,S.newIt,S.irule,S.ikeep])for(const k in o||{})if(!IT(k))delete o[k];
+ for(const k in S.ibuf||{})if(!ITEMS[k]||ITEMS[k].t!=='buff')delete S.ibuf[k];
+ for(const s of EQS)if(S.eq[s]&&!IT(S.eq[s]))S.eq[s]=null;
+ for(const c of S.mcs||[])for(const s of EQS)if(c.eq&&c.eq[s]&&!IT(c.eq[s]))c.eq[s]=null;
+ for(const m in S.loadout||{})for(const s in S.loadout[m])if(S.loadout[m][s]&&!IT(S.loadout[m][s]))S.loadout[m][s]=null;
  refundRoute();
  
 }

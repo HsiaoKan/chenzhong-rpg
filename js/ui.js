@@ -303,8 +303,8 @@ const SKG={bash:'slash',might:'upx2',swm:'swordstar',taunt:'bang',quake:'quake',
 const ELC={火:'#d4552b',水:'#2f78c4',風:'#24977a',地:'#9a6a35',聖:'#b8902a',暗:'#5a3d7a',無:'#667483'};
 const skColor=sk=>sk.pas?'#4f5d6b':sk.pbuff?'#7b54c4':sk.buff?'#c08a1e':(sk.heal||sk.rev)?'#2a9d63':sk.tauntS?'#b8323a':sk.debuff?'#9a3b68':sk.esc?'#4a6f8a':ELC[sk.el]||ELC.無;
 window.SKNOIMG=window.SKNOIMG||new Set();
-function skIcon(id,sz=36){const sk=SK[id];if(!sk)return'';const n=sk.n,at=SKI_ID.indexOf(id);
- return`<span class="ski" style="--c:${skColor(sk)};width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GL[SKG[id]]||GL.star}</svg>${at>=0?`<span class="skp" style="background:url('技能圖示/圖示集.webp') ${(at%10/9*100).toFixed(3)}% ${(F(at/10)/(SKI_R-1)*100).toFixed(3)}%/1000% ${SKI_R*100}%"></span>`:SKNOIMG.has(n)?'':`<img src="技能圖示/${imgFile(n)}.png" alt="" data-n="${n}" onerror="SKNOIMG.add(this.dataset.n);this.remove()">`}</span>`}
+function skIcon(id,sz=36){const sk=SK[id];if(!sk)return'';const at=SKI_ID.indexOf(id);
+ return`<span class="ski" style="--c:${skColor(sk)};width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GL[SKG[id]]||GL.star}</svg>${at>=0?`<span class="skp" style="background:url('技能圖示/圖示集.webp') ${(at%10/9*100).toFixed(3)}% ${(F(at/10)/(SKI_R-1)*100).toFixed(3)}%/1000% ${SKI_R*100}%"></span>`:''}</span>`}
 
 /* ---------- 物品圖示 ---------- */
 // 裝備依等級分稀有度色（灰→綠→藍→紫→橘），其他物品依材質上色；「物品圖示/物品名稱.png」存在時優先使用
@@ -423,7 +423,7 @@ const ONLINE=false;
 // 屬性分配與能力值（主角和傭兵共用）
 function statHTML(){let h='';const d=der();
   const pc=pendCost(),pl=S.pts-pc,hp=hasPend(),cur=Object.fromEntries(Object.keys(STN).map(k=>[k,pv(k)])),dn=hp?der({...S,stats:cur}):d;
-  const route=S.adv?S.route:DEF_ROUTE[S.cls],rec=new Set(ROUTE_ST[S.cls][route]),tagN=S.adv?'派系建議':'職業建議';
+  const rec=new Set(statPlan(S.cls,S.route,S.adv)),tagN=S.adv?'派系建議':'職業建議';
   h+=rebHTML()+`<div class="trt">${traitTxt(S.cls,S.adv?S.route:null)}${S.adv?'':`<br><small class="sub">二轉後還會多一個派系特性。</small>`}</div>`;
   h+=`<p class="sub">屬性越高，加一點要花的點數越多（上限 99）。按住「＋」可以連續加點，按「確定」才會生效。</p><div class="stw"><div>`;
   for(const k in STN){const bon=d.b[k]-S.stats[k],v=pv(k),pn=PEND[k]||0;
@@ -529,7 +529,7 @@ const PANELS={
   for(const k of[...invPick])if(!S.inv[k])invPick.delete(k);
   let h=ctabs('invtab',invTab,[['bag',`行囊 ${R(pc*100)}%`],['stor',`倉庫 ${storUsed()}/${STOR_CAP}`]]);
   h+=`<div class="wbar ${pc>=.9?'hi':pc>=.75?'mid':''}"><div class="wl"><span>負重 <b>${w}</b> / ${d.cap}${d.mcCap?`（含傭兵 +${d.mcCap}）`:''}（${R(pc*100)}%）${pc>=.9?'・快要自動回城了':''}</span><span><img src="物品圖示/銀鐘幣.webp" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:4px" onerror="this.remove()">銀鐘幣 <b>${S.zeny.toLocaleString()}</b></span></div><span class="wt"><i style="width:${Math.min(100,pc*100)}%"></i></span></div>`;
-  const cnt=o=>{const ks=Object.keys(o);return{all:ks.length,eq:ks.filter(k=>IT(k).t==='eq').length,use:ks.filter(k=>/use|ref/.test(IT(k).t)).length,mat:ks.filter(k=>IT(k).t==='mat').length,card:ks.filter(k=>IT(k).t==='card').length}};
+  const cnt=o=>{const ks=Object.keys(o);return{all:ks.length,eq:ks.filter(k=>IT(k).t==='eq').length,use:ks.filter(k=>invCat(IT(k).t)==='use').length,mat:ks.filter(k=>IT(k).t==='mat').length,card:ks.filter(k=>IT(k).t==='card').length}};
   const c=cnt(invTab==='stor'?{...S.inv,...S.stor}:S.inv);
   h+=`<div class="ifl">${[['all','全部'],['eq','裝備'],['card','卡片'],['use','消耗品'],['mat','材料']].map(([k,n])=>`<button class="chip" data-a="ifilt" data-k="${k}" aria-pressed="${invF===k}">${n} ${c[k]}</button>`).join('')}
    ${invTab==='bag'?`<button type="button" class="${invBatch?'btn sm pri':'btn sm'}" data-a="ibatch">${invBatch?'☑ 批次整理中':'☐ 批次整理'}</button>`:''}
@@ -548,7 +548,7 @@ const PANELS={
    const jk=junk(),jz=jk.reduce((a,k)=>a+IT(k).price*S.inv[k],0),jn=jk.reduce((a,k)=>a+S.inv[k],0);
    if(invBatch)main+=`<p class="sub">點選下方格子即可多選物品，並在底部一次執行鎖定、存倉、賣出或分解。</p>`;
    main+=grid(S.inv,'bag',Object.keys(S.inv).length?none('行囊裡'):'行囊是空的。');
-   main+=`<div class="ish"><span class="sub">${jk.length?`有 ${jn} 件裝備比身上的差或用不到（已鎖定的不算）。`:'沒有比身上差的舊裝備。'}</span>${shopOK?B('clean',cleanArm?`確定賣出 ${jn} 件（${jz.toLocaleString()} 銀鐘幣）`:'一鍵清理舊裝備','',!jk.length,cleanArm?'btn hot':'btn sm'):''}</div>`}
+   main+=`<div class="ish"><span class="sub">${jk.length?`有 ${jn} 件裝備比身上的差或用不到（已鎖定、裝備組、插卡${S.set.keepRef?'與已強化':''}的不算）。`:'沒有比身上差的舊裝備。'}</span>${shopOK?B('clean',cleanArm?`確定賣出 ${jn} 件（${jz.toLocaleString()} 銀鐘幣）`:'一鍵清理舊裝備','',!jk.length,cleanArm?'btn hot':'btn sm'):''}</div>`}
   // 詳情
   let dt='<div class="idt"><p class="sub">點一格物品查看詳情；點裝備可以和身上穿的比較，並直接賣掉或存取。</p></div>';
   if(!invBatch&&invSel&&IT(invSel.k).t!=='eq'){const k=invSel.k,src=invSel.src,it=IT(k),n=(src==='stor'?S.stor:S.inv)[k],rr=it.t==='eq'?RAR(it.lv):null,lk=!!S.lock[k];
@@ -567,7 +567,7 @@ const PANELS={
     else if(it.slot==='acc')cmp=`<p>換掉飾品一：${eqDiff('acc1',k)}</p><p>換掉飾品二：${eqDiff('acc2',k)}</p>`;
     else if(it.slot==='shield'&&two(S.eq.rh))cmp='<p class="dn">右手拿著雙手武器，騰不出手</p>';
     else{const sl=SLOT_OF[it.slot];cmp=`<p>對比${S.eq[sl]?nm(S.eq[sl]):'空欄位'}：${eqDiff(sl,k)}</p>`}}
-   dt=`<div class="idt"><div class="ih">${it.t==='card'?cardBtn(it.mon,84,'own'):itIcon(k,48)}<div><button type="button" class="matlk" data-drop="${bid(k)}" title="點擊查看掉落魔物與地圖"><b>${nm(k)}</b></button><br><small style="color:${rr?QC[qOf(k)]:'var(--mut)'}">${rr?QN[qOf(k)]+'・':''}${it.t==='eq'?(it.slot==='weapon'?(it.hd===2?'雙手武器':'單手武器'):SLOTT[it.slot]):it.t==='use'?'消耗品':it.t==='ref'?'強化材料':it.t==='card'?`${CSN[it.cs]}卡片・點圖看大圖`:'材料'}</small></div></div>
+   dt=`<div class="idt"><div class="ih">${it.t==='card'?cardBtn(it.mon,84,'own'):itIcon(k,48)}<div><button type="button" class="matlk" data-drop="${bid(k)}" title="點擊查看掉落魔物與地圖"><b>${nm(k)}</b></button><br><small style="color:${rr?QC[qOf(k)]:'var(--mut)'}">${rr?QN[qOf(k)]+'・':''}${it.t==='eq'?(it.slot==='weapon'?(it.hd===2?'雙手武器':'單手武器'):SLOTT[it.slot]):it.t==='use'?'消耗品':it.t==='buff'?'增益道具':it.t==='craft'?'鍛造材料':it.t==='ref'?'強化材料':it.t==='card'?`${CSN[it.cs]}卡片・點圖看大圖`:'材料'}</small></div></div>
     <p>${itNote(k)}</p>${it.t==='eq'?eqExtra(k):''}${cmp}
     <p class="sub">數量 ${n}・${src==='stor'?'在倉庫裡':'在行囊裡'}・單價 ${(it.price||0).toLocaleString()} 銀鐘幣・重量 ${it.w}${lk?'・已鎖定（不會被賣掉）':''}</p>
     ${src==='bag'?(()=>{const ru=ruleOf(k),cur=S.irule[k]||'auto';return`<div class="irl"><small>回城時${lk?'：已鎖定，一律保留':''}</small>${lk?'':`<span class="seg" role="group">${['auto','keep','sell','stor',...(it.t==='eq'?['salv']:[])].map(o=>`<button type="button" data-a="irule" data-k="${k}" data-m="${o}" aria-pressed="${cur===o}" class="${o}">${o==='auto'?'依規則':RULE_N[o]}</button>`).join('')}</span>${it.t==='eq'?'':keepBox(k,'bag')}<small>${cur==='auto'?`目前：${RULE_N[ru.r]}（${ru.why}）`:''}</small>`}</div>`})():''}
@@ -578,13 +578,13 @@ const PANELS={
   let h=svcGate('smith')+smithTabs();
   if(smTab==='craft')return h+smithCraftPanel(ok);
   h+=whoBar('smith');const bare=smBare(),c=whoC();if(c&&!Object.values(c.eq).some(Boolean))return h+bare;
-  return h+bare+inSm(()=>smithGearHTML(ok))},
+  smGuard=!!S.set.useGuard;try{return h+bare+inSm(()=>smithGearHTML(ok))}finally{smGuard=null}},
  shop(){if(!inCity())return goTown();const ok=near('shop'),spc=(REGIONS[regOf(S.map)]?.shop||[]).filter(k=>ITEMS[k]&&ITEMS[k].buy);
   const list=['red','orange','blue','gust','stone',...spc,CLS[S.cls].wp+'2',...(S.cls==='sw'?['sh2']:S.cls==='mg'?['wd1','bk1']:[]),'hd2','hd3','ar2','ar3','lg2','lg3','ft2','ft3'];
   let h=svcGate('shop')+`<p class="sub"><img src="物品圖示/銀鐘幣.webp" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:4px" onerror="this.remove()">銀鐘幣：<b>${S.zeny.toLocaleString()}</b></p><h3>購買</h3>`;
   for(const k of list){const it=ITEMS[k];h+=`<div class="row">${itIcon(k)}<div class="g"><b>${it.n}</b> <small>${it.t==='eq'?eqDesc(k):it.t==='ref'?'裝備強化材料':it.t==='buff'?(spc.includes(k)&&Object.values(REGIONS).some(r=>!r.shop.includes(k))?'◆ 本地特產・':'')+itNote(k):k==='gust'?itNote(k):(it.loc?'◆ 進階藥水・':'')+(it.hp?'回復 HP '+it.hp:'回復 SP '+it.sp)}</small></div><small>${it.buy.toLocaleString()} 銀鐘幣</small>${B('buy','買 1',`data-k="${k}" data-n="1"`,!ok||S.zeny<it.buy)}${it.t!=='eq'?B('buy','買 10',`data-k="${k}" data-n="10"`,!ok||S.zeny<it.buy*10):''}</div>`}
-  let mz=0;for(const k in S.inv)if(IT(k).t==='mat'&&!S.lock[k])mz+=ITEMS[k].price*Math.max(0,S.inv[k]-irKeep(k));
-  h+=`<h3>販賣</h3><div class="row"><div class="g">所有材料<small>（設定要留在身上的會保留）</small></div><small>${mz.toLocaleString()} 銀鐘幣</small>${B('sellmats','全數脫手','',!ok||!mz)}</div>`;
+  let mz=0;for(const k in S.inv)if(IT(k).t==='mat'&&!IT(k).rare&&!S.lock[k])mz+=ITEMS[k].price*Math.max(0,S.inv[k]-irKeep(k));
+  h+=`<h3>販賣</h3><div class="row"><div class="g">所有材料<small>（設定要留在身上的與首領稀有材料會保留）</small></div><small>${mz.toLocaleString()} 銀鐘幣</small>${B('sellmats','全數脫手','',!ok||!mz)}</div>`;
   for(const k in S.inv)if(IT(k).t==='eq')h+=`<div class="row">${itIcon(k)}<div class="g"><b>${nm(k)}</b> ×${S.inv[k]}</div><small>${IT(k).price.toLocaleString()} 銀鐘幣</small>${S.lock[k]?'<small>已鎖定</small>':B('sell','賣 1 個',`data-k="${k}"`,!ok)}</div>`;
   return h},
  map(){return ctabs('maptop',mapTop,[['hunt','獵場與試煉'],['live','目前地圖'],['drop','掉落查詢'],['codex','魔物圖鑑']])+(mapTop==='codex'?PANELS.codex():mapTop==='drop'?lookupHTML():mapTop==='live'?'<div id="mapHost"></div>':huntPanel())},
@@ -697,22 +697,21 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
   </div>`},
  help(){return`<a class="btn pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:10px" href="https://claude.ai/artifact/P6bonLoP7ze4c1bvt3vf87" target="_blank" rel="noopener">開啟晨鐘地誌，查魔物、掉落與裝備資料</a><p class="sub">單機原型（版本 ${GAME_VER}）：世界觀、怪物與數值皆為原創範例，進度只存在這個瀏覽器裡。</p><h3>怎麼玩</h3><p>按「出發冒險」後，角色和隊友會自動找怪、施放技能、撿東西。你要做的是：分配屬性點、學技能、換裝備、強化、雇用傭兵、挑獵場。沒有每日任務，也沒有非做不可的事，想掛多久、掛在哪裡都由你決定。關掉網頁再回來，會依離開的時間補算最多 24 小時的離線收益，一進遊戲就會列出這段時間的稀有物、經驗值和銀鐘幣收入。</p>
   <h3>獵場與移動</h3><p class="sub">每張獵場都是你和隊友專屬的，不會有其他冒險者來搶怪；只有城市是大家共用的。怪物被打倒後約 8～14 秒會在遠一點的地方重生，新怪常生在別隻怪旁邊。角色在地圖上移動：冒險時自動走向最近的怪物（「獵場」裡設成不打的會略過），主動怪靠近 4 格內會衝過來。暫停冒險時，左鍵點地圖或小地圖移動，點怪物上前攻擊，走到地圖邊緣的傳送點（綠色菱形）換地圖，方向鍵可以逐格移動。在晨鐘城裡，市集、鍛造和倉庫要走到對應的 NPC（金色圓點）旁邊才能使用，點地圖上的 NPC 會自動走過去並打開功能。小地圖可以放大或收合。</p>
-  <h3>成群的魔物</h3><p class="sub">被波及卻沒倒下的魔物、附近的主動魔物，還有被打鬥驚動的同伴，都會圍上來一起攻擊。等級越高，同時圍攻的越多（Lv 8 以前 1 隻，Lv 40 起最多 4 隻），但每一隻的攻擊只有正面那隻的 ${R(PK_ATK*100)}%（帶傭兵時 ${R(PK_ATKM*100)}%）。圍上來的擠在一起，比較容易被範圍技能波及；打倒眼前這隻後，會先對付牠們。受了傷的會一直追打，要全部打完隊伍才會坐下休息；首領戰和試煉塔不會有。近戰傭兵會自己衝到魔物面前，把牠擋在那裡；站位設成「後排」就會留在主角身邊。</p>
-  <h3>減益</h3><p class="sub">Lv ${AIL_LV} 以上的一般魔物和菁英，打中時有 ${R(AIL_P*100)}%（菁英 ${R(AIL_PE*100)}%）的機率附帶減益：${Object.values(AIL).map(a=>`<b>${a.n}</b>（${a.d}，${a.t} 秒）`).join('、')}。蛇、菇、植物和有毒的蟲會讓人中毒；甲殼類、石像和甲蟲會破甲；其他水屬性魔物會緩速。重複中同一種只會延長時間；回城治療後全部解除。身上有哪些增益和減益，看「傭兵」欄每個人的圖示，紅框的是減益。首領和試煉塔不會放。</p>
-  <h3>範圍攻擊與連殺</h3><p class="sub">每個職業與派系都有範圍技能（說明裡寫著「波及 2 格內其他怪物」），法師的攻擊魔法還會自動濺射。周圍的怪物血量被打光就會<b>直接掃倒</b>，經驗、掉落和圖鑑都照算。${CB_GAP} 秒內接著打倒下一隻會累積<b>連殺</b>，數字顯示在戰鬥畫面右下角，最高紀錄在「戰績」。連殺還會累積<b>氣勢</b>：在「技能 → 連殺氣勢」從六種加成選一種（疾風、破陣、會心、詠嘆、堅守、尋寶），連殺到 ${MOM_T.join('、')} 各升一階，中斷就重新累積。連殺次數全隊一起算，每個人各選一種氣勢、只加在自己身上；傭兵沒有尋寶，因為掉落都算主角的。想多吃範圍傷害，可以到「獵場」把「先找哪一隻」改成「怪堆優先」。</p>
+  <h3>成群的魔物</h3><p class="sub">被波及卻沒倒下的魔物、附近的主動魔物（包含被打鬥驚動的主動魔物），都會圍上來一起攻擊；非主動魔物若沒受到波及或攻擊不會主動出手。等級越高，同時圍攻的越多（Lv 8 以前 1 隻，Lv 60 起最多 5 隻），但每一隻的攻擊只有正面那隻的 ${R(PK_ATK*100)}%（帶傭兵時 ${R(PK_ATKM*100)}%）。圍上來的擠在一起，比較容易被範圍技能波及；打倒眼前這隻後，會先對付牠們。受了傷的會一直追打，要全部打完隊伍才會坐下休息；首領戰和試煉塔不會有。隊伍陣型（1～5 號位）中前排與近戰會主動上前接敵，後排遠程則在進入射程後留在後方輸出。</p>
+  <h3>減益</h3><p class="sub">Lv ${AIL_LV} 以上的一般魔物和菁英，打中時有 ${R(AIL_P*100)}%（菁英 ${R(AIL_PE*100)}%）的機率附帶減益：${Object.values(AIL).map(a=>`<b>${a.n}</b>（${a.d}，${a.t} 秒）`).join('、')}。蛇、菇、植物和有毒的蟲會讓人中毒；甲殼類、石像和甲蟲會破甲；其他水屬性魔物會緩速。首領的專屬招式也會施加各種減益與抽魔；試煉塔守衛不會放。重複中同一種只會延長時間；回城治療或輔助淨化後解除。身上有哪些增益和減益，看「隊伍」欄每個人的圖示，紅框的是減益。</p>
+  <h3>範圍攻擊與連殺</h3><p class="sub">各職業都有各自的範圍技能（說明裡寫著「波及 2 格內其他怪物」），其中星咒術士專精五屬性範圍魔法，單體魔法不再外溢。周圍的怪物血量被打光就會<b>直接掃倒</b>，經驗、掉落和圖鑑都照算。${CB_GAP} 秒內接著打倒下一隻會累積<b>連殺</b>，數字顯示在戰鬥畫面右下角，最高紀錄在「戰績」。連殺還會累積<b>氣勢</b>：在「技能 → 連殺氣勢」從六種加成選一種（疾風、破陣、會心、詠嘆、堅守、尋寶），連殺到 ${MOM_T.join('、')} 各升一階，中斷就重新累積。連殺次數全隊一起算，每個人各選一種氣勢、只加在自己身上；傭兵沒有尋寶，因為掉落都算主角的。想多吃範圍傷害，可以到「獵場」把「先找哪一隻」改成「怪堆優先」。</p>
   <h3>獵場特色與等級差</h3><p class="sub">部分獵場有特色：<b>群聚</b>（怪多、血少，單隻經驗較低，適合範圍攻擊）、<b>菁英巢穴</b>（菁英多，適合單體爆發）、<b>險地</b>（怪物更兇，但經驗與掉寶更多，適合耐打的角色）。打比自己高級的怪，經驗最多 1.75 倍、掉寶最多 1.45 倍，但怪物命中更高、傷害最多 2.2 倍；打比自己低 6 級以上的怪，經驗會打折。</p>
   <h3>地區與城市</h3><p class="sub">世界分成好幾個地區，每個地區有一座主城：晨鐘平原的晨鐘城、潮鐘海岸的潮鐘港、星冠高地的星冠城。所有地區和獵場都沒有等級限制，一開始就能去；標示的等級只是建議，魔物比你高越多，打你越痛也越容易命中。每座城都有市集、鍛造坊和倉庫，倉庫各城共用；市集除了基本商品，還會賣當地特產。在「獵場」展開「世界地圖」可以看到各地區與地圖的相連關係，按下方城市卡片的「傳送」就能直接過去。返城、倒下或自動回城補給時，會回到所在地區的主城。</p>
-  <h3>獵場與派系的平衡</h3><p class="sub">每張獵場的經驗都用數值模擬器量過，同一個等級段的獵場練功速度相近，差別在屬性、掉落和獵場特色；個別獵場在怪物說明會標出「地圖調整」倍率。職業與派系也一樣：二轉以前法師用範圍魔法清怪很快、弓手也快，傷害各 −${R(-EBAL.mg*100)}% 與 −${R(-EBAL.ar*100)}%，法師建議開著「只用技能攻擊」；二轉以後 Lv60 起各派系有不同的傷害調整，讓坦克和輔助單人掛機也練得動、輸出派系之間差距不會太大。打獵場的魔物另外依職業與等級乘上一個倍率（法師較低，弓手較高），讓同等級的每個職業練功速度相近；對首領和試煉塔不受影響。目前的調整值在「角色」能力值的「平衡調整」可以看到。</p>
+  <h3>獵場與派系的平衡</h3><p class="sub">每張獵場的經驗都用數值模擬器量過，同一個等級段的獵場練功速度相近，差別在屬性、掉落和獵場特色；個別獵場在怪物說明會標出「地圖調整」倍率。職業與派系方面，二轉以前透過小幅係數拉近劍／法／弓的練功速度（法師建議開著「只用技能攻擊」）；二轉以後依坦克、輸出、輔助鐵三角定位自然分化，輸出主打單體或範圍傷害，坦克與輔助強化生存、援護與團隊支援。目前的調整值在「角色」能力值的「平衡調整」可以看到。</p>
   <h3>流派、攻速與會心</h3><p class="sub">配點和裝備沒有固定答案，攻速流、爆擊流、閃避流、坦打、純力量或純智力都能練。<b>攻速</b>最高 ${ASPD_CAP}（每秒約 7.1 下），攻擊間隔＝（200 − 攻速）÷ 50 秒，靠敏捷、靈巧和攻速詞條、卡片提高。魔物每一下都會<b>固定減傷</b>，等級越高減越多：攻速流單下傷害低，被減得多，所以攻擊力也要跟上。<b>會心</b>（爆擊）無視固定減傷，幸運同時提高爆擊率與爆擊傷害；爆擊率超過 100% 的部分轉成爆擊傷害。法師的攻擊魔法也會會心，而且額外 +${R(MCRIT*100)}% 傷害；法師的靈巧和幸運會少量提高魔法攻擊與 SP 回復。攻速很快時，手記和傷害數字會合併顯示。</p>
-  <h3>打造自己的掛機方式</h3><p class="sub">「行動方針」裡可以把掛機調到很細，沒改過就照原本的方式打。<b>技能規則</b>：每個技能都能設定要不要用、對什麼目標（一般怪、變種、菁英、首領、各種屬性）、怪物狀態（還沒被削弱、貼身、蓄力、狂怒等）、自己與怪物的 HP／SP 高於或低於多少、周圍怪物數、連殺數、間隔與次數。「智慧判斷」會在符合條件的技能裡挑傷害最高的；「照我的順序」由你排先後。增益技能也能指定只在打菁英或首領時施放。<b>找怪</b>：在「獵場」裡設定，選好獵場後，每種魔物可以選「優先、打、不打」，再挑先找最近的、經驗高的、菁英、剋屬性、怪堆或好打的；首領、菁英和屬性變種也能分開決定打不打。<b>補給與脫身</b>：每樣物品可以各自勾選「快用完就回城補給」，並設定少於多少時回城、補到多少；最上面的總開關可以一次關掉所有補給回城。藥水、旅人聖牌、料理和抗性藥水都能加。HP 太低、或下一擊可能倒下時，用旅人聖牌換到同一張獵場的別處（隊伍裡有會「餘音」的法師時，可以優先用餘音，或只用餘音），或回城休養約 25 秒；戰鬥中也可以自己從行囊使用聖牌。新角色預設 HP 低於 30% 就脫身，並附 5 枚旅人聖牌。<b>自動成長</b>：自動配點、學技能、換裝備、強化。<b>自訂規則</b>：用「當……就……」換獵場、換流派、換設定檔、回城、停止或提醒，最多 ${AU_MACN} 條；離線時大約每小時檢查一次，結果會列在離線收穫裡。<b>設定檔</b>：存 4 套完整設定，也能產生代碼分享給朋友。</p>
+  <h3>打造自己的掛機方式</h3><p class="sub">「行動方針」裡可以把掛機調到很細，沒改過就照原本的方式打。<b>技能規則</b>：每個技能都能設定要不要用、對什麼目標（一般怪、變種、菁英、首領、各種屬性）、怪物狀態（還沒被削弱、貼身、蓄力、狂怒等）、自己與怪物的 HP／SP 高於或低於多少、周圍怪物數、連殺數、間隔與次數。「智慧判斷」會在符合條件的技能裡挑傷害最高的；「照我的順序」由你排先後。增益技能也能指定只在打菁英或首領時施放。<b>找怪</b>：在「獵場」裡設定，選好獵場後，每種魔物可以選「優先、打、不打」，再挑先找最近的、經驗高的、菁英、剋屬性、怪堆或好打的；首領、菁英和屬性變種也能分開決定打不打。<b>補給與脫身</b>：每樣物品可以各自勾選「快用完就回城補給」，並設定少於多少時回城、補到多少；最上面的總開關可以一次關掉所有補給回城。藥水、旅人聖牌、料理和抗性藥水都能加。HP 太低、或下一擊可能倒下時，用旅人聖牌換到同一張獵場的別處（隊伍裡有會「餘音」的法師時，可以優先用餘音，或只用餘音），或回城休養約 25 秒；戰鬥中也可以自己從行囊使用聖牌。新角色預設 HP 低於 30% 就脫身，並附 5 枚旅人聖牌。<b>自動成長</b>：自動配點、學技能、換裝備、強化。<b>自訂規則</b>：用「當……就……」換獵場、換流派、換設定檔、回城、停止或提醒，最多 ${AU_MACN} 條；離線時會依事件觸發點即時檢查並切換，結果會列在離線收穫裡。<b>設定檔</b>：存 4 套完整設定，也能產生代碼分享給朋友。</p>
   <h3>重置與配點方案</h3><p class="sub">在「角色」的「流派方案」可以重置屬性與技能（要在城市裡，Lv 45 以前免費，之後隨等級收費），並存下 3 套配點、技能與裝備隨時切換，也可以指定其中一套專門打首領，打完自動換回來。</p>
   <h3>裝備品質與卡片孔</h3><p class="sub">裝備品質分一般、優良、精工、極品、傳說五級，品質越高基礎數值越高、隨機詞條越多（優良 1 條～傳說 4 條）。一般怪也有極低機率掉傳說（約千分之一），菁英約千分之五、首領約百分之二，也可以在鍛造坊用傳說之錘把極品升上去（成功率 30%）；傳說之錘來自試煉塔第 50 層起每 10 層的首次通過、每次轉生，或在鍛造坊用大量古代硬幣、淬火石、聖暗結晶和一千萬銀鐘幣打造。卡片孔數由裝備本身決定、不隨機、和品質無關：Lv 25 起武器、盾、身體有孔，Lv 50 起頭部與腿部也有，Lv 75 起飾品也有，鞋子沒有孔；單手武器最多 2 孔，雙手武器多 1 孔，補回沒有盾的那一孔。裝備名稱後面的 [數字] 就是孔數。</p>
   <h3>魔物卡片</h3><p class="sub">每隻魔物都有一張卡片（在行囊或魔物圖鑑點卡片可以看大圖），分武器、盾／法典、頭部、身體、腿部、飾品六個部位，只能插進同部位裝備的孔。一般卡片的效果有基本數值，也有「對某體型傷害」「對某屬性魔物傷害」「受到某體型傷害減少」這類條件型效果，低等魔物的卡片到後期一樣有用；首領卡片是更強的名卡。卡片和詞條的效果會直接相加。同一張獵場的 4 種一般卡片分在 4 個不同部位，同時插著 2 張、3 張有「卡片組合」效果。重複的卡片 3 張可以在鍛造坊換 1 張同地區的隨機卡片。魔物的體型寫在獵場的怪物資料裡。</p>
-  <h3>屬性</h3><p class="sub">屬性有火、水、風、地、聖、暗六種。四元素互相循環剋制：火剋地、地剋風、風剋水、水剋火，剋制時傷害 ×1.5，被剋或同屬性 ×0.5。聖、暗互相剋制（×1.5），同屬性 ×0.5，打四元素只有 ×0.9，是泛用但上限較低的屬性。武器的屬性決定普通攻擊和無屬性技能的屬性；防具的屬性給同屬性抗性（身體 20%、盾牌 15%、頭部與腿部各 10%、飾品 5%，同屬性最多 60%），能減少該屬性魔物的傷害。每張獵場有主要屬性，在「獵場」裡可以看到建議帶什麼屬性，並把身上的裝備存成這張獵場的裝備組，抵達時自動換上。</p><h3>鍛造坊：附魔、重鑄、升品、製作</h3><p class="sub">晨鐘城的鍛造坊除了強化與插卡，還能用材料做東西：<b>附魔石</b>改變裝備屬性；<b>重鑄粉</b>重洗隨機詞條，可以鎖定想留的詞條只洗其他的；<b>分解</b>把用不到的裝備拆成重鑄粉、淬火石和精工之錘；<b>精工之錘</b>把品質提升一階並多一條詞條；<b>守護卷軸</b>讓強化失敗時不降級；一般魔物掉的裝備也都能用材料直接製作。材料可以放在行囊或倉庫；行動方針裡預設把製作會用到的材料存進倉庫（每種最多 50 個，古代硬幣 300 個），多的才賣掉。強化最高 +${REF_MAX}：+5 以後的手續費每級約貴一倍；+10 以後每次還要用首領掉的霸主之心，但每級的能力成長是前面的 1.5 倍；失敗只會降一級，裝備不會消失。插卡與升傳說的手續費隨裝備等級提高。</p><h3>增益道具與屬性變種</h3><p class="sub">抗性藥水（屬性抗性 +30%）、經驗卷軸、掉寶卷軸（各 +30%）和料理（攻擊、魔攻或 HP）都能在鍛造坊製作，四元素抗性藥水在市集也買得到。掛機時效果一結束就會自動再用，可以在行動方針個別關掉。獵場裡約 8% 的魔物是<b>屬性變種</b>（名稱前有「熾熱的」「墮落的」等），屬性不同、血更厚、經驗 1.5 倍，會掉屬性結晶，可以做抗性藥水與聖、暗附魔石。</p><h3>轉生</h3><p class="sub">完成二轉並練到 Lv 99 後，可以在「角色」轉生：回到 Lv 1，保留技能、職業等級、物品與圖鑑，換取永久的全屬性、HP／SP 與經驗加成，最多 10 次。每次轉生後練回去會更快。</p><h3>無盡試煉塔</h3><p class="sub">在城裡時，從「獵場」的「其他去處」挑戰。每層一隻守衛，越往上越強，屬性每層輪替，每 10 層是首領。倒下不會扣經驗，會回到城裡繼續原本的掛機。第一次通過某層會拿到獎勵，每 10 層最高紀錄給永久的傷害加成；下次從最近的整十層開始。離線時不會挑戰試煉塔。</p><h3>首領套裝、王印與特有秘寶</h3><p class="sub">各獵場的首領與魔物會掉同一套的裝備，穿戴不同部件累積件數（同名飾品戴兩個只計 1 件），湊齊最高件數時會觸發大幅度的 <b>★ 滿套加成</b>。低階套裝只需 3 件即可滿套（王裝最多只需 1 件），中階為 4 件，高階核心王套提供 4 件與 5 件終極加成。此外，三大地區共 27 隻首領都會穩定掉落該區的<b>王印</b>（平原王印／海岸王印／星冠王印，35%～50%），並各自有 1.2%～1.8% 機率掉落一件帶有固有百分比特效的<b>✦ 首領特有秘寶</b>（高等角色回頭刷低等首領沒有掉寶懲罰）。收集三區王印可在鍛造坊兌換守護卷軸、重鑄粉、經驗／掉寶卷軸、精工之錘、傳說之錘與終極秘寶「三域王冠徽章」。在「掉落查詢 → 來源：特有秘寶／王印」或「套裝」可查看完整清單。</p><h3>魔物圖鑑</h3><p class="sub">每種魔物的擊殺數達到門檻、拿到過牠的卡片，都會給永久加成，累積下來很可觀。到「圖鑑」查看進度。</p><h3>倒下的代價</h3><p class="sub">倒下會失去這一級所需經驗的 1%（不會降級），被送回晨鐘城時 HP 歸零。在「行動方針」可以設定一小時內倒下幾次就停止掛機（預設 3 次，0 代表不停止），離線時也照這個設定。</p>
-  <h3>派系與傭兵</h3><p class="sub">到了 Lv ${ADV.blv}、職業 Lv ${ADV.jlv}，就可以在「角色 → 轉職」直接選擇派系，不需要任務或材料。每個職業都有<b>坦克</b>、<b>輸出</b>、<b>輔助</b>三條路線。Lv ${MC_SLOT[0]} 起可以到「傭兵」花銀鐘幣雇人，Lv ${MC_SLOT[1]}、Lv ${MC_SLOT[2]} 各再多一個出戰名額，最多同時帶 3 名、名冊放 ${MC_MAX} 名。傭兵的屬性、技能、裝備和打法都由你決定，「行動方針」也和主角一樣有完整選單，可以個別設定；掉落物全部歸你。打開「角色」「技能」「行動方針」或「鍛造坊」，最上面可以切換成任何一位傭兵；你給他們穿的裝備不用脫下來就能強化、插卡、附魔、重鑄。怪物會攻擊仇恨最高的人：坦克的仇恨倍率高、會挑釁；輔助會治療、復活和加全隊增益；首領的大招會打到全隊。隊員倒下約 30 秒後歸隊，你倒下時全隊一起回城。</p>
+  <h3>屬性</h3><p class="sub">屬性有火、水、風、地、聖、暗六種。四元素互相循環剋制：火剋地、地剋風、風剋水、水剋火，剋制時傷害 ×1.5，被剋或同屬性 ×0.5。聖、暗互相剋制（×1.5），同屬性 ×0.5，打四元素只有 ×0.9，是泛用但上限較低的屬性。武器的屬性決定普通攻擊和無屬性技能的屬性；防具的屬性給同屬性抗性（身體 20%、盾牌 15%、頭部與腿部各 10%、鞋子與飾品各 5%，同屬性最多 60%），能減少該屬性魔物的傷害。每張獵場有主要屬性，在「獵場」裡可以看到建議帶什麼屬性，並把身上的裝備存成這張獵場的裝備組，抵達時自動換上。</p><h3>鍛造坊：附魔、重鑄、升品、製作</h3><p class="sub">晨鐘城的鍛造坊除了強化與插卡，還能用材料做東西：<b>附魔石</b>改變裝備屬性；<b>重鑄粉</b>重洗隨機詞條，可以鎖定想留的詞條只洗其他的；<b>分解</b>把用不到的裝備拆成重鑄粉、淬火石和精工之錘；<b>精工之錘</b>把品質提升一階並多一條詞條；<b>守護卷軸</b>讓強化失敗時不降級；一般魔物掉的裝備也都能用材料直接製作。材料可以放在行囊或倉庫；行動方針裡預設把製作會用到的材料存進倉庫（每種最多 50 個，古代硬幣 300 個），多的才賣掉。強化最高 +${REF_MAX}：+5 以後的手續費每級約貴一倍；+10 以後每次還要用首領掉的霸主之心，但每級的能力成長是前面的 1.5 倍；失敗只會降一級，裝備不會消失。插卡與升傳說的手續費隨裝備等級提高。</p><h3>增益道具與屬性變種</h3><p class="sub">抗性藥水（屬性抗性 +30%）、經驗卷軸、掉寶卷軸（各 +30%）和料理（攻擊、魔攻或 HP）都能在鍛造坊製作，四元素抗性藥水在市集也買得到。掛機時效果一結束就會自動再用，可以在行動方針個別關掉。獵場裡約 8% 的魔物是<b>屬性變種</b>（名稱前有「熾熱的」「墮落的」等），屬性不同、血更厚、經驗 1.5 倍，會掉屬性結晶，可以做抗性藥水與聖、暗附魔石。</p><h3>轉生</h3><p class="sub">完成二轉並練到 Lv 99 後，可以在「角色」轉生：回到 Lv 1，保留技能、職業等級、物品與圖鑑，換取永久的全屬性、HP／SP 與經驗加成，最多 10 次。每次轉生後練回去會更快。</p><h3>無盡試煉塔</h3><p class="sub">在城裡時，從「獵場」的「其他去處」挑戰。每層一隻守衛，越往上越強，屬性每層輪替，每 10 層是首領。倒下不會扣經驗，會回到城裡安全待命。第一次通過某層會拿到獎勵，每 10 層最高紀錄給永久的傷害加成；下次從最近的整十層開始。離線時不會挑戰試煉塔。</p><h3>首領套裝、王印與特有秘寶</h3><p class="sub">各獵場的首領與魔物會掉同一套的裝備，穿戴不同部件累積件數（同名飾品戴兩個只計 1 件），湊齊最高件數時會觸發大幅度的 <b>★ 滿套加成</b>。低階套裝只需 3 件即可滿套（王裝最多只需 1 件），中階為 4 件，高階核心王套提供 4 件與 5 件終極加成。此外，三大地區共 27 隻首領都會穩定掉落該區的<b>王印</b>（平原王印／海岸王印／星冠王印，35%～50%），並各自有 1.2%～1.8% 機率掉落一件帶有固有百分比特效的<b>✦ 首領特有秘寶</b>（高等角色回頭刷低等首領沒有掉寶懲罰）。收集三區王印可在鍛造坊兌換守護卷軸、重鑄粉、經驗／掉寶卷軸、精工之錘、傳說之錘與終極秘寶「三域王冠徽章」。在「掉落查詢 → 來源：特有秘寶／王印」或「套裝」可查看完整清單。</p><h3>魔物圖鑑</h3><p class="sub">每種魔物的擊殺數達到門檻、拿到過牠的卡片，都會給永久加成，累積下來很可觀。到「圖鑑」查看進度。</p><h3>倒下的代價</h3><p class="sub">倒下會失去這一級所需經驗的 1%（不會降級），被送回晨鐘城時 HP 歸零。在「行動方針」可以設定一小時內倒下幾次就停止掛機（預設 3 次，0 代表不停止），離線時也照這個設定。</p>
+  <h3>派系與傭兵</h3><p class="sub">到了 Lv ${ADV.blv}、職業 Lv ${ADV.jlv}，就可以在「角色 → 轉職」直接選擇派系，不需要任務或材料。每個職業都有<b>坦克</b>、<b>輸出</b>、<b>輔助</b>三條路線。Lv ${MC_SLOT[0]} 起可以到「傭兵」花銀鐘幣雇人，Lv ${MC_SLOT.slice(1).join('、Lv ')} 各再多一個出戰名額，最多同時帶 ${MC_SLOT.length} 名（5 人組隊）、名冊放 ${MC_MAX} 名。傭兵的屬性、技能、裝備和打法都由你決定，「行動方針」也和主角一樣有完整選單，可以個別設定；掉落物全部歸你。打開「角色」「技能」「行動方針」或「鍛造坊」，最上面可以切換成任何一位傭兵；你給他們穿的裝備不用脫下來就能強化、插卡、附魔、重鑄。怪物會攻擊仇恨最高的人：坦克的仇恨倍率高、會挑釁；輔助會治療、復活和加全隊增益；首領的大招會打到全隊。隊員倒下約 30 秒後歸隊，你倒下時全隊一起回城。</p>
   <p class="sub">雇用費只付一次，等級越高越貴，大約是那個等級掛機一小時的收入；不能雇用比主角高等的人，傭兵升級也不會超過主角。隊伍每多一人，總經驗 +100% 再由全隊均分；也可以改成各自取得，依造成的傷害、承受的傷害和治療分配。等級差超過 ${MC_GAP} 級不能均分。怪物血量會跟著人數提高（低等每人約 +10%，Lv 34 起約 +72% 以上，打倒後的經驗和掉落也會跟著變多），攻擊也會跟著人數變高；Lv 34 起還會多 25% 命中、出手快三成。主角自己一擊就能清掉怪物時，把傭兵的「打哪一隻」改成先清旁邊的怪，效率比較好。</p>
   <h3>菁英怪與首領</h3><p class="sub">菁英怪有狂暴（攻擊高）、堅硬（血厚）、迅捷（攻速快）三種詞綴，每隔 8～11 秒會花 1.2 秒蓄力，再打出 2.5 倍的重擊：劍士可以舉盾格擋，弓手會看穿蓄力往後跳開。首領非常強：血量是一般怪的數十倍、攻擊沉重且命中保底較高，每 6.5 秒對全隊施放物理衝擊與元素混合的全場大招（坦克援護無法同時替全隊擋下，需靠屬性抗性、護盾、大招減傷與補師群補應對），血量剩三成時會進入狂怒（攻擊與大招提升，且每 9 秒對前排發動一次無法閃避的「狂怒破甲重擊」，附帶破甲狀態）。首領戰中開啟「自動施放增益」的隊員會自動補上到期 Buff。每隻首領還擁有三種輸出檢定類型之一（可在獵場查看）：<b>🔥 狂暴競速</b>（限時 110 秒後每 20 秒疊加久戰狂暴，普攻與大招同步暴漲）、<b>🛡 再生護盾</b>（週期展開限時 8% HP 結界，擊破令首領易傷 +25%，未破則引爆強化大招，狂怒後持續再生）、<b>⏳ 終焉壓迫</b>（120 秒久戰狂暴＋狂怒期大招加速與微幅再生），讓坦克、輔助與輸出缺一不可！</p>
-  <h3>指令</h3><p class="sub">在冒險手記下方輸入：<br>狀態・經驗・行囊・裝備・同伴・首領・前往 區域名（例如：前往 青苔森林）・返城・脫手（在城裡賣材料）・出發／暫停・清空</p>
   <h3>屬性相剋</h3><p class="sub">火剋地、地剋風、風剋水、水剋火：打剋制的屬性傷害 150%，打被剋或同屬性只有 50%。</p>
   <h3>存檔與重設</h3><p class="sub">匯出／匯入存檔、深淺色模式、省電模式與重新開始，都移到了「⚙ 系統設定」。</p><button type="button" class="btn sm pri" data-p="sys">前往系統設定</button>`}
 };
@@ -729,6 +728,7 @@ function openP(p,opts){
  else if(p==='codex'){mapTop='codex';p='map'}
  else if(p==='map'){mapTop=opts&&opts.mt?opts.mt:'hunt'}
  else if(p==='set'&&WHO==='_merc'){setWho('')}
+ else if(p==='smith'){if(WHO==='_merc')setWho('');else if(!(opts&&opts.keepWho)){const c=whoC();if(c&&!Object.values(c.eq).some(Boolean))setWho('')}}
  if(WHO_P.has(p))pendFor(WHO&&WHO!=='_merc'?WHO:null);
  if(p==='inv'||p==='stor'){const t=p==='stor'?'stor':'bag';if(invTab!==t){invTab=t;invSel=null;invBatch=false;invPick.clear()}}
  eqMsg='';P=p;CMP=null;cmpDraw();openN++;resetArm=false;impArm=false;
@@ -814,7 +814,7 @@ function act0(a,k,n,el){
  case'hv':case'bossm':case'avo':huntAct(a,k,n);if(a==='hv'){$('db').innerHTML=PANELS.map();$('db').scrollTop=0;return}break;
  case'msel':if(MAPS[k]){if(mapSel!==k)mapDropSel=null;const top=mapV!=='tune'&&innerWidth<=760;huntOpen('tune',k);if(mapReg!=='fit'||!fitMaps().includes(k))mapReg=regOf(k)||mapReg;if(top){$('db').innerHTML=PANELS.map();$('db').scrollTop=0;render();return}}break;
  case'mdsel':mapDropSel=mapDropSel===k?null:k;break;
- case'mdmat':{if(!MAPS[k])break;const dr=mapDropIds(k),mats=[...new Set([...dr.norm,...dr.boss])].filter(x=>ITEMS[x].t==='mat');
+ case'mdmat':{if(!MAPS[k])break;const dr=mapDropIds(k),mats=[...new Set([...dr.norm,...dr.boss])].filter(x=>ITEMS[x].t==='mat'&&!ITEMS[x].rare);
   for(const x of mats){if(n==='auto'){delete S.irule[x];delete S.ikeep[x]}else if(RULE_N[n]&&n!=='salv')S.irule[x]=n}break}
  case'mdclr':{if(!MAPS[k])break;const dr=mapDropIds(k);for(const x of[...dr.norm,...dr.boss]){delete S.irule[x];delete S.ikeep[x]}break}
  case'preset':case'preundo':if(a==='preset')preSet(k,preTeam());else preUndo(preTeam());break;
@@ -836,7 +836,7 @@ function act0(a,k,n,el){
  case'wd':if(!near('stor'))break;{const c=withdraw(k,n||1);if(c)log('sys',`從倉庫取出${nm(k)} ×${c}。`)}break;
  case'depFil':{if(!near('stor')||!iflOn().length)break;let c=0,t=0;for(const id of Object.keys(S.inv).filter(k=>invPass(k))){if(!S.stor[id]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);break}const q=Math.max(0,S.inv[id]-(IT(id).t==='mat'?irKeep(id):0));if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
   if(c)log('sys',`把符合篩選的 ${t} 種物品（共 ${c} 件）寄放進倉庫。`);break}
- case'depAll':{if(!near('stor'))break;let c=0,t=0;for(const id of Object.keys(S.inv)){if(IT(id).t!==k)continue;const q=Math.max(0,S.inv[id]-(k==='mat'?irKeep(id):0));if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
+ case'depAll':{if(!near('stor'))break;let c=0,t=0;for(const id of Object.keys(S.inv)){if(IT(id).t!==k)continue;if(!S.stor[id]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);break}const q=Math.max(0,S.inv[id]-(k==='mat'?irKeep(id):0));if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
   if(c)log('sys',`把 ${t} 種${{mat:'材料',eq:'裝備',card:'卡片'}[k]}（共 ${c} 件）寄放進倉庫${k==='mat'&&Object.keys(S.inv).some(i=>IT(i).t==='mat'&&irKeep(i))?'，設定要留的先留在身上':''}。`);break}
  case'skinc':{const sk=SK[k];if(!sk||skLock(k)||spLeft()<1||(S.skills[k]||0)+(SPEND[k]||0)>=10)break;SPEND[k]=(SPEND[k]||0)+1;break}
  case'skdec':if(SPEND[k]){SPEND[k]--;if(!SPEND[k])delete SPEND[k];let ch=1;while(ch){ch=0;for(const id of Object.keys(SPEND))if(skLock(id)){delete SPEND[id];ch=1}}}break;
@@ -849,7 +849,7 @@ function act0(a,k,n,el){
  case'eqauto':eqAuto();break;
  case'uneq':if(S.eq[k]){addItem(S.eq[k]);log('sys',`${S.name}卸下了${nm(S.eq[k])}。`);S.eq[k]=null}break;
  case'buy':{if(!near('shop'))break;const it=ITEMS[k];n=Math.min(n,F(S.zeny/it.buy));if(n>0){bought(k,n,n*it.buy);addItem(k,n);log('sys',`買進 ${it.n} ×${n}，付了 ${(n*it.buy).toLocaleString()} 銀鐘幣。`)}break}
- case'sellmats':{if(!near('shop'))break;let c=0,zz=0;for(const i in S.inv)if(IT(i).t==='mat'&&!S.lock[i]){const q=Math.max(0,S.inv[i]-irKeep(i));if(q){c+=q;zz+=ITEMS[i].price*q;sold(i,q,ITEMS[i].price*q);addItem(i,-q)}}if(c)log('sys',`把 ${c} 件材料賣給商人，進帳 ${zz.toLocaleString()} 銀鐘幣。`);break}
+ case'sellmats':{if(!near('shop'))break;let c=0,zz=0;for(const i in S.inv)if(IT(i).t==='mat'&&!IT(i).rare&&!S.lock[i]){const q=Math.max(0,S.inv[i]-irKeep(i));if(q){c+=q;zz+=ITEMS[i].price*q;sold(i,q,ITEMS[i].price*q);addItem(i,-q)}}if(c)log('sys',`把 ${c} 件材料賣給商人，進帳 ${zz.toLocaleString()} 銀鐘幣。`);break}
  case'sell':if(has(k)&&!S.lock[k]&&near('shop')){const c=Math.min(n||1,S.inv[k]);addItem(k,-c);sold(k,c,IT(k).price*c);log('sys',`${nm(k)}${c>1?` ×${c}`:''}賣了 ${(IT(k).price*c).toLocaleString()} 銀鐘幣。`)}break;
  case'sit':if(S.running||A.ph!=='idle')break;S.sitIdle=!S.sitIdle;if(S.sitIdle){A.walk=[];A.walkPortal=null;A.mvG=null}log('sys',S.sitIdle?`${S.name}席地而坐，慢慢恢復體力。`:`${S.name}站了起來。`);break;
  case'town':if(!inCity()&&!busy()){if(S.running)stopRun('收手不打了，準備回城。');travel(retCity())}break;
@@ -861,10 +861,10 @@ function act0(a,k,n,el){
  case'ubuf':useBuff(k);break;
  case'tower':towerGo();break;
  case'twQuit':if(A.tw)towerEnd('主動離開');break;
- case'rebArm':rebArm=true;break;
+ case'rebArm':if(!rebBusy())rebArm=true;break;
  case'rebNo':rebArm=false;break;
- case'rebGo':if(rebArm){rebArm=false;doRebirth()}break;
- case'smgo':openP('smith');smTab='gear';break;
+ case'rebGo':if(rebArm&&!rebBusy()){rebArm=false;doRebirth()}break;
+ case'smgo':smTab='gear';openP('smith',{keepWho:1});break;
  case'mcgear':if(mcById(k)){setWho(k);charTab='eq';openP('char')}break;
  case'stab':if(SM_TABS.some(t=>t[0]===k))smTab=k;break;
  case'smslot':if(SM_SLOTS.includes(k))smSlot=k;break;
@@ -889,7 +889,7 @@ function act0(a,k,n,el){
   pay('鑲嵌卡片',fee);takeMat(n,1);S.eq[k]=addCard(key,n);log('sys',`✦ 鍛造師把${ITEMS[n].n}嵌進了${whoT()}${nm(key)}：${fxText(CARD_FX[ITEMS[n].mon])}。`,1);break}
  case'refine':if(near('smith'))doRefine(k);break;
  case'advance':if(advOK()&&ROLE[k]){doAdvance(k);skTab='route'}break;
- case'respec':{const fee=S.freeRespec?0:20000;if(!S.adv||!ROLE[k]||k===S.route||S.zeny<fee)break;pay('更換派系',fee);const old=S.route;S.route=k;refundRoute();S.freeRespec=false;SPEND={};
+ case'respec':{const fee=S.freeRespec?0:20000;if(!S.adv||!ROLE[k]||k===S.route||S.zeny<fee)break;pay('更換派系',fee);const old=S.route;S.route=k;if(S.cls==='mg'&&k==='sup'&&S.set)S.set.skOnly=false;refundRoute();S.freeRespec=false;SPEND={};
   log('sys',`${S.name}改投${rName(S.cls,k)}一脈（原為${rName(S.cls,old)}），派系技能點全數退回。`,1);break}
  case'hair':if(lookHas(S)&&+k>=0&&+k<LOOK_HAIR[S.g].length)S.hair=+k;break;
  case'helm':S.helm=!lookOf(S).hm;break;
@@ -901,7 +901,7 @@ function act0(a,k,n,el){
   if(!impArm){impArm=true;el.textContent='再按一次確認覆蓋';set('saveMsg','匯入會覆蓋目前的角色與進度');return}
   impArm=false;readCode(t).then(d=>{if(!d||!d.v||!d.name||!d.cls)throw 0;if(d.v>SAVE_V)throw'new';d=upgradeSave(d);try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}
    clearInterval(timer);timer=null;S=d;closeP();L=[];SL=[];$('log').textContent='';init(false);log('sys',`已匯入存檔：${S.name}（Lv ${S.blv}）。`);toast('存檔匯入完成')}).catch(e=>{set('saveMsg',e==='new'?'這份存檔來自較新版本的遊戲，請先把遊戲更新到最新版再匯入':'這段文字不是有效的存檔，請確認有完整複製');const b=document.querySelector('[data-a="saveimp"]');if(b)b.textContent='匯入存檔'});return}
- case'wipe':if(!resetArm){resetArm=true;break}try{localStorage.removeItem(KEY)}catch(e){}S=null;closeP();clearInterval(timer);timer=null;L=[];SL=[];$('log').textContent='';showCreate();return;
+ case'wipe':if(!resetArm){resetArm=true;break}resetArm=false;try{localStorage.removeItem(KEY)}catch(e){}S=null;closeP();clearInterval(timer);timer=null;L=[];SL=[];$('log').textContent='';resetUIState();showCreate();return;
  }
  if(NODRAW)return;if(PANELS[P])paint(a,k);render();
 }
@@ -965,29 +965,11 @@ PANELS.codex=function(){const cx=S.codex||{},cd=S.cards||{},tot=codexFx();let ti
   h+='</div>'}
  return h};
 
-/* ---------- 指令 ---------- */
-function command(raw){
- const t=raw.trim();if(!t)return;log('sys','> '+t);
- const [c,...rest]=t.split(/\s+/),arg=rest.join(' '),d=der();
- const AL={'倉庫':'stor','指令':'help','？':'help','狀態':'s','經驗':'exp','行囊':'i','裝備':'eq','同伴':'pt','隊伍':'pt','首領':'boss','前往':'go','返城':'town','脫手':'sell','出發':'start','暫停':'stop','清空':'clear'};
- switch(AL[c]||c.toLowerCase()){
- case'help':case'?':log('sys','可用指令：狀態、經驗、行囊、倉庫、裝備、同伴、首領、前往 區域名、返城、脫手（賣材料）、出發、暫停、清空');break;
- case's':log('sys',`${S.name}（${cn()}）Lv ${S.blv} / 職業 Lv ${S.jlv}，HP ${R(S.hp)}/${d.maxhp}，SP ${R(S.sp)}/${d.maxsp}，ATK ${d.atk}，MATK ${d.matk}，DEF ${d.def}，銀鐘幣 ${S.zeny.toLocaleString()}`);break;
- case'exp':{const h=S.st.time/3600;log('exp',`經驗 ${S.bexp.toLocaleString()} / ${bNext(S.blv).toLocaleString()}（${pc(S.bexp,bNext(S.blv))}%），職業經驗 ${S.jexp.toLocaleString()} / ${jNext(S.jlv).toLocaleString()}`);
-  if(h>0&&S.st.b>0)log('exp',`以目前速度，約 ${durTxt((bNext(S.blv)-S.bexp)/(S.st.b/h)*3600)} 後升級。`);break}
- case'stor':log('drop','倉庫：'+(Object.entries(S.stor).map(([k,n])=>`${nm(k)}×${n}`).join('、')||'空的'));break;
- case'i':if(arg==='eq'){command('eq');break}log('drop','行囊：'+(Object.entries(S.inv).map(([k,n])=>`${nm(k)}×${n}`).join('、')||'空的'));break;
- case'eq':log('sys','裝備：'+EQS.map(s=>`${SLOTN[s]} ${S.eq[s]?nm(S.eq[s]):s==='lh'&&two(S.eq.rh)?'（雙手）':'（空）'}`).join('、'));break;
- case'pt':log('party',S.party.length?`同伴：${S.party.map(c=>`${c.name}（Lv ${c.blv||c.lv} ${mcCn(c)}${c.dead?'・倒地':''}）`).join('、')}`:'現在沒有同伴，可以到「傭兵」雇用。');break;
- case'boss':log('sys','首領：'+Object.keys(MAPS).filter(k=>MAPS[k].boss).map(k=>`${MAPS[k].n} ${bossSt(k)}`).join('、'));break;
- case'go':{const id=Object.keys(MAPS).find(k=>k===arg||MAPS[k].n===arg||(arg&&MAPS[k].n.includes(arg)));if(!id){log('warn','找不到這個區域。可以去：'+Object.values(MAPS).map(m=>m.n).join('、'));break}
-  if(CITY(id))act('city',id);else act('hunt',id);break}
- case'town':act('town');break;
- case'sell':if(!near('shop'))log('warn',inCity()?'要走到市集老闆旁邊才能賣東西。':'要在城市裡才能賣東西。');else act('sellmats');break;
- case'start':startRun();break;case'stop':if(S.running)stopRun();break;
- case'clear':L=[];SL=[];$('log').textContent='';break;
- default:log('warn',`看不懂「${c}」，輸入「指令」查看可用的寫法。`);
- }
+/* ---------- 角色切換／重置時清空畫面快取 ---------- */
+function resetUIState(){
+ resetArm=false;impArm=false;WHO='';pendId=null;PEND={};SPEND={};CMP=null;invSel=null;invBatch=false;invPick.clear();mapSel=null;mapDropSel=null;
+ const st=$('stC');if(st){st.textContent='';if(st._m)st._m.clear()}
+ renderStat.s=null;renderStat.t=0;renderHarv.t=0;
 }
 
 /* ---------- 存檔與主迴圈 ---------- */
@@ -998,7 +980,7 @@ async function saveCode(o){const u=new TextEncoder().encode(JSON.stringify(o));
 async function readCode(t){t=t.replace(/\s+/g,'');const m=/^CZ([01]):(.+)$/.exec(t);if(!m)throw 0;let u=b64d(m[2]);
  if(m[1]==='1'){if(!window.DecompressionStream)throw 0;u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
  return JSON.parse(new TextDecoder().decode(u))}
-function save(){if(!S)return;if(typeof snapFlush==='function'&&A&&A.snapAcc&&A.snapAcc.t>=15)snapFlush();S.lastSave=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S.pt?S:{...S,party:[]}));set('saveSt','已存檔 '+clock())}catch(e){set('saveSt','這個瀏覽器無法存檔')}}
+function save(){if(!S||window.__SIM||window.__CHECK)return;if(typeof snapFlush==='function'&&A&&A.snapAcc&&A.snapAcc.t>=15)snapFlush();S.lastSave=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S.pt?S:{...S,party:[]}));set('saveSt','已存檔 '+clock())}catch(e){set('saveSt','這個瀏覽器無法存檔')}}
 let last=performance.now(),timer=null,saveT=0;
 function tick(){
  const now=performance.now(),el=(now-last)/1000;last=now;if(!S)return;
@@ -1008,7 +990,7 @@ function tick(){
  saveT+=el;if(saveT>10){saveT=0;save()}
 }
 function init(fresh){
- shownHero=null;shownComps=null;filter=S.ui&&S.ui.logMy?'my':'all';$('logc').hidden=true;drawChips();redrawLog();const r=boot(fresh);drawChips();
+ resetUIState();shownHero=null;shownComps=null;filter=S.ui&&S.ui.logMy?'my':'all';$('logc').hidden=true;drawChips();redrawLog();const r=boot(fresh);drawChips();
  if(r){$('dt').textContent='離線期間的收穫';$('db').innerHTML=offlineHTML(r.off,r.q);P='offline';$('ov').hidden=false}
  last=performance.now();if(!timer)timer=setInterval(tick,100);render();save();
 }
@@ -1087,7 +1069,7 @@ $('db').addEventListener('change',e=>{const t=e.target;if(!S)return;
  else if(t.dataset.s){const k=t.dataset.s;S.set[k]=t.type==='checkbox'?t.checked:clamp(+t.value||0,0,+t.max);S.set=cleanSet(S.set);S.curP=null;
   // 打開詞條篩選時，原本「一律保留」的品質改成交給篩選；關掉時精工以上改回保留，免得被等級規則賣掉
   if(k==='afOn'){const u=S.set.rules;if(t.checked){if(u.q2==='keep')u.q2='auto';for(const q of['q3','q4'])if(u[q]==='keep')u[q]='stor'}else for(const q of['q2','q3','q4'])if(u[q]==='auto')u[q]='keep'}
-  if(t.type!=='checkbox')t.value=S.set[k];auGrow();if(P==='set'&&['supBack','skOnly','afOn','afOwn','afN','afMin','keepRef','bhOn'].includes(k)){const id=t.id;$('db').innerHTML=PANELS.set();const e=$(id);if(e)e.focus({preventScroll:true})}}});
+  if(t.type!=='checkbox')t.value=S.set[k];auGrow();if(P==='set'){const id=t.id;$('db').innerHTML=PANELS.set();const e=$(id);if(e)e.focus({preventScroll:true})}}});
 $('db').addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('.mtop'))matOpen=e.target.open;const k=e.target.dataset&&e.target.dataset.dk;if(k&&e.target.isConnected)e.target.open?openD.add(k):openD.delete(k)},true);
 $('db').addEventListener('input',e=>{const t=e.target;if(S&&t.id==='lkQ'){lkQ=t.value;if($('lkBody'))$('lkBody').innerHTML=lookupBodyHTML();return}if(S&&t.dataset.mh){mhIn(t,true);return}if(S&&t.type==='range'&&t.dataset.s){inMc(()=>{S.set[t.dataset.s]=+t.value});const o=t.nextElementSibling;if(o)o.textContent=t.value+'%'}});
 $('dx').addEventListener('click',closeP);
@@ -1097,7 +1079,6 @@ $('mapbtn').addEventListener('click',e=>{if(!S||!A.W)return;const r=e.currentTar
 $('mapbtn').addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d||!S)return;e.preventDefault();onMapClick(S.px+d[0],S.py+d[1]);render()});
 $('minibtn').addEventListener('click',e=>{if(!S||!A.W)return;const r=e.currentTarget.getBoundingClientRect();onMapClick(F((e.clientX-r.left)/r.width*A.W.w),F((e.clientY-r.top)/r.height*A.W.h));render()});
 if($('mapTog'))$('mapTog').addEventListener('click',()=>{if(S){S.ui.mapOpen=!S.ui.mapOpen;render()}});
-if($('cmdTog'))$('cmdTog').addEventListener('click',()=>{const f=$('cmdf'),op=f.hidden;f.hidden=!op;$('cmdTog').setAttribute('aria-expanded',String(op));if(op)$('cmd').focus()});
 $('miniBig').addEventListener('click',()=>{if(S){S.ui.big=!S.ui.big;render()}});
 $('miniClose').addEventListener('click',()=>{if(S){S.ui.mini=false;render();$('miniOpen').focus()}});
 $('miniOpen').addEventListener('click',()=>{if(S){S.ui.mini=true;render()}});
@@ -1121,9 +1102,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('dropPop')&&!$
 $('run').addEventListener('click',()=>{if(!S)return;S.running?stopRun():startRun();render()});
 $('logc').addEventListener('change',e=>{const k=e.target.dataset.lc;if(!k||!S)return;S.ui.logOff={...logOff(),[k]:!e.target.checked};drawChips();redrawLog()});
 $('resetHv').addEventListener('click',()=>{if(!S)return;S.run=newRun();S.st=newSt();renderHarv.t=0;renderStat.t=0;render()});
-$('cmdf').addEventListener('submit',e=>{e.preventDefault();if(S)command($('cmd').value);$('cmd').value=''});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
-addEventListener('pagehide',save);
+addEventListener('pagehide',()=>save());
 
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({S,draft}));

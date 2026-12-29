@@ -117,8 +117,9 @@ function skAtkRules(x=S){const s=setOf(x),L=s.skMode==='list'?s.skR.filter(r=>r.
 // 最便宜的攻擊技能要多少 SP（找怪前先確認放得出一次）；沒開這個設定時是 0
 function skNeed(d,x=S){const s=setOf(x);if(!s||!s.skOnly)return 0;const c=skAtkRules(x).map(r=>spCost(x,SK[r.id],x.skills[r.id])).filter(v=>v<=d.maxsp);return c.length?Math.min(...c):0}
 // 有值得等的技能就原地等（回傳等待時要站的距離）；沒有任何技能能對這隻怪用時回傳 0，改用普攻以免卡住
-function skWait(x,d,m,D){if(!setOf(x).skOnly)return 0;const c=skCtx(x,D,m);let g=0;
- for(const r of skAtkRules(x)){const sk=SK[r.id],lv=x.skills[r.id];if(spCost(x,sk,lv)>d.maxsp)continue;
+function skWait(x,d,m,D){if(!setOf(x).skOnly)return 0;const c=skCtx(x,D,m),ch=chOf(x),pureSup=ch.adv&&ch.route==='sup';let g=0;
+ for(const r of skAtkRules(x)){const sk=SK[r.id],lv=x.skills[r.id],cost=spCost(x,sk,lv);if(cost>d.maxsp)continue;
+  if(pureSup&&x.sp-cost<d.maxsp*.45)continue;
   if(ruleOK({...r,sp:0,spg:0,spl:100,iv:0},sk,lv,x,d,m,c))g=Math.max(g,sk.range)}
  return g}
 // SP 連最便宜的攻擊技能都放不出來時，改用普攻避免在場上發呆
@@ -182,7 +183,7 @@ function lethalNext(dt,m,d,x=S){const at=mcAt(x);if(x.hp>=d.maxhp*.9||!m.angry||
  const el=mEl(m);if(el!=='無')v*=1-(d.res[el]||0)*(aoe?.55:1);if(d.rt[T.sh])v*=1-Math.min(.6,d.rt[T.sh]);
  return x.hp+(rt(x).absorb||0)<=v}
 // 放棄目前的對手（首領算一場敗績），一段時間內不再找牠
-function leaveMon(m){if(m.kind==='boss'){bossRec(0);if(Q)Q.bf=(Q.bf||0)+1;if(A){(A.bhSkip||(A.bhSkip={}))[S.map]=S.gt+600}}m.ign=S.gt+(m.kind==='boss'?600:60);m.taunt=null;m.chg=0;A.fU=0;A.mon=null;mcRegroup();clearCasts()}
+function leaveMon(m){if(m.kind==='boss'){bossRec(0);if(Q)Q.bf=(Q.bf||0)+1;if(A){(A.bhSkip||(A.bhSkip={}))[S.map]=S.gt+600}if(!m.tw&&m.hx!=null){m.x=m.hx;m.y=m.hy}}m.angry=false;m.ign=S.gt+(m.kind==='boss'?600:60);m.taunt=null;m.chg=0;A.fU=0;A.mon=null;mcRegroup();clearCasts()}
 // 回城脫身要在城裡休養一下，避免靠來回城市硬打高等獵場
 const FLEE_REST=25;
 // 脫身：HP 太低或打太久就不打了
@@ -203,7 +204,7 @@ function auGrow(){if(!pendId)return auGrow0();const p=PEND,k=SPEND;PEND={};SPEND
 function auGrow0(){const s=S.set,who=S.mc?S.name+'':'',lc=S.mc?'party':'sys';if(S.bbk)return;
  if(s.agStat!=='off'&&S.pts>0&&!(P==='char'&&hasPend())){const add={};PEND={};const inc=k=>{const c=sCost(S.stats[k]);if(S.stats[k]>=99||S.pts<c)return false;S.pts-=c;S.stats[k]++;add[k]=(add[k]||0)+1;return true};
   if(s.agStat==='list'){for(const g of s.agSt){while(S.stats[g.k]<g.v&&inc(g.k));if(S.stats[g.k]<g.v)break}}
-  else{const pr=ROUTE_ST[S.cls][S.adv?S.route:DEF_ROUTE[S.cls]];let g=1;while(g){g=0;for(const k of pr)if(inc(k))g=1}}
+  else{const pr=statPlan(S.cls,S.route,S.adv);let g=1;while(g){g=0;for(const k of pr)if(inc(k))g=1}}
   const t=Object.entries(add).map(([k,n])=>`${STN[k].split(' ')[1]} +${n}`);if(t.length)log(lc,`${who}自動配點：${t.join('、')}。`)}
  if(s.agSkill!=='off'&&S.skp>0){SPEND={};const t={};const up=id=>{S.skills[id]=(S.skills[id]||0)+1;S.skp--;t[id]=S.skills[id]};
   if(s.agSkill==='list'){for(const g of s.agSk){if(!SK[g.id]||skLock(g.id)!==''||SK[g.id].c!==S.cls)continue;while(S.skp>0&&(S.skills[g.id]||0)<g.v)up(g.id)}}
@@ -506,7 +507,7 @@ function auAct(k,m){m=m==null||Number.isNaN(m)?'':String(m);const s=S.set,at=()=
  case'tab':setTab=m;auSel=null;return;
  case'profTog':auProfOpen=!auProfOpen;return;
  case'sel':auSel=auSel===m?null:m;return;
- case'set':{const[p,v]=m.split('=');if(p==='skMode'&&v==='list'&&!s.skR.length)s.skR=auSkGen();if(p==='agStat'&&v==='list'&&!s.agSt.length)s.agSt=ROUTE_ST[S.cls][S.route||DEF_ROUTE[S.cls]].filter((x,i,a)=>a.indexOf(x)===i).slice(0,3).map((k,i)=>({k,v:[80,60,40][i]}));if(p==='agSkill'&&v==='list'&&!s.agSk.length)s.agSk=[...(S.adv?skList('route'):[]),...skList('base')].slice(0,3).map(id=>({id,v:10}));auSet(p,v);return}
+ case'set':{const[p,v]=m.split('=');if(p==='skMode'&&v==='list'&&!s.skR.length)s.skR=auSkGen();if(p==='agStat'&&v==='list'&&!s.agSt.length)s.agSt=statPlan(S.cls,S.route,S.adv).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3).map((k,i)=>({k,v:[80,60,40][i]}));if(p==='agSkill'&&v==='list'&&!s.agSk.length)s.agSk=[...(S.adv?skList('route'):[]),...skList('base')].slice(0,3).map(id=>({id,v:10}));auSet(p,v);return}
  case'up':case'dn':{const[a,i]=at(),j=k==='up'?i-1:i+1;if(a&&a[i]&&a[j]){[a[i],a[j]]=[a[j],a[i]];auSel=null}break}
  case'del':{const[a,i]=at();if(a){a.splice(i,1);auSel=null}break}
  case'chip':{const[a,b,f,c]=m.split('.'),q=auRule(a+'.'+b);if(!q)return;if(f==='st'){q.st=q.st.includes(c)?q.st.filter(x=>x!==c):[...q.st.filter(x=>x!==SK_OPP[c]),c]}else if(f==='tk'){const v=q.tk.includes(c)?q.tk.replace(c,''):q.tk+c;if(v)q.tk=v}else if(f==='te')q.te=q.te.includes(c)?q.te.replace(c,''):q.te+c;else if(f==='el')q.el=+c;break}
