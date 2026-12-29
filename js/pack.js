@@ -54,6 +54,6 @@ function mcWalk(x,t,rng){const r=rt(x),p=mcAt(x),W=A.W,rg=Math.max(1,rng||1);
 // 主角往目標推進時：已經進入射程且有視線的後排遠程傭兵留在原地輸出；1 號位不固定在後方
 function mcPinBack(e){if(!e||A.tw)return;const d=cheb(S.px,S.py,e.x,e.y);
  if(d>9||d>1&&!los(A.W,S.px,S.py,e.x,e.y))return;
- for(const c of squad()){if(!c.mc||c.dead||rt(c).at)continue;const sl=formSlot(c),rg=c.cls==='mg'?7:CLS[c.cls].range;if(sl>0&&rg>1&&d<=rg)rt(c).at=[S.px,S.py]}}
+ for(const c of squad()){if(!c.mc||c.dead||rt(c).at)continue;const sl=formSlot(c),rg=c.cls==='mg'?5:CLS[c.cls].range;if(sl>0&&rg>1&&d<=rg)rt(c).at=[S.px,S.py]}}
 // 換目標時：離新目標比主角還近的前線留在前面，其餘回到隊伍基準點
 function mcRegroup(e){for(const c of squad()){const r=rt(c);if(r.at&&(cheb(r.at[0],r.at[1],S.px,S.py)>MC_LEASH||!e||cheb(S.px,S.py,e.x,e.y)>MC_LEASH||cheb(r.at[0],r.at[1],e.x,e.y)>=cheb(S.px,S.py,e.x,e.y)))r.at=null;r.mvA=0;r.path=null}}

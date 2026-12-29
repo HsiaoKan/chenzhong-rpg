@@ -678,6 +678,8 @@ function monAtk(m,x,special){
    const realT=Math.min(td,Math.max(0,bestTk.hp-1));bestTk.hp-=realT;whoSt(bestTk).tk+=realT+tab;ctb(bestTk,1,realT+tab)}}
  const hp0=Math.max(0,R(x.hp));
  const r=rt(x);if(r.absorb>0){ab=Math.min(r.absorb,dmg);r.absorb-=ab;dmg-=ab;if(r.absorb<=0){if(r.shId&&skPureSh(SK[r.shId]))delete x.buffs[r.shId];r.shId=null;log(cat(x),`${nmOf(x)}身上的護盾碎裂了。`)}}
+ // 攻擊魔法吟唱中受到實際傷害（未被護盾完全吸收）時，詠唱進度被擊退延後（單次吟唱最多 3 次，治療與復活不受影響）
+ if(dmg>0&&x.hp-dmg>0&&r.cast&&SK[r.cast.ac.id]?.magic&&(r.cast.pb||0)<3){r.cast.pb=(r.cast.pb||0)+1;r.cast.t=Math.min(r.cast.tot,r.cast.t+.4);if(x===S)emit('pop','詠唱受擾','hero','miss');log(cat(x),`${nmOf(x)}受擊分心，「${SK[r.cast.ac.id].n}」的詠唱被延後了。`,0,'dt')}
  whoSt(x).tk+=dmg+ab;x.hp-=dmg;ctb(x,1,dmg+ab);if(d.reflect&&dmg>0){const v=R(dmg*d.reflect),real=Math.min(v,Math.max(0,m.hp+(m.bsh||0)));if(m.bsh>0){const sa=Math.min(m.bsh,v);m.bsh-=sa;m.hp-=Math.max(0,v-sa);if(m.bsh<=0){m.bsh=0;m.bshT=0;mAddDeb(m,{taken:.25},6);log('skill',`✦ ${nmOf(x)}的反彈擊碎了${MON[m.id].n}的能量結界！${MON[m.id].n}露出破綻（承受傷害 +25%，維持 6 秒）！`,1)}}else m.hp-=v;m.kb=x;skSt(x,'refl',1,real);if(x===S)S.st.dmg+=real;else S.st.pdmg+=real}
  // 首領招式附帶抽魔與異常減益
  let spDr=0;if(x.hp>0&&isAoe&&spO&&spO.sk&&spO.sk.sp){spDr=Math.min(R(x.sp),R(d.maxsp*spO.sk.sp));if(spDr>0)x.sp-=spDr}

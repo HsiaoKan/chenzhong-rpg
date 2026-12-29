@@ -64,11 +64,11 @@ const SK={
  quake:{c:'sw',n:'震地斬',el:'地',m:[1.6,.2],sp:[9,1],cast:[.3,0],range:2,hits:1,aoe:lv=>.25+.025*lv,pre:{bash:3}},
  flame:{c:'sw',n:'烈焰劍',el:'火',m:[1.9,.24],sp:[13,1.2],cast:[.5,0],range:1,hits:lv=>1+F(lv/2),pre:{bash:5}},
 
- fire:{c:'mg',n:'火球術',el:'火',m:[1.25,.2],sp:[7,1],cast:[.9,.06],range:9,hits:lv=>1+F(lv/2),magic:1},
- frost:{c:'mg',n:'冰槍術',el:'水',m:[1.45,.22],sp:[9,1],cast:[1.1,.06],range:9,hits:lv=>1+Math.ceil(lv/2),magic:1},
+ fire:{c:'mg',n:'火球術',el:'火',m:[1.25,.2],sp:[7,1],cast:[.9,.06],range:6,hits:lv=>1+F(lv/2),magic:1},
+ frost:{c:'mg',n:'冰槍術',el:'水',m:[1.45,.22],sp:[9,1],cast:[1.1,.06],range:6,hits:lv=>1+Math.ceil(lv/2),magic:1},
  medit:{c:'mg',n:'冥想',pas:1,eff:lv=>({spP:.03*lv,spReg:.1*lv}),desc:lv=>`SP 上限 +${3*lv}%、SP 回復 +${10*lv}%`},
  focus:{c:'mg',n:'法力專注',buff:1,sp:[22,1],dur:[60,6],pre:{medit:2},eff:lv=>({cast:.1+.02*lv}),desc:lv=>`詠唱時間 -${10+2*lv}%`},
- bolt:{c:'mg',n:'落雷術',el:'風',m:[1.85,.28],sp:[14,1.3],cast:[1.5,.08],range:9,hits:lv=>lv,magic:1,preAny:[['fire',3],['frost',3]]},
+ bolt:{c:'mg',n:'落雷術',el:'風',m:[1.85,.28],sp:[14,1.3],cast:[1.5,.08],range:6,hits:lv=>lv,magic:1,preAny:[['fire',3],['frost',3]]},
  heal1:{c:'mg',n:'初級治癒',heal:[.8,.12],sp:[10,1.5],cast:[1,0],pre:{medit:3}},
  echo:{c:'mg',n:'餘音',esc:1,sp:[20,0],cast:[0,0],cd:30,pre:{focus:3},back:lv=>.05+.02*lv},
 
@@ -93,10 +93,10 @@ const SK={
  // 2. 符文守護者（高抗魔盾＋獨家全隊魔盾與高額反傷）
  mshield:{c:'mg',adv:1,r:'tank',n:'魔力護盾',buff:1,absorb:lv=>2+.32*lv,sp:[22,1.5],cd:12,dur:[60,6],pre:{medit:10,focus:10},eff:()=>({}),desc:lv=>`產生可吸收 ${200+32*lv}% MATK 傷害的護盾（破盾且冷卻結束後會自動重補）`},
  runes:{c:'mg',adv:1,r:'tank',n:'符文反射',pas:1,pre:{echo:6},eff:lv=>({reflect:.035*lv,hpP:.05*lv,resAll:.018*lv}),desc:lv=>`反彈受到傷害的 ${R(3.5*lv*10)/10}%、HP +${5*lv}%、全屬性抗性 +${R(1.8*lv*10)/10}%`},
- frostPrison:{c:'mg',adv:1,r:'tank',n:'冰封牢籠',el:'水',m:[1.2,.12],sp:[16,1.2],cast:[.7,0],range:9,hits:lv=>1+F(lv/3),magic:1,pre:{frost:8},thr:4,deb:lv=>({slow:.4+.03*lv}),dDur:6},
+ frostPrison:{c:'mg',adv:1,r:'tank',n:'冰封牢籠',el:'水',m:[1.2,.12],sp:[16,1.2],cast:[.7,0],range:6,hits:lv=>1+F(lv/3),magic:1,pre:{frost:8},thr:4,deb:lv=>({slow:.4+.03*lv}),dDur:6},
  runeArmor:{c:'mg',adv:1,r:'tank',n:'符文鎧甲',buff:1,sp:[22,1.5],dur:[60,6],pre:{mshield:3},eff:lv=>({def:12+3.6*lv,resAll:.06+.018*lv,taken:.06+.01*lv}),desc:lv=>`DEF +${R(12+3.6*lv)}、全屬性抗性 +${R((6+1.8*lv)*10)/10}%、受到傷害 -${6+lv}%`},
  wall:{c:'mg',adv:1,r:'tank',n:'護佑：鐵壁',pbuff:1,sp:[24,1.5],dur:[60,6],pre:{mshield:3},eff:lv=>({taken:.06+.015*lv,resAll:.04+.01*lv}),desc:lv=>`受到傷害 -${R((6+1.5*lv)*10)/10}%、全屬性抗性 +${4+lv}%`},
- gravityLock:{c:'mg',adv:1,r:'tank',n:'重力枷鎖',debuff:1,aoeDeb:1,sp:[20,1.5],cd:10,cast:[.5,0],range:9,pre:{frostPrison:3},thr:140,tauntD:lv=>5+.3*lv,deb:lv=>({slow:.2+.025*lv,atk:.1+.015*lv}),dDur:8},
+ gravityLock:{c:'mg',adv:1,r:'tank',n:'重力枷鎖',debuff:1,aoeDeb:1,sp:[20,1.5],cd:10,cast:[.5,0],range:6,pre:{frostPrison:3},thr:140,tauntD:lv=>5+.3*lv,deb:lv=>({slow:.2+.025*lv,atk:.1+.015*lv}),dDur:8},
  manaSiphon:{c:'mg',adv:1,r:'tank',n:'秘法吸納',buff:1,sp:[22,1.5],dur:[60,6],pre:{runes:4},eff:lv=>({spReg:.25+.05*lv,reflect:.05+.015*lv}),desc:lv=>`SP 回復 +${25+5*lv}%、反彈傷害 +${R((5+1.5*lv)*10)/10}%`},
  manaWard:{c:'mg',adv:1,r:'tank',n:'法力循環',pas:1,pre:{runes:4},eff:lv=>({spReg:.08*lv,spP:.04*lv,def:2.5*lv}),desc:lv=>`SP 回復 +${8*lv}%、SP 上限 +${4*lv}%、DEF +${R(2.5*lv)}`},
  aegis:{c:'mg',adv:1,r:'tank',n:'絕對庇護',pbuff:1,pabsorb:lv=>.6+.1*lv,sp:[45,2],cd:28,dur:[35,3.5],job:35,pre:{runeArmor:5,wall:5},eff:lv=>({taken:.08+.012*lv,reflect:.08+.018*lv,resAll:.015*lv}),desc:lv=>`全隊獲得 ${60+10*lv}% MATK 魔力護盾、減傷 ${R((8+1.2*lv)*10)/10}%、反彈傷害 +${R((8+1.8*lv)*10)/10}%、全抗 +${R(1.5*lv*10)/10}%`},
@@ -137,14 +137,14 @@ const SK={
 
  // 3. 星咒術士（火／水／風／聖／暗五屬多段範圍＋魔傷與 SP 續戰增益）
  star:{c:'mg',adv:1,r:'dps',n:'星辰知識',pas:1,pre:{medit:8,focus:8},eff:lv=>({matkP:.035*lv}),desc:lv=>`MATK +${R(3.5*lv*10)/10}%`},
- meteor:{c:'mg',adv:1,r:'dps',n:'隕星術',el:'火',m:[2.7,.35],sp:[24,2],cast:[1.8,.08],range:9,hits:lv=>2+F(lv/2),magic:1,aoe:lv=>.5+.03*lv,pre:{fire:7}},
+ meteor:{c:'mg',adv:1,r:'dps',n:'隕星術',el:'火',m:[2.7,.35],sp:[24,2],cast:[1.8,.08],range:5,hits:lv=>2+F(lv/2),magic:1,aoe:lv=>.5+.03*lv,pre:{fire:7}},
  reson:{c:'mg',adv:1,r:'dps',n:'元素共鳴',buff:1,sp:[30,2],dur:[60,6],pre:{focus:8},eff:lv=>({mdmg:.1+.025*lv,spReg:.2+.05*lv}),desc:lv=>`魔法傷害 +${R((10+2.5*lv)*10)/10}%、SP 回復 +${20+5*lv}%`},
- blizz:{c:'mg',adv:1,r:'dps',n:'霜華風暴',el:'水',m:[2.5,.32],sp:[24,2],cast:[1.6,.08],range:9,hits:lv=>lv,magic:1,aoe:lv=>.45+.03*lv,pre:{meteor:3,frost:6},deb:lv=>({slow:.15+.015*lv}),dDur:5},
- chainLight:{c:'mg',adv:1,r:'dps',n:'連鎖閃電',el:'風',m:[2.5,.32],sp:[25,2],cast:[1.2,.05],range:9,hits:lv=>2+F(lv*.8),magic:1,aoe:lv=>.5+.03*lv,pre:{meteor:3,bolt:6}},
- arcBolt:{c:'mg',adv:1,r:'dps',n:'星輝射線',el:'聖',m:[2.4,.3],sp:[22,1.8],cast:[1.1,.04],range:9,hits:lv=>2+F(lv/2),magic:1,aoe:lv=>.45+.03*lv,pre:{reson:3}},
+ blizz:{c:'mg',adv:1,r:'dps',n:'霜華風暴',el:'水',m:[2.5,.32],sp:[24,2],cast:[1.6,.08],range:5,hits:lv=>lv,magic:1,aoe:lv=>.45+.03*lv,pre:{meteor:3,frost:6},deb:lv=>({slow:.15+.015*lv}),dDur:5},
+ chainLight:{c:'mg',adv:1,r:'dps',n:'連鎖閃電',el:'風',m:[2.5,.32],sp:[25,2],cast:[1.2,.05],range:5,hits:lv=>2+F(lv*.8),magic:1,aoe:lv=>.5+.03*lv,pre:{meteor:3,bolt:6}},
+ arcBolt:{c:'mg',adv:1,r:'dps',n:'星輝射線',el:'聖',m:[2.4,.3],sp:[22,1.8],cast:[1.1,.04],range:5,hits:lv=>2+F(lv/2),magic:1,aoe:lv=>.45+.03*lv,pre:{reson:3}},
  overload:{c:'mg',adv:1,r:'dps',n:'魔力超載',buff:1,sp:[34,2],dur:[60,6],pre:{reson:4},eff:lv=>({matkP:.08+.02*lv,cast:.06+.01*lv}),desc:lv=>`MATK +${8+2*lv}%、詠唱時間 -${6+lv}%`},
  manaFlow:{c:'mg',adv:1,r:'dps',n:'魔泉湧流',buff:1,sp:[28,1.5],dur:[60,6],pre:{star:4},eff:lv=>({spReg:.3+.06*lv,spCut:.05+.015*lv,crit:3+.9*lv}),desc:lv=>`SP 回復 +${30+6*lv}%、技能 SP 消耗 -${R((5+1.5*lv)*10)/10}%、爆擊率 +${R((3+.9*lv)*10)/10}%`},
- supernova:{c:'mg',adv:1,r:'dps',n:'星蝕崩落',el:'暗',m:[6.5,.8],sp:[65,4],cast:[2.4,.08],range:9,hits:lv=>4+lv,cd:22,magic:1,aoe:()=>.75,job:35,pre:{arcBolt:5,overload:5}},
+ supernova:{c:'mg',adv:1,r:'dps',n:'星蝕崩落',el:'暗',m:[6.5,.8],sp:[65,4],cast:[2.4,.08],range:5,hits:lv=>4+lv,cd:22,magic:1,aoe:()=>.75,job:35,pre:{arcBolt:5,overload:5}},
 
  // ── 二轉輔助（各 9 招，0 攻擊技：三派系互不重疊）──
  // 1. 戰旗統帥（前中排攻防戰旗＋物理護盾＋群體破防＋比例群補）
@@ -166,7 +166,7 @@ const SK={
  revive:{c:'mg',adv:1,r:'sup',n:'復活術',rev:lv=>.4+.05*lv,sp:[38,0],cast:[2,0],cd:15,pre:{heal2:5}},
  sanctuary:{c:'mg',adv:1,r:'sup',n:'聖域',pbuff:1,sp:[28,1.5],dur:[60,6],pre:{bless:3},eff:lv=>({regen:.25+.05*lv,taken:.05+.01*lv,resAll:.01*lv}),desc:lv=>`HP 回復 +${25+5*lv}%、受到傷害 -${5+lv}%、全屬性抗性 +${lv}%`},
  holyWard:{c:'mg',adv:1,r:'sup',n:'聖光壁壘',pbuff:1,pabsorb:lv=>.45+.08*lv,sp:[32,1.8],cd:24,dur:[45,4.5],pre:{bless:4},eff:lv=>({aoeRed:.05+.012*lv}),desc:lv=>`全隊獲得 ${45+8*lv}% MATK 護盾、首領大招與蓄力減傷 +${R((5+1.2*lv)*10)/10}%`},
- penance:{c:'mg',adv:1,r:'sup',n:'懺悔烙印',debuff:1,aoeDeb:1,sp:[18,1.2],cd:10,cast:[.5,0],range:9,pre:{grace:4},deb:lv=>({atk:.12+.018*lv}),dDur:10},
+ penance:{c:'mg',adv:1,r:'sup',n:'懺悔烙印',debuff:1,aoeDeb:1,sp:[18,1.2],cd:10,cast:[.5,0],range:6,pre:{grace:4},deb:lv=>({atk:.12+.018*lv}),dDur:10},
  miracle:{c:'mg',adv:1,r:'sup',n:'晨鐘奇蹟',heal:[.42,.048],ratio:1,all:1,revAll:1,cleanse:1,sp:[70,3.5],cd:34,cast:[1.3,0],job:35,pre:{mass:5,revive:5}},
 
  // 3. 吟遊詩人（節奏攻速＋最強回魔回血＋獨家豐收＋最強全場易傷破防；0 補血 0 護盾）
@@ -612,7 +612,7 @@ const EXP_J2=[9430000, 9770000, 10200000, 10500000, 10900000, 11400000, 11800000
 // 等級上限：補充包擴充時改 LV_CAP，並在 EXP_B 後面補上新等級的經驗值（還沒補的等級先用最後一級每級 ×1.06 暫代）
 const LV_CAP=99;
 // 版本：存檔格式改變時 SAVE_V +1，並在 ui.js 的 MIGR 加一段轉換；GAME_VER 只用來顯示
-const GAME_VER='0.89.1',SAVE_V=16;
+const GAME_VER='0.89.2',SAVE_V=16;
 const bNext=(lv,reb)=>{const base=lv<=EXP_B.length?EXP_B[Math.max(1,lv)-1]:R(EXP_B[EXP_B.length-1]*1.06**(lv-EXP_B.length));return base};
 const hitsOf=(sk,lv)=>typeof sk.hits==='function'?sk.hits(lv):(sk.hits||1);
 const skMul=(sk,lv)=>sk.m[0]+sk.m[1]*lv, skSP=(sk,lv)=>R(sk.sp[0]+sk.sp[1]*lv);
