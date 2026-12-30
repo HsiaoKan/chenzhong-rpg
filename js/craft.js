@@ -155,12 +155,14 @@ function smithGearHTML(ok){
  return`${res}${smFxSeg()}<div class="smw"><div class="smsl" role="group" aria-label="選擇裝備">${list}</div><div class="smbench">${bench}</div></div>`;
 }
 
+// 一次強化到 +4：這幾級一定成功，直接把剩下幾次的費用加起來
+const REF_SAFE=4,ref4Cost=k=>{let n=0,st=0,z=0;for(let r=rf(k);r<REF_SAFE;r++){n++;st+=refStone(r);z+=refFee(IT(k).lv||1,r)}return{n,st,z}};
 function refineOneHTML(s,k,ok){
  if(s==='acc1'||s==='acc2')return'<p class="sub">飾品不能強化，可以切換到「插卡」「附魔」或「重鑄與升品」。</p>';
  const r=rf(k);
  if(r>=REF_MAX)return`<p><span class="pill gd">已達最高 +${REF_MAX}</span></p>`;
  const rate=REF_RATE[r],st=refStone(r),hc=refCore(r),fee=refFee(IT(k).lv||1,r);
- return`<div class="row" style="border:0;padding:4px 0"><div class="g"><b>${nm(k)}</b> → <b>${nm(setRf(k,r+1))}</b><br><small>強化後：${eqDesc(setRf(k,r+1))}</small><br><small>成功率 ${R(rate*100)}%</small> <span class="rate"><i style="width:${rate*100}%"></i></span><br><small>花費：${matLk('stone')} ×${st}、${hc?`<span class="${own('lordheart')<hc?'warnt':''}">${matLk('lordheart')} ×${hc}</span>、`:''}${fee.toLocaleString()} 銀鐘幣</small></div>${B('refine',`強化至 +${r+1}`,`data-k="${s}"`,!ok||own('stone')<st||own('lordheart')<hc||S.zeny<fee,'btn pri')}</div>
+ return`<div class="row" style="border:0;padding:4px 0"><div class="g"><b>${nm(k)}</b> → <b>${nm(setRf(k,r+1))}</b><br><small>強化後：${eqDesc(setRf(k,r+1))}</small><br><small>成功率 ${R(rate*100)}%</small> <span class="rate"><i style="width:${rate*100}%"></i></span><br><small>花費：${matLk('stone')} ×${st}、${hc?`<span class="${own('lordheart')<hc?'warnt':''}">${matLk('lordheart')} ×${hc}</span>、`:''}${fee.toLocaleString()} 銀鐘幣</small></div>${B('refine',`強化至 +${r+1}`,`data-k="${s}"`,!ok||own('stone')<st||own('lordheart')<hc||S.zeny<fee,'btn pri')}</div>${(c=>c.n<2?'':`<div class="row ref4"><div class="g"><b>一次強化到 +${REF_SAFE}</b> <small>連續 ${c.n} 次，每次都一定成功</small><br><small>強化後：${eqDesc(setRf(k,REF_SAFE))}</small><br><small>共花費：<span class="${own('stone')<c.st?'warnt':''}">${matLk('stone')} ×${c.st}</span>、<span class="${S.zeny<c.z?'warnt':''}">${c.z.toLocaleString()} 銀鐘幣</span></small></div>${B('refine4',`一次到 +${REF_SAFE}`,`data-k="${s}"`,!ok||own('stone')<c.st||S.zeny<c.z,'btn pri')}</div>`)(ref4Cost(k))}
   <label class="ck"><input type="checkbox" data-s="useGuard" ${(smGuard??S.set.useGuard)?'checked':''}> 失敗時自動使用 ${matLk('guard')} 不降級（持有 ${own('guard')} 張）</label>`;
 }
 

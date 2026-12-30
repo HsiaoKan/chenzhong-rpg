@@ -6,7 +6,13 @@ const PK_ATK=.35,PK_ATKM=.5,PK_NEAR=7,PK_AG=.4,PK_HELP=.5,PK_HR=7,PK_AOE=5,MC_ST
 // 圍攻數量不設上限：看到隊伍的主動怪都會衝過來，拉太多就會爆走
 const pkMax=()=>999;
 // 這麼多隻同時圍攻就算爆走
-const PK_RIOT=8;
+const PK_RIOT=8,RIOT=[PK_RIOT,20,40,80];
+// 圍攻的變化寫進冒險手記：爆走每衝過一階寫一次（一分鐘內同一階不重複）、平息時寫最多幾隻；一般包圍最多一分鐘寫一次
+function pkLog(n){const r=A.rio||(A.rio={k:0,mx:0,s:0,t:-1e9,rt:-1e9,lk:0}),k=RIOT.filter(v=>n>=v).length;
+ if(k>r.k){r.k=k;if(k>r.lk||S.gt-r.rt>60){r.rt=S.gt;r.lk=k;log('warn',`魔物爆走！${n} 隻魔物同時圍攻！`,1)}}
+ if(r.k){r.mx=Math.max(r.mx,n);if(n<5){if(S.hp>0)log('sys',`魔物爆走平息了，最多同時被 ${r.mx} 隻圍攻。`);r.k=r.mx=0}}
+ else if(n>=2){if(!r.s&&S.gt-r.t>60){r.t=S.gt;log('warn',`陷入包圍：另有 ${n} 隻魔物圍攻。`)}r.s=1}
+ else r.s=0}
 // 新手地圖的魔物比較少互相幫忙，爆走的機率低一點
 const helpK0=lvT([[15,.35],[40,1]]),helpK=e=>helpK0(MON[e.id].lv);
 // 範圍傷害波及得到：目標 2 格內；已經圍上來的擠在一起，放寬到 PK_AOE 格
@@ -24,7 +30,7 @@ function pkWound(){if(pkOff()||pkBoss())return;for(const e of A.mons)if(pkHurt(e
 function pkBusy(){pkLive();pkWound();return A.pk.length}
 // 受了傷卻沒倒下就離開的，手記寫一行；不寫的話看起來像被打死了卻沒有經驗
 const pkGone=(e,why)=>{if(!Q&&pkHurt(e))log('battle',`${mName(e)}還沒倒下，${why}，沒有經驗。`)};
-function pkClear(why){if(why)for(const e of A.pk||[])if(e!==A.mon)pkGone(e,why);A.pk=[];A.tire=false}
+function pkClear(why){if(A.rio)A.rio.k=A.rio.mx=A.rio.s=0;if(why)for(const e of A.pk||[])if(e!==A.mon)pkGone(e,why);A.pk=[];A.tire=false}
 function pkJoin(e,why){if(pkOff()||pkBoss()&&!e.slave||e===A.mon||e.dead||!(e.hp===undefined||e.hp>0)||e.kind==='boss'||!eligible(e))return false;const L=A.pk||(A.pk=[]);if(L.includes(e)||L.length>=pkMax())return false;
  if(!e.splashed){prepMon(e);e.splashed=true}
  const ini=softTarget(e),back=living().length>1&&formSlot(ini)>0;
@@ -39,6 +45,7 @@ function softTarget(e){const lv=living();if(lv.length<=1)return lv[0]||S;
 // 目標的位置：主角在 S.px,S.py；有獨立交戰位置的傭兵用 rt(x).at
 const mcAt=x=>x!==S&&rt(x).at||[S.px,S.py];
 function pkStep(dt,D){if(pkOff()){if(A.pk&&A.pk.length)pkClear();return}
+ pkLog((A.pk||[]).length);
  const m=A.mon;A.pkT=(A.pkT||0)+dt;if(A.pkT>=.5){A.pkT=0;
   pkLive();pkWound();
   // 想休息時不再引來新的，打完眼前的就坐下；密集型獵場更容易觸發群怪圍攻

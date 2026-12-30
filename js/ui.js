@@ -184,6 +184,19 @@ let ibArm='';   // 批次賣出／分解要按兩次才執行
 const pickClr=()=>{invPick.clear();stPick.clear();ibArm=''};
 // 「全選」不會選到的：鎖定、裝備組、插了卡片、特有秘寶、傳說品質
 const pickSafe=k=>{const it=IT(k);return!S.lock[k]&&!loIn(k)&&!it.uniq&&!(it.t==='eq'&&(gi(k).cards.length||qOf(k)>=4||refKeep(k)))};
+// 按下「全選」後跳出的說明：選了什麼、哪些沒選到、為什麼。做任何其他動作就收起來
+let allNote=null;
+const ALL_WHY=[['lock','已鎖定'],['lo','裝備組正在用'],['uniq','首領特有秘寶'],['crd','插了卡片'],['leg','傳說品質'],['ref','強化過（+1 以上）'],['up','主角或傭兵穿了會更好的裝備']];
+// 「全選」實際會選的：再扣掉隊伍裡有人穿了會更好的
+const pickAll=k=>pickSafe(k)&&!upWho(k).length;
+const allWhy=k=>{const it=IT(k),e=it.t==='eq';return S.lock[k]?'lock':loIn(k)?'lo':it.uniq?'uniq':e&&gi(k).cards.length?'crd':e&&qOf(k)>=4?'leg':e&&refKeep(k)?'ref':'up'};
+function allNoteMk(src,L){const c={};for(const k of Object.keys(src==='stor'?S.stor:S.inv))if(invPass(k)&&!pickAll(k)){const w=allWhy(k);c[w]=(c[w]||0)+1}
+ return{src,n:L.length,c,f:iflOn().length>0||invF!=='all'}}
+function allNoteHTML(src){const N=allNote;if(!N||N.src!==src)return'';
+ return`<div class="aln" role="status"><p><b>${N.n?`已選 ${N.n} 種`:'沒有可以全選的物品'}</b>${N.f?'（只限目前分類與篩選看得到的）':''}</p>
+  <p>下面這幾種<b>不會</b>被全選，要處理請自己勾：</p><ul>${ALL_WHY.map(([w,t])=>{const off=w==='ref'&&!S.set.keepRef;return`<li class="${off?'dn':''}">${off?`${t}：你關閉了保留，<b>會被選到</b>`:t+(N.c[w]?`<b>（這次略過 ${N.c[w]} 種）</b>`:'')}</li>`}).join('')}</ul>
+  <p class="sub">其餘都會選，包含材料、卡片和回復品。再按一次「全選」就取消。</p>
+  <div class="crow"><button type="button" class="btn sm" data-p="set" data-tidy="1">強化保留設定</button>${B('ibnote','知道了','',false,'btn sm pri')}</div></div>`}
 const THEME_KEY='cz_theme',RAIL_KEY='cz_rail';
 function curTheme(){return document.documentElement.dataset.theme==='dark'?'dark':'light'}
 function applyTheme(t){
@@ -235,14 +248,18 @@ function wpHintHTML(){const h=wpHint();if(!h)return'';
   return`<div class="wpr"><div class="wph">${itIcon(k)}<div class="g">${matLk(k,`<b>${I.n}</b>`)} <small>Lv ${I.lv}・${I.atk?`ATK ${I.atk}`:`MATK ${I.matk}`}・${I.hd===2?'雙手':'單手'}</small></div></div>${inB?'<p class="sub"><b>行囊裡就有一把</b>，按上面的「自動裝備」就能比較並換上。</p>':inS?'<p class="sub"><b>倉庫裡有一把</b>，在城裡按上面的「自動裝備」就能比較並換上。</p>':''}
   ${src?`<p class="sub">掉落：${MAPS[src.map].n}的${src.boss?'首領':''}${MON[src.mon].n}（${src.rate>=.01?`${R(src.rate*100)}%`:`約 ${(R(1/src.rate/100)*100).toLocaleString()} 隻掉 1 把`}）</p>`:(dropIndex()[k]||[]).length?'<p class="sub">會掉這把武器的獵場等級還太高，點名稱可以看出處。</p>':''}${r?`<p class="sub">製作：${matTxt(r)}</p>`:''}${I.buy?`<p class="sub">市集：${I.buy.toLocaleString()} 銀鐘幣</p>`:''}
   <div class="crow">${src?B('hunt',`前往${MAPS[src.map].n}`,`data-k="${src.map}"`,busy()||S.map===src.map||!!(S.pt&&S.pt.map!==src.map),'btn sm'):''}${r?B('wpcraft','去鍛造坊製作',`data-k="${S.cls}" data-n="${!S.mc&&I.lv>=S.blv-15?1:0}"`,false,'btn sm pri'):''}</div></div>`}).join('')}</section>`}
+// 裝備屬於哪一套：身上的列出每階效果，行囊裡的寫換上後有幾件
+function setLine(k,s,full){const i=SET_OF[bid(k)];if(i==null)return full?'<small class="setl">不屬於任何套裝</small>':'';
+ const st=SETS[i],eq={...S.eq,[s]:k};if(two(eq.rh)&&s==='rh')eq.lh=null;const n=setCount(eq)[i]||0,T=Object.keys(st.fx).map(Number).sort((a,b)=>a-b),mx=T[T.length-1];
+ return`<small class="setl">◈ <b>${st.n}套裝</b>（${full?'身上':'換上後'} ${n}/${mx} 件）${full?T.map(t=>`<span class="${n>=t?'up':'sub'}">${n>=t?'✓':'・'} ${t} 件：${fxText(st.fx[t])}</span>`).join('')+B('lksetgo','查看整套',`data-k="${i}"`):''}</small>`}
 function eqPanel(){const slot=s=>{const k=S.eq[s],held=s==='lh'&&two(S.eq.rh);
   return`<button class="sl${k?'':' empty'}" data-a="eqsel" data-k="${s}" aria-pressed="${eqSel===s}">${k?itIcon(k,34):held?itIcon(S.eq.rh,34):'<span class="iti ph"></span>'}<span class="slt"><small>${SLOTN[s]}</small><b>${k?nm(k):held?'雙手武器佔用':S.mc&&eqOf(S)[s]?`自備・${nm(eqOf(S)[s])}`:'空'}</b></span></button>`};
  let h=eqAutoHTML()+wpHintHTML()+`<div class="pd"><div class="col">${['head','body','legs','foot'].map(slot).join('')}</div><div class="fig">${bigPic(heroPic(S.cls,S.g,S.adv,S.route,false,S))}</div><div class="col">${['lh','rh','acc1','acc2'].map(slot).join('')}</div></div>`+setInfo();
  const s=eqSel,cur=S.eq[s],held=s==='lh'&&two(S.eq.rh);
- h+=`<div class="row">${cur?itIcon(cur):''}<div class="g"><small>${SLOTN[s]}・目前</small><br><b>${cur?nm(cur):held?'（雙手武器佔用中）':S.mc&&eqOf(S)[s]?`自備的${nm(eqOf(S)[s])}`:'（空）'}</b>${cur?` <small>${eqDesc(cur)}</small>`:''}</div>${cur?B('uneq','取下',`data-k="${s}"`):''}</div>`;
+ h+=`<div class="row">${cur?itIcon(cur):''}<div class="g"><small>${SLOTN[s]}・目前</small><br><b>${cur?nm(cur):held?'（雙手武器佔用中）':S.mc&&eqOf(S)[s]?`自備的${nm(eqOf(S)[s])}`:'（空）'}</b>${cur?` <small>${eqDesc(cur)}</small>${setLine(cur,s,true)}`:''}</div>${cur?B('uneq','取下',`data-k="${s}"`):''}</div>`;
  const list=Object.keys(S.inv).filter(k=>{const it=IT(k);return it.t==='eq'&&fits(it,s)&&(!it.cls||it.cls===S.cls)}).sort((a,b)=>(S.blv<IT(a).lv)-(S.blv<IT(b).lv)||IT(b).lv-IT(a).lv);
  h+=list.map(k=>{const it=IT(k),lock=S.blv<it.lv,blk=it.slot==='shield'&&two(S.eq.rh),n=s==='acc2'?2:s==='acc1'?1:0;
-  return`<div class="cand"><div class="ci">${itIcon(k)}<div><b>${nm(k)}</b>${S.inv[k]>1?` ×${S.inv[k]}`:''}<br><small class="sub">${eqDesc(k)}</small></div></div><div class="dl">${lock?`<span class="dn">需要 Lv ${it.lv}</span>`:blk?'<span class="dn">右手是雙手武器</span>':eqDiff(s,k)}</div>${B('equip','換上',`data-k="${k}"${n?` data-n="${n}"`:''}`,lock||blk)}</div>`}).join('')
+  return`<div class="cand"><div class="ci">${itIcon(k)}<div><b>${nm(k)}</b>${S.inv[k]>1?` ×${S.inv[k]}`:''}<br><small class="sub">${eqDesc(k)}</small>${setLine(k,s)}</div></div><div class="dl">${lock?`<span class="dn">需要 Lv ${it.lv}</span>`:blk?'<span class="dn">右手是雙手武器</span>':eqDiff(s,k)}</div>${B('equip','換上',`data-k="${k}"${n?` data-n="${n}"`:''}`,lock||blk)}</div>`}).join('')
   ||`<p class="sub">行囊裡沒有能放進「${SLOTN[s]}」的裝備。</p>`;
  return h}
 function eqDesc(k){return eqParts(k).join('・')}
@@ -402,6 +419,8 @@ const IMAP={red:['potion','#d23c3c'],orange:['potion','#e08a1e'],elixir:['potion
  pearl:['gem','#7fb3c8'],bellr:['ore','#8a6f4a'],volt:['crystal','#d9c24a'],plume:['feather','#4a5f9a'],dusk:['dust','#7a4a6a'],bellc:['crystal','#c9b27a'],
  ac14:['earring'],cr_fire:['crystal','#d4552b'],cr_water:['crystal','#2f78c4'],cr_wind:['crystal','#24977a'],cr_earth:['crystal','#9a6a35'],cr_holy:['crystal','#b8902a'],cr_dark:['crystal','#5a3d7a'],rp_fire:['potion','#d4552b'],rp_water:['potion','#2f78c4'],rp_wind:['potion','#24977a'],rp_earth:['potion','#9a6a35'],rp_holy:['potion','#b8902a'],rp_dark:['potion','#5a3d7a'],sc_exp:['tablet','#a7760a'],sc_drop:['tablet','#3a9a5b'],fd_meat:['meat','#9a4a2a'],fd_soup:['berry','#8a6a3a'],fd_stew:['shell','#6a7a5a'],en_fire:['crystal','#d4552b'],en_water:['crystal','#2f78c4'],en_wind:['crystal','#24977a'],en_earth:['crystal','#9a6a35'],en_holy:['crystal','#b8902a'],en_dark:['crystal','#5a3d7a'],powder:['dust','#8a8f9a'],guard:['tablet','#3b6aa0'],lordheart:['heart','#ba5f4f'],hammer:['ore','#706358'],lhammer:['ore','#b8691a'],ac15:['heartgem'],ac16:['ring'],hd8:['helmet'],hd9:['circlet'],ar8:['armor'],ar9:['cloak'],ar10:['armor']};
 // 個別指定存倉／賣出時的「身上留幾個」
+// 「全部存入」每種要存幾個：材料扣掉指定要留的；補給品（回復品與增益道具）留下身上要用的
+const depQ=(k,t)=>{const I=IT(k),u=I.t==='use'||I.t==='buff';if(t==='use'?!u:I.t!==t)return 0;return Math.max(0,S.inv[k]-(t==='mat'?irKeep(k):u?Math.max(supTo(k),irKeep(k),S.set.useKeep):0))};
 const keepBox=(k,g='')=>{const r=S.irule[k];return r==='stor'||r==='sell'?`<label class="mkeep">身上留 <input class="num" type="number" inputmode="numeric" id="mk-${g}-${esc(k)}" data-a="ikeep" data-k="${k}" min="0" max="9999" value="${irKeep(k)}"> 個，其餘${r==='stor'?'存倉':'賣出'}</label>`:''};
 // 地區材料的圖示
 Object.assign(IMAP,{dewdrop:['goo','#4a9ac0'],lilyp:['leaf','#4f8a4a'],moldch:['cheese','#b0902f'],wax:['candle','#c09a4a'],grain:['wheat','#b8902a'],millgear:['gear','#7a6135'],reed:['reed','#6f8a45'],birch:['bark','#8c7f6a'],incense:['incense','#9a6a8a'],relic:['bone','#a08a55'],seapearl:['pearl','#6f9db0'],kelp:['kelp','#3f7a55'],sand:['dust','#c0703a'],scale:['scales','#b06a35'],galeplume:['feather','#24977a'],brine:['crystal','#7a9ab0'],ember:['ember','#d4552b'],obsid:['ore','#3f3a4a'],rotwood:['bark','#6a5038'],soulf:['ember','#5a6fa8'],coral:['coral','#c8504a'],nacre:['shell','#9a86a8'],lumen:['crystal','#d0a02f'],holyoil:['flask','#b8902a'],bloomp:['petal','#b06aa0'],nectar:['flask','#c08a2e'],riftem:['ember','#a8402a'],brimst:['ore','#b0a030'],tombbone:['bone','#7f7768'],gravesoil:['dust','#5f5040'],crystl:['gem','#5a7ab8'],geode:['core','#7a5a9a'],frostc:['crystal','#5fa8c8'],snowfur:['fur','#7f95a5'],phfeath:['feather','#c8502a'],cinder:['ember','#c0651a'],thinwing:['thinwing','#6a9a9a'],silk:['web','#7f8790'],bfeather:['feather','#3a3a42'],boarmeat:['meat','#a8503a'],silverscale:['scales','#6f8aa0'],stonechip:['ore','#7f7f7a'],elytra:['shell','#b0502a'],eelskin:['hide','#4a4a68'],serpscale:['scales','#2f8a8a'],wfeather:['feather','#a09a80'],houndfang:['fang','#6a5a55'],crochide:['hide','#5f7a40'],mothdust:['dust','#8a7a9a'],gust:['amulet','#b8902a'],seal_r1:['coin','#c88a2e'],seal_r2:['coin','#2f78c4'],seal_r3:['coin','#8a46b8'],u_triad:['crown','#b8691a']});
@@ -652,11 +671,11 @@ const PANELS={
   let main='';
   if(invTab==='stor'){
    main+=svcGate('stor');const all=src=>B('iball','全選'+(fOn?'符合的':''),`data-k="${src}"`);
-   main+=`<div class="ish"><b>倉庫 <small>${storUsed()} / ${STOR_CAP} 格<span class="hidm">・各城共用、不佔負重</span></small></b><span>${all('stor')}</span></div>`+oldBar()+grid(S.stor,'stor',none('倉庫裡'));
-   main+=`<div class="ish"><b>行囊</b><span>${all('bag')}${fOn?B('depFil',`存入符合的 ${fBag.length} 種`,'',!storOK||!fBag.length):[['mat','材料'],['eq','裝備'],['card','卡片']].map(([t,x])=>B('depAll',`${x}全部存入`,`data-k="${t}"`,!storOK||!Object.keys(S.inv).some(k=>IT(k).t===t))).join('')}</span></div>`+grid(S.inv,'bag',none('行囊裡'));
+   main+=`<div class="ish"><b>倉庫 <small>${storUsed()} / ${STOR_CAP} 格<span class="hidm">・各城共用、不佔負重</span></small></b><span>${all('stor')}</span>${allNoteHTML('stor')}</div>`+oldBar()+grid(S.stor,'stor',none('倉庫裡'));
+   main+=`<div class="ish"><b>行囊</b><span>${all('bag')}${fOn?B('depFil',`存入符合的 ${fBag.length} 種`,'',!storOK||!fBag.length):[['mat','材料'],['eq','裝備'],['card','卡片'],['use','補給品']].map(([t,x])=>B('depAll',t==='use'?'多的補給品存入':`${x}全部存入`,`data-k="${t}"`,!storOK||!Object.keys(S.inv).some(k=>depQ(k,t)>0))).join('')}</span>${allNoteHTML('bag')}</div>`+grid(S.inv,'bag',none('行囊裡'));
   }else{
    const jk=junk(),jm=junk0().length-jk.length,arm=k=>cleanArm===k+junkSig(jk),jz=jk.reduce((a,k)=>a+IT(k).price*S.inv[k],0),jn=jk.reduce((a,k)=>a+S.inv[k],0);
-   main+=`<div class="ish ishb"><small>勾選${lsOn()?'左邊':'左上角'}的方框，就能一次賣出、分解或存倉。</small><span>${B('iball','全選'+(fOn?'符合的':''),'data-k="bag"')}</span></div>`;
+   main+=`<div class="ish ishb"><small>勾選${lsOn()?'左邊':'左上角'}的方框，就能一次賣出、分解或存倉。</small><span>${B('iball','全選'+(fOn?'符合的':''),'data-k="bag"')}</span>${allNoteHTML('bag')}</div>`;
    main+=grid(S.inv,'bag',Object.keys(S.inv).length?none('行囊裡'):'行囊是空的。');
    main+=`<div class="ish"><span class="sub">${jk.length?`有 ${jn} 件裝備比身上的差或用不到（已鎖定、裝備組、插卡${S.set.keepRef?'與已強化':''}的不算）。`:'沒有比身上差的舊裝備。'}${jm?`替傭兵留下 ${jm} 種。`:''}</span><span class="crow">${shopOK?B('clean',arm('sell')?`確定賣出 ${jn} 件（${jz.toLocaleString()} 銀鐘幣）`:'賣掉這些','',!jk.length,arm('sell')?'btn sm hot':'btn sm'):''}${smithOK?B('clean',arm('salv')?`確定分解 ${jn} 件？`:'分解這些','data-k="salv"',!jk.length,arm('salv')?'btn sm hot':'btn sm'):''}</span></div>`}
   // 詳情
@@ -760,7 +779,7 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
      
      +`<div class="potord"><span>倉庫滿了（${STOR_CAP} 格）時<small>倉庫裡已有同款（可堆疊）的材料與卡片仍會照常存入；卡片、特有秘寶、傳說裝備與首領稀有材料一律保護留存，不會被溢倉賣掉或分解</small></span>${auSeg2('storFull',s.storFull||'salv',[['salv','溢倉改分解'],['sell','溢倉改賣出'],['skip','不存倉繼續'],['stop','停止掛機']])}</div>`
      +ck('storCl','倉庫快滿時，自動分解過時的裝備',`超過 ${STOR_CAP*ST_HI} 格時，從最舊的開始分解，清到 ${STOR_CAP*ST_LO} 格；只動隊伍裡沒人用得到的，鎖定、裝備組、插卡、強化過、秘寶和傳說不會動`)
-     +`<div class="rules${s.tidy?'':' off'}">`+rr('mat','材料','怪物掉落的素材（下方可逐項設定）')+rr('ref','淬火石','強化裝備用')+rr('card','卡片','存倉後，鍛造坊一樣可以直接拿來插入和兌換',['keep','stor'])+PANELS.matList()
+     +`<div class="rules${s.tidy?'':' off'}">`+rr('mat','材料','怪物掉落的素材（下方可逐項設定）')+rr('ref','淬火石','強化裝備用')+rr('use','回復品','藥水、野莓、旅人聖牌')+rr('buff','增益道具','料理、抗性藥水、增益卷軸')+((ru.use!=='keep'||ru.buff!=='keep')?num('useKeep','補給品每種身上留幾個<small>超過的才存倉或賣出；「補給」裡設定要補到更多的，以補給為準。存倉的回城時會先從倉庫拿回來補足</small>',999,'個'):'')+rr('card','卡片','存倉後，鍛造坊一樣可以直接拿來插入和兌換',['keep','stor'])+PANELS.matList()
      +`<div class="rhd rspan">裝備：依品質<small>${s.upKeep?'比身上好的先存倉，其他照這裡的設定':'完全照這裡的設定處理，比身上好的也一樣；想留的請鎖定，或開啟自動換裝'}。先看品質；選「${s.afOn?'看詞條':'看等級'}」就改用下面的規則</small></div>`
      +[1,2,3,4].map(i=>`<div class="srow rule"><span><i class="rdot" style="background:${QC[i]}"></i>${QN[i]}</span>${qseg(i)}</div>`).join('')
      +`<div class="rhd rspan">裝備：依等級<small>一般品質，以及上面選「看等級」的品質</small></div>`
@@ -816,7 +835,7 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
     <div class="row" style="border-bottom:0;padding-bottom:0"><div class="g"><b>重新開始</b><br><small>刪除這個瀏覽器裡的角色與進度。</small></div>${B('wipe',resetArm?'再按一次就會刪除':'刪掉角色、從頭來過','',false,'btn')}</div>
    </section>
   </div>`},
- help(){return`<a class="btn pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:10px" href="https://claude.ai/artifact/P6bonLoP7ze4c1bvt3vf87" target="_blank" rel="noopener">開啟晨鐘地誌，查魔物、掉落與裝備資料</a><p class="sub">單機原型（版本 ${GAME_VER}）：世界觀、怪物與數值皆為原創範例，進度只存在這個瀏覽器裡。</p><h3>怎麼玩</h3><p>按「出發冒險」後，角色和隊友會自動找怪、施放技能、撿東西。你要做的是：分配屬性點、學技能、換裝備、強化、雇用傭兵、挑獵場。沒有每日任務，也沒有非做不可的事，想掛多久、掛在哪裡都由你決定。關掉網頁再回來，會依離開的時間補算最多 24 小時的離線收益，一進遊戲就會列出這段時間的稀有物、經驗值和銀鐘幣收入。</p>
+ help(){return`<a class="btn pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:10px" href="https://claude.ai/artifact/P6bonLoP7ze4c1bvt3vf87" target="_blank" rel="noopener">開啟晨鐘地誌，查魔物、掉落與裝備資料</a><p class="sub">單機原型（版本 ${GAME_VER}）：世界觀、怪物與數值皆為原創範例，進度只存在這個瀏覽器裡。</p><h3>怎麼玩</h3><p>按「出發冒險」（或在「獵場」挑好地方後按「出發並開始冒險」）後，角色和隊友會自動找怪、施放技能、撿東西。你要做的是：分配屬性點、學技能、換裝備、強化、雇用傭兵、挑獵場。沒有每日任務，也沒有非做不可的事，想掛多久、掛在哪裡都由你決定。關掉網頁再回來，會依離開的時間補算最多 24 小時的離線收益，一進遊戲就會列出這段時間的稀有物、經驗值和銀鐘幣收入。</p>
   <h3>獵場與移動</h3><p class="sub">每張獵場都是你和隊友專屬的，不會有其他冒險者來搶怪；只有城市是大家共用的。怪物被打倒後約 8～14 秒會在遠一點的地方重生，新怪常生在別隻怪旁邊。角色在地圖上移動：冒險時自動走向最近的怪物（「獵場」裡設成不打的會略過），主動怪看到隊伍就會衝過來（新手地圖 5 格，Lv 40 起 9 格，中間有障礙就看不到）。暫停冒險時，左鍵點地圖或小地圖移動，點怪物上前攻擊，走到地圖邊緣的傳送點（綠色菱形）換地圖，方向鍵可以逐格移動。只要人在城裡，隨時都能使用市集、鍛造和倉庫，點地圖上的 NPC（金色圓點）也能打開。小地圖可以放大或收合。</p>
   <h3>成群的魔物</h3><p class="sub">被波及卻沒倒下的魔物、附近的主動魔物（包含被打鬥驚動的主動魔物），都會圍上來一起攻擊；非主動魔物若沒受到波及或攻擊不會主動出手。圍攻的數量<b>沒有上限</b>，動靜越大引來越多，${PK_RIOT} 隻以上就是<b>魔物爆走</b>：畫面最多畫出 4 隻，實際數量看上方的文字。圍上來的每一隻，攻擊只有正面那隻的 ${R(PK_ATK*100)}%（帶傭兵時 ${R(PK_ATKM*100)}%）。圍上來的擠在一起，比較容易被範圍技能波及；打倒眼前這隻後，會先對付牠們。受了傷的會一直追打，要全部打完隊伍才會坐下休息；首領戰只會有牠召來的手下，試煉塔不會有。後排被普通攻擊盯上時，站在 1 號位的劍士有機會搶上前擋下。隊伍陣型（1～5 號位）中前排與近戰會主動上前接敵，後排遠程則在進入射程後留在後方輸出。</p>
   <h3>減益</h3><p class="sub">Lv ${AIL_LV} 以上的一般魔物和菁英，打中時有 ${R(AIL_P*100)}%（菁英 ${R(AIL_PE*100)}%）的機率附帶減益：${Object.values(AIL).map(a=>`<b>${a.n}</b>（${a.d}，${a.t} 秒）`).join('、')}。蛇、菇、植物和有毒的蟲會讓人中毒；甲殼類、石像和甲蟲會破甲；其他水屬性魔物會緩速。首領的專屬招式也會施加各種減益與抽魔；試煉塔守衛不會放。重複中同一種只會延長時間；回城治療或輔助淨化後解除。身上有哪些增益和減益，看「隊伍」欄每個人的圖示，紅框的是減益。</p>
@@ -843,7 +862,7 @@ function syncMapHost(){
  else{parkMap();dockState=null;mapDock()}
 }
 let openN=0;
-function openP(p,opts){cxRes=null;cleanArm='';salvArm='';if(p==='inv'||p==='stor')S.upN=0;
+function openP(p,opts){allNote=null;cxRes=null;cleanArm='';salvArm='';if(p==='inv'||p==='stor')S.upN=0;
  if(p==='skill'){if(WHO==='_merc')setWho('');charTab='skill';p='char'}
  else if(p==='party'&&!ONLINE){setWho('_merc');p='char'}
  else if(p==='codex'){mapTop='codex';p='map'}
@@ -868,16 +887,16 @@ function refresh(){const ae=document.activeElement;if(ae&&(ae.className==='bnm'|
 function closeP(){smFxEnd();setTimeout(dropNext,250);P=null;parkMap();$('ov').hidden=true;cmpDraw();syncMapHost();syncNavActive()}
 
 // 鍛造會改變裝備代號：做完之後把裝備組、方案裡的同一件一起更新
-const SMITH_ACT=new Set(['refine','ench','enchant','reforge','upq','card']);
+const SMITH_ACT=new Set(['refine','refine4','ench','enchant','reforge','upq','card']);
 // 在傭兵畫面裡：配點、技能、裝備、規則這些按鈕改成作用在傭兵身上，畫面等換回主角之後才重畫
 let NODRAW=false;
-function act(a,k,n,el){if(!S)return act0(a,k,n,el);if(a!=='eqauto'&&a!=='eqsel')eqMsg='';const mc=mcView();
+function act(a,k,n,el){if(!S)return act0(a,k,n,el);if(a!=='iball')allNote=null;if(a!=='eqauto'&&a!=='eqsel')eqMsg='';const mc=mcView();
  if((P==='inv'||P==='stor')&&cmpAct(a,k,n)){paint(a,k);render();return}
  if(!ONLINE&&mcAct(a,k,n,el)){paint(a,k);render();return}
  if(mc&&MC_ACT.has(a)){NODRAW=true;try{asMerc(mc,()=>act0(a,k,n,el))}finally{NODRAW=false}if(a==='advance'&&mc.adv)syncParty();paint(a,k);render();return}
- if(P==='smith'&&(SMITH_ACT.has(a)||a==='rflock')&&whoC()){const c=whoC(),o={...c.eq};smGuard=!!S.set.useGuard;NODRAW=true;const fx=smFxPre(a,k,c.eq);try{asMerc(c,()=>act0(a,k,n,el))}finally{NODRAW=false;smGuard=null}
+ if(P==='smith'&&(SMITH_ACT.has(a)||a==='rflock')&&whoC()){const c=whoC(),o={...c.eq};smGuard=!!S.set.useGuard;NODRAW=true;const fx=smFxPre(a==='refine4'?'refine':a,k,c.eq);try{asMerc(c,()=>act0(a,k,n,el))}finally{NODRAW=false;smGuard=null}
   for(const s in o)rekeyLo(o[s],c.eq[s]);paint(a,k);render();smFxPost(fx,c.eq,n);return}
- if(!SMITH_ACT.has(a))return act0(a,k,n,el);const o={...S.eq},fx=smFxPre(a,k,S.eq);const r=act0(a,k,n,el);for(const s in o)rekeyLo(o[s],S.eq[s]);smFxPost(fx,S.eq,n);return r}
+ if(!SMITH_ACT.has(a))return act0(a,k,n,el);const o={...S.eq},fx=smFxPre(a==='refine4'?'refine':a,k,S.eq);const r=act0(a,k,n,el);for(const s in o)rekeyLo(o[s],S.eq[s]);smFxPost(fx,S.eq,n);return r}
 // 清理要按兩次：第一次記下清單，中間內容變了就要重新確認
 const junkSig=l=>l.map(k=>k+'×'+S.inv[k]).sort().join('|');
 function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(a!=='salvqgo')salvArm='';
@@ -904,7 +923,8 @@ function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(
  case'invtab':if(k==='bag'||k==='stor'){invTab=k;invSel=null;pickClr()}break;
  case'ipick':{const P2=n==='stor'?stPick:invPick,o=n==='stor'?S.stor:S.inv;ibArm='';if(o[k]){if(P2.has(k))P2.delete(k);else P2.add(k);if(n!=='stor')delete S.newIt[k]}break}
  case'ibclr':pickClr();break;
- case'iball':{const st=k==='stor',P2=st?stPick:invPick,L=Object.keys(st?S.stor:S.inv).filter(x=>invPass(x)&&pickSafe(x));ibArm='';if(L.length&&L.every(x=>P2.has(x)))for(const x of L)P2.delete(x);else for(const x of L)P2.add(x);if(!L.length)toast('沒有可以全選的物品（鎖定、插卡、強化過、秘寶與傳說品質不會被全選）');break}
+ case'iball':{const st=k==='stor',P2=st?stPick:invPick,L=Object.keys(st?S.stor:S.inv).filter(x=>invPass(x)&&pickAll(x));ibArm='';if(L.length&&L.every(x=>P2.has(x))){for(const x of L)P2.delete(x);allNote=null}else{for(const x of L)P2.add(x);allNote=allNoteMk(k,L)}break}
+ case'ibnote':break;
  case'iblock':{const all=[...invPick,...stPick];if(!all.length)break;const allLk=all.every(x=>!!S.lock[x]);for(const x of all){if(allLk)delete S.lock[x];else S.lock[x]=1}pickClr();break}
  case'ibwd':{if(!svcOK('stor')||!stPick.size)break;let c=0,t=0;for(const x of[...stPick]){const q=S.stor[x]?withdraw(x,S.stor[x]):0;if(q){c+=q;t++}else if(S.stor[x])break}pickClr();if(c)log('sys',`批次取出 ${t} 種物品（共 ${c} 件）。`);break}
  case'ibdep':{if(!svcOK('stor')||!invPick.size)break;let c=0,t=0;for(const x of[...invPick]){if(!S.inv[x])continue;if(!S.stor[x]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);break}const d0=deposit(x,S.inv[x]);if(d0){c+=d0;t++}}pickClr();if(c)log('sys',`批次存入 ${t} 種物品（共 ${c} 件）。`);break}
@@ -989,8 +1009,8 @@ function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(
  case'wd':if(!svcOK('stor'))break;{const c=withdraw(k,n||1);if(c)log('sys',`從倉庫取出${nm(k)} ×${c}。`)}break;
  case'depFil':{if(!svcOK('stor')||!iflOn().length)break;let c=0,t=0;for(const id of Object.keys(S.inv).filter(k=>invPass(k))){if(!S.stor[id]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);break}const q=Math.max(0,S.inv[id]-(IT(id).t==='mat'?irKeep(id):0));if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
   if(c)log('sys',`把符合篩選的 ${t} 種物品（共 ${c} 件）寄放進倉庫。`);break}
- case'depAll':{if(!svcOK('stor'))break;let c=0,t=0;for(const id of Object.keys(S.inv)){if(IT(id).t!==k)continue;if(!S.stor[id]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);break}const q=Math.max(0,S.inv[id]-(k==='mat'?irKeep(id):0));if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
-  if(c)log('sys',`把 ${t} 種${{mat:'材料',eq:'裝備',card:'卡片'}[k]}（共 ${c} 件）寄放進倉庫${k==='mat'&&Object.keys(S.inv).some(i=>IT(i).t==='mat'&&irKeep(i))?'，設定要留的先留在身上':''}。`);break}
+ case'depAll':{if(!svcOK('stor'))break;let c=0,t=0;for(const id of Object.keys(S.inv)){if(!depQ(id,k))continue;if(!S.stor[id]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);break}const q=depQ(id,k);if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
+  if(c)log('sys',`把 ${t} 種${{mat:'材料',eq:'裝備',card:'卡片',use:'補給品'}[k]}（共 ${c} 件）寄放進倉庫${k==='mat'&&Object.keys(S.inv).some(i=>IT(i).t==='mat'&&irKeep(i))?'，設定要留的先留在身上':''}。`);break}
  case'skinc':{const sk=SK[k];if(!sk||skLock(k)||spLeft()<1||(S.skills[k]||0)+(SPEND[k]||0)>=10)break;SPEND[k]=(SPEND[k]||0)+1;break}
  case'skdec':if(SPEND[k]){SPEND[k]--;if(!SPEND[k])delete SPEND[k];let ch=1;while(ch){ch=0;for(const id of Object.keys(SPEND))if(skLock(id)){delete SPEND[id];ch=1}}}break;
  case'skUndo':SPEND={};break;
@@ -1009,6 +1029,10 @@ function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(
  case'city':if(!CITY(k)||busy()||S.map===k)break;if(S.running)stopRun(`前往${MAPS[k].n}。`);travel(k);break;
  case'rsel':if(REGIONS[k]||k==='fit')mapReg=k;break;
  case'mel':mapEl=mapEl===k?'':(k||'');break;
+ case'huntrun':if(busy()||S.running||!MAPS[k])break;if(S.pt&&k!==S.pt.map){log('warn',`獵場由隊長${S.pt.leader}決定（${MAPS[S.pt.map].n}）；要換地方請先退出隊伍。`);break}
+  // 在城裡：先照規則補給整理再出發；在野外：直接傳送過去
+  S.hunt=k;if(!inCity()&&S.map!==k&&A.ph!=='travel')travel(k);else if(A.ph==='travel'){A.to=k;if(S.map!==k){A.walk=[];A.walkPortal=null;travel(k)}}
+  startRun();render();closeP();toast(`出發！目的地：${MAPS[k].n}`);return;
  case'hunt':if(busy())break;if(S.pt&&k!==S.pt.map){log('warn',`獵場由隊長${S.pt.leader}決定（${MAPS[S.pt.map].n}）；要換地方請先退出隊伍。`);break}S.hunt=k;if(S.map!==k)travel(k);else if(A.ph==='travel'){A.to=k;A.walk=[];A.walkPortal=null;arrive(true)}log('sys',`下一站：在${MAPS[k].n}冒險。`);if($('dropPop')&&!$('dropPop').hidden){closeDropPop();toast(`已設定前往${MAPS[k].n}`)}break;
  case'wl':{const arr=S.wl[n]||(S.wl[n]=[]);const i=arr.indexOf(k);if(el.checked&&i>=0)arr.splice(i,1);if(!el.checked&&i<0)arr.push(k);const c=el.closest('.mmon');if(c){c.classList.toggle('off',!el.checked);const t=el.parentNode.lastChild;if(t&&t.nodeType===3)t.textContent=el.checked?'要打':'略過'}return}
  case'ubuf':useBuff(k);break;
@@ -1044,6 +1068,7 @@ function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(
  case'card':{if(!svcOK('smith'))break;const key=S.eq[k];if(!key||!n||!(own(n)>0)||ITEMS[n]?.t!=='card'||ITEMS[n].cs!==IT(key).slot)break;if(gi(key).cards.length>=holes(key))break;const fee=cardFee(IT(key).lv||1);if(S.zeny<fee)break;
   pay('鑲嵌卡片',fee);takeMat(n,1);S.eq[k]=addCard(key,n);log('sys',`✦ 鍛造師把${ITEMS[n].n}嵌進了${whoT()}${nm(key)}：${fxText(CARD_FX[ITEMS[n].mon])}。`,1);break}
  case'refine':if(svcOK('smith'))doRefine(k);break;
+ case'refine4':{if(!svcOK('smith')||!S.eq[k])break;const c=ref4Cost(S.eq[k]);if(!c.n||own('stone')<c.st||S.zeny<c.z)break;while(rf(S.eq[k])<REF_SAFE&&doRefine(k));break}
  case'advance':if(advOK()&&ROLE[k]){doAdvance(k);skTab='route'}break;
  case'respec':{const fee=S.freeRespec?0:20000;if(!S.adv||!ROLE[k]||k===S.route||S.zeny<fee)break;pay('更換派系',fee);const old=S.route;S.route=k;if(S.cls==='mg'&&k==='sup'&&S.set)S.set.skOnly=false;refundRoute();S.freeRespec=false;SPEND={};
   log('sys',`${S.name}改投${rName(S.cls,k)}一脈（原為${rName(S.cls,old)}），派系技能點全數退回。`,1);break}

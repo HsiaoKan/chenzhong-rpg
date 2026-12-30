@@ -60,7 +60,12 @@ function supCheck(){const city=svcCity(),T=A.supT||(A.supT={});let mo=null;
 const supMoney=()=>Math.max(0,S.zeny-S.set.supKeep);
 // 還買得下幾個：自己買最多到 100%；自動補貨先買到 90% 為止，免得一出門就超重（已經超重時才放寬到 100%，至少有藥水可喝）
 const buyRoom=(w,full)=>{const c=der().cap,h=wt(),t=full||h>=c*OVW?c:c*OVW;return w?Math.max(0,F((t-h)/w+1e-9)):1e9};
-function supBuy(){for(const r of S.set.sup){if(!supOn(r.k)||!supSold(r.k,S.map))continue;const I=ITEMS[r.k],want=Math.min(r.to-(S.inv[r.k]||0),F(supMoney()/I.buy)),can=Math.min(want,buyRoom(I.w));if(can<want)log('warn',`行囊快滿了，${I.n}少補了 ${want-can} 個。`);
+// 補貨前先拿倉庫裡的補給品：有補給規則的拿到「補到」的數量；規則是存倉的，拿到「身上留」的數量
+function supDraw(){const t=[];for(const k of Object.keys(S.stor)){const I=IT(k);if(!I||I.t!=='use'&&I.t!=='buff')continue;
+  const auto=I.t==='buff'?S.set.autoB[k]!==false:supOn(k),kp=ruleOf(k).r==='stor'&&auto?Math.max(irKeep(k),useKeepN(k)):0,n=Math.min(Math.max(supTo(k),kp)-(S.inv[k]||0),S.stor[k],buyRoom(I.w));
+  if(n>0){const c=withdraw(k,n);if(c)t.push(`${I.n} ×${c}`)}}
+ if(t.length)log('sys',`從倉庫拿了補給：${t.join('、')}。`)}
+function supBuy(){supDraw();for(const r of S.set.sup){if(!supOn(r.k)||!supSold(r.k,S.map))continue;const I=ITEMS[r.k],want=Math.min(r.to-(S.inv[r.k]||0),F(supMoney()/I.buy)),can=Math.min(want,buyRoom(I.w));if(can<want)log('warn',`行囊快滿了，${I.n}少補了 ${want-can} 個。`);
  if(can>0){bought(r.k,can,can*I.buy);addItem(r.k,can);log('sys',`補了 ${I.n} ×${can}，花掉 ${(can*I.buy).toLocaleString()} 銀鐘幣。`)}}}
 function cleanSet(o){o=obj(o);const s={};
  for(const k in DEF_SET){const d=DEF_SET[k],v=o[k];if(typeof d==='boolean')s[k]=typeof v==='boolean'?v:d;else if(typeof d==='number')s[k]=v==null?d:nz(v,0,AU_MAX[k]??999,d)}

@@ -120,8 +120,8 @@ function huntTune(id){
  d+=`<section class="scard">${desc}<details class="hfold" ${dk('gear')}><summary>裝備建議與裝備組<small>${S.loadout[id]?'已設定裝備組':'還沒設定裝備組'}</small></summary>${loadoutHTML(id,mp)}</details>
   <details class="hfold" ${dk('rule')}><summary>遇怪規則說明</summary><p class="sub">「主動」怪會自己找上門，設成不打也可能被迫迎戰。每次遇怪有 ${ELITE*100}% 機率是<b>菁英怪</b>（菁英巢穴 20%；血厚、經驗 ${eliteTx(eliteX)} 倍、掉寶率 ${eliteTx(eliteD)} 倍、可能掉淬火石），菁英一開打就會<b>蓄力重擊</b>（傷害 ${CHG_MUL} 倍，弓手能看穿並跳開，緩速能打斷），「首腦」還會帶 2～3 隻手下。怪物比你高 3 級以上時，命中與傷害都會變高，但經驗最多 1.75 倍、掉寶最多 1.45 倍；比你低 6 級以上，經驗會打折。掉落旁的「賣／存／留／拆」是依「行動方針 → 回城整理」的規則，回城時會怎麼處理這件物品。</p></details></section>`;
  const lock=S.pt&&S.pt.map!==id;
- const note=lock?`▲ 隊伍在${MAPS[S.pt.map].n}狩獵，要來這裡請先退出隊伍`:on?'◆ 正在這裡狩獵，設定改了馬上生效':here?'這裡是目前的獵場，冒險時會前往':'設定會先存著，到這裡狩獵時生效';
- d+=`<div class="mact"><small>${note}</small>${on&&A.ph!=='travel'?'':B('hunt',`前往${mp.n}`,`data-k="${id}"`,busy()||lock,'btn pri')}</div>`;
+ const note=lock?`▲ 隊伍在${MAPS[S.pt.map].n}狩獵，要來這裡請先退出隊伍`:on?S.running?'◆ 正在這裡狩獵，設定改了馬上生效':'◆ 你在這裡，還沒開始冒險':here?'這裡是目前的獵場，冒險時會前往':'設定會先存著，到這裡狩獵時生效';
+ d+=`<div class="mact"><small>${note}</small>${on&&A.ph!=='travel'?'':B('hunt',S.running?`前往${mp.n}`:'只前往',`data-k="${id}"`,busy()||lock,S.running?'btn pri':'btn')}${S.running?'':B('huntrun',on?'開始冒險':'出發並開始冒險',`data-k="${id}"`,busy()||lock,'btn pri')}</div>`;
  return d}
 // 菁英倍率的範圍（隨魔物等級變高）
 const eliteTx=f=>`${R(f(10))}～${R(f(LV_CAP))}`;

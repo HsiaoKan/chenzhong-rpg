@@ -519,7 +519,7 @@ const MOM={gale:{n:'疾風',v:.15,who:'攻速流',t:f=>`攻擊間隔 −${pct1(.
  guard:{n:'堅守',v:.12,hp:.01,who:'坦克',t:f=>`受到傷害 −${pct1(.12*f)}%，每擊倒一隻回復 ${pct1(.01*f)}% HP`},
  loot:{n:'尋寶',v:.12,who:'刷裝',t:f=>`掉寶率 +${pct1(.12*f)}%`}};
 const pct1=v=>Math.round(v*1000)/10,MOM_DEF={sw:'break',mg:'chant',ar:'gale'};
-const DEF_SET={hpPot:50,spPot:15,rest:5,restHp:40,autoBuff:true,autoSell:true,autoReturn:true,deathStop:3,fightBoss:true,bossParty:true,fx:true,smFx:2,dropFx:true,invList:true,eco:false,tidy:true,upKeep:true,storCl:false,cxKeep:3,keepRef:true,autoLoad:true,useGuard:true,afOn:false,afOwn:true,afN:2,afMin:0,keepCraft:true,matCap:0,useIt:{},hpOrd:'smart'};
+const DEF_SET={hpPot:50,spPot:15,rest:5,restHp:40,autoBuff:true,autoSell:true,autoReturn:true,deathStop:3,fightBoss:true,bossParty:true,fx:true,smFx:2,dropFx:true,invList:true,eco:false,tidy:true,upKeep:true,storCl:false,cxKeep:3,keepRef:true,autoLoad:true,useGuard:true,afOn:false,afOwn:true,afN:2,afMin:0,keepCraft:true,matCap:0,useKeep:20,useIt:{},hpOrd:'smart'};
 // 回復物品：useIt[物品代號]=false 代表不自動使用；hpOrd 決定 HP 物品的使用順序
 const POT_HP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].t==='use'&&ITEMS[k].hp),POT_SP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].t==='use'&&ITEMS[k].sp);
 const canPot=(k,s=S.set)=>has(k)&&s.useIt[k]!==false;
@@ -530,7 +530,7 @@ function pickPot(keys,miss,ord,s=S.set){const ks=keys.filter(k=>canPot(k,s));if(
  const ok=ks.filter(k=>v(k)<=miss*1.15).sort((a,b)=>v(b)-v(a));return ok[0]||ks.sort((a,b)=>v(a)-v(b))[0]}
 // 回城整理規則：keep 保留、sell 賣出、stor 存倉；裝備只針對「用不到的」（比身上差或其他職業），依稀有度分開設定
 // q1～q4：優良、精工、極品、傳說的去向，auto 是不看品質（看詞條或等級）；eq0～eq4：依裝備等級
-const DEF_RULES={mat:'sell',card:'keep',q1:'auto',q2:'keep',q3:'keep',q4:'keep',eq0:'sell',eq1:'sell',eq2:'salv',eq3:'salv',eq4:'salv',af:'salv',ref:'stor',use:'keep'};
+const DEF_RULES={mat:'sell',card:'keep',q1:'auto',q2:'keep',q3:'keep',q4:'keep',eq0:'sell',eq1:'sell',eq2:'salv',eq3:'salv',eq4:'salv',af:'salv',ref:'stor',use:'keep',buff:'keep'};
 const RULE_N={keep:'保留',sell:'賣出',stor:'存倉',salv:'分解'},EQ_LV=['Lv 1–14','Lv 15–29','Lv 30–49','Lv 50–64','Lv 65 以上'],rarIdx=lv=>lv>=65?4:lv>=50?3:lv>=30?2:lv>=15?1:0;
 // 強化成功率（+0→+1 … +14→+15）。+10 以後每次還要用首領掉的霸主之心，能力的成長幅度是前面的 1.5 倍
 const REF_RATE=[1,1,1,1,.85,.7,.55,.4,.3,.2,.2,.17,.14,.12,.1],REF_MAX=REF_RATE.length,REF_CORE=[3,5,8,12,20],REF_ST2=[20,30,40,60,80];
@@ -697,7 +697,7 @@ const EXP_J2=[9430000, 9770000, 10200000, 10500000, 10900000, 11400000, 11800000
 // 等級上限：補充包擴充時改 LV_CAP，並在 EXP_B 後面補上新等級的經驗值（還沒補的等級先用最後一級每級 ×1.06 暫代）
 const LV_CAP=99;
 // 版本：存檔格式改變時 SAVE_V +1，並在 ui.js 的 MIGR 加一段轉換；GAME_VER 只用來顯示
-const GAME_VER='1.0.0',SAVE_V=16;
+const GAME_VER='1.0.3',SAVE_V=16;
 const bNext=(lv,reb)=>{const base=lv<=EXP_B.length?EXP_B[Math.max(1,lv)-1]:R(EXP_B[EXP_B.length-1]*1.06**(lv-EXP_B.length));return base};
 const hitsOf=(sk,lv)=>typeof sk.hits==='function'?sk.hits(lv):(sk.hits||1);
 const skMul=(sk,lv)=>sk.m[0]+sk.m[1]*lv, skSP=(sk,lv)=>R(sk.sp[0]+sk.sp[1]*lv);

@@ -181,7 +181,7 @@ function ruleOf(k){const it=IT(k);if(!it)return{r:'keep',why:''};const o=S.irule
  if(it.t==='eq'&&loIn(k))return{r:'keep',why:loName(loIn(k))};
  if(it.t==='mat'){if(it.rare)return{r:'stor',why:'首領稀有材料'};if(craftKeep()&&S.set.rules.mat==='sell'&&CRAFT_MAT.has(bid(k)))return{r:'stor',why:'製作會用到',cap:bid(k)==='coin'?300:50};return{r:S.set.rules.mat,why:'材料'}}
  if(it.t==='ref')return{r:S.set.rules.ref,why:'強化材料'};
- if(it.t==='use')return{r:'keep',why:'消耗品'};
+ if(it.t==='use'||it.t==='buff')return{r:S.set.rules[it.t],why:it.t==='use'?'回復品':'增益道具'};
  if(it.t==='craft'&&!it.en&&bid(k)!=='guard')return{r:'stor',why:'鍛造材料'};
  if(it.t==='eq'){const cd=gi(k).cards.length;
   // 強化過的一律保留：比身上差的放倉庫，不佔負重（kr：倉庫滿了就留在行囊，絕不賣掉或分解）
@@ -230,7 +230,9 @@ function upPlan(out){if(!S.set.upKeep)return out;const cd=out.filter(q=>q.eq);if
 // 單一物品現在的處理方式，含「比身上好的先存倉」
 const ruleNow=k=>{const ru=ruleOf(k);if(!S.set.upKeep||IT(k).t!=='eq'||!S.inv[k]||S.lock[k]||ru.r!=='sell'&&ru.r!=='salv')return ru;return bagPlan().some(q=>q.k===k&&q.up===2)?{r:'stor',why:'比身上好，先存倉'}:ru};
 const irKeep=k=>/^(stor|sell)$/.test(S.irule[k]||'')?+S.ikeep[k]||0:0;
-function bagPlan(){const out=[],cap=+S.set.matCap||0;for(const k in S.inv){const n=S.inv[k];if(!n||S.lock[k])continue;const ru=ruleOf(k),r=ru.r,c=Math.max(0,n-Math.max(supTo(k),irKeep(k)));if(r==='keep'||c<=0)continue;const cp=S.irule[k]==='stor'?0:ru.cap||cap;
+// 補給品依規則存倉或賣出時，每種身上要留幾個；個別指定的改用它自己的「身上留」
+const useKeepN=k=>{const t=IT(k).t,o=S.irule[k];return(t==='use'||t==='buff')&&(!o||o==='auto')&&S.set.rules[t]!=='keep'?S.set.useKeep:0};
+function bagPlan(){const out=[],cap=+S.set.matCap||0;for(const k in S.inv){const n=S.inv[k];if(!n||S.lock[k])continue;const ru=ruleOf(k),r=ru.r,c=Math.max(0,n-Math.max(supTo(k),irKeep(k),useKeepN(k)));if(r==='keep'||c<=0)continue;const cp=S.irule[k]==='stor'?0:ru.cap||cap;
   // 材料存倉上限（只管「依規則」的；個別指定存倉的全部存）：倉庫裡已經有這麼多就不再存，多的賣掉
   if(r==='stor'&&cp&&IT(k).t==='mat'&&!IT(k).rare){const room=Math.max(0,cp-(S.stor[k]||0)),d=Math.min(c,room);if(d)out.push({k,r:'stor',n:d});if(c-d)out.push({k,r:'sell',n:c-d,cap:1})}
   else out.push({k,r,n:c,kr:ru.kr,eq:IT(k).t==='eq'&&!ru.kr&&!/指定$/.test(ru.why)})}return upPlan(out)}
