@@ -5,12 +5,12 @@ const BUILD_N=3,ST_KEYS=['str','agi','vit','int','dex','luk'],BEQ=['rh','lh','he
 const stSpent=st=>{const b=CLS[S.cls].stats;let c=0;for(const k of ST_KEYS)for(let i=b[k];i<st[k];i++)c+=sCost(i);return c};
 const skSpent=sk=>{let c=0;for(const k in sk)c+=sk[k]||0;return c};
 // 傭兵的屬性和技能各有一次免費重置（rf 記錄用過了沒），而且不必回城
-const mcFree=k=>!!S.mc&&!(S.rf&&S.rf[k]),stFee=()=>S.blv<45||mcFree('st')?0:S.blv*S.blv*10,skFee=()=>S.blv<45||mcFree('sk')?0:S.blv*S.blv*5,rstOK=()=>!!S.mc||inCity();
+const mcFree=k=>!!S.mc&&!(S.rf&&S.rf[k]),stFee=()=>S.blv<45||mcFree('st')?0:S.blv*S.blv*10,skFee=()=>S.blv<45||mcFree('sk')||!S.mc&&S.skF?0:S.blv*S.blv*5,rstOK=()=>!!S.mc||inCity();
 const feeT=f=>f?f.toLocaleString()+' 銀鐘幣':'免費';
 function dropBadBuffs(){for(const id in S.buffs)if(!S.skills[id])delete S.buffs[id]}
 function clampHS(ph,ps){const d=der();S.hp=Math.max(1,Math.min(d.maxhp,ph==null?S.hp:d.maxhp*ph));S.sp=Math.min(d.maxsp,ps==null?S.sp:d.maxsp*ps)}
 function resetStats(free){const f=free?0:stFee();if(!rstOK()||S.zeny<f)return false;if(S.mc&&S.blv>=45)S.rf={...S.rf,st:1};pay('重置屬性',f);S.pts+=stSpent(S.stats);S.stats={...CLS[S.cls].stats};PEND={};clampHS();log(S.mc?'party':'sys',`${S.mc?S.name+'的':''}屬性全部重置，退回了 ${S.pts} 點屬性點${f?`（花費 ${f.toLocaleString()} 銀鐘幣）`:''}。`,1);return true}
-function resetSkills(free){const f=free?0:skFee(),first=CLS[S.cls].first;if(!rstOK()||S.zeny<f)return false;if(S.mc&&S.blv>=45)S.rf={...S.rf,sk:1};pay('重置技能',f);S.skp+=skSpent(S.skills)-1;S.skills={[first]:1};SPEND={};dropBadBuffs();clampHS();log(S.mc?'party':'sys',`${S.mc?S.name+'的':''}技能全部重置，退回了 ${S.skp} 點技能點${f?`（花費 ${f.toLocaleString()} 銀鐘幣）`:''}。`,1);return true}
+function resetSkills(free){const f=free?0:skFee(),first=CLS[S.cls].first;if(!rstOK()||S.zeny<f)return false;if(S.mc&&S.blv>=45)S.rf={...S.rf,sk:1};if(!S.mc)delete S.skF;pay('重置技能',f);S.skp+=skSpent(S.skills)-1;S.skills={[first]:1};SPEND={};dropBadBuffs();clampHS();log(S.mc?'party':'sys',`${S.mc?S.name+'的':''}技能全部重置，退回了 ${S.skp} 點技能點${f?`（花費 ${f.toLocaleString()} 銀鐘幣）`:''}。`,1);return true}
 const snapB=()=>({stats:{...S.stats},skills:{...S.skills},route:S.route,adv:S.adv});
 // 不能套用時回傳原因
 function buildBad(b){if(!b)return'還沒儲存';if(!!b.adv!==!!S.adv)return'轉職前後的方案不能互換';if(stSpent(b.stats)>S.pts+stSpent(S.stats))return'屬性點不夠';if(skSpent(b.skills)>S.skp+skSpent(S.skills))return'技能點不夠';

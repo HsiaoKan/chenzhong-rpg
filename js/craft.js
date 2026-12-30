@@ -56,11 +56,11 @@ const whoT=()=>S.mc?`${S.name}的`:'';
 // 傭兵身上沒有玩家給的裝備時的說明；自備的裝備不能鍛造
 const smBare=()=>{const c=whoC();return c&&!Object.values(c.eq).some(Boolean)?`<p class="sub">${esc(c.name)}現在穿的都是自備的裝備，不能鍛造。先從行囊給他裝備。</p>${B('mcgear','去給他裝備',`data-k="${c.id}"`,false,'btn pri')}`:c?`<p class="sub">只列出你給${esc(c.name)}的裝備；材料、卡片和銀鐘幣從你這裡扣。</p>`:''};
 // 強化保護、附魔、重鑄、升品質的實際動作（由 act 呼叫）
-function doCraft(k,n){const r=rcpOf(k);if(!r||!near('smith'))return;n=Math.max(1,Math.min(n||1,r.eq?1:99));if(!canCraft(r,n))return;
+function doCraft(k,n){const r=rcpOf(k);if(!r||!svcOK('smith'))return;n=Math.max(1,Math.min(n||1,r.eq?1:99));if(!canCraft(r,n))return;
  pay('製作物品',r.z*n,n);for(const m in r.m)takeMat(m,r.m[m]*n);
  if(r.eq){const key=rollEq(r.id,'e');addItem(key);S.newIt[key]=1;log('sys',`✦ 鍛造師敲敲打打，做出了${qTag(key)}${nm(key)}！`,1)}
  else{const q=n*(r.qty||1);addItem(r.id,q);log('sys',`做出了 ${ITEMS[r.id].n} ×${q}。`)}}
-function doEnchant(slot,st){const k=S.eq[slot],I=ITEMS[st];if(!k||!I||!I.en||!(own(st)>0)||!near('smith'))return;const fee=(IT(k).lv||1)*100;if(S.zeny<fee)return;
+function doEnchant(slot,st){const k=S.eq[slot],I=ITEMS[st];if(!k||!I||!I.en||!(own(st)>0)||!svcOK('smith'))return;const fee=(IT(k).lv||1)*100;if(S.zeny<fee)return;
  const g=gclone(k);g.el=I.en;pay('附魔',fee);takeMat(st,1);S.eq[slot]=buildKey(g,rf(k));log('sys',`✦ 附魔石化成一道光沒入${whoT()}${IT(k).n}，它現在帶有${I.en}屬性了。`,1)}
 // 重鑄時鎖定的詞條：每鎖一條，重鑄粉加倍、手續費多一份；至少要留一條沒鎖
 const RFL={};
@@ -69,28 +69,31 @@ const rfCost=(g,lv,n)=>({need:g.q*2**n,fee:rfgFee(lv)*(1+n)});
 function rfToggle(slot,c){const a=rfLocks(slot),g=S.eq[slot]?gi(S.eq[slot]):null;if(!g)return;const i=a.indexOf(c);if(i>=0)a.splice(i,1);else if(a.length<g.q-1&&g.aff.some(x=>x[0]===c))a.push(c);RFL[WHO+slot]=a}
 // ── 分解裝備：換成重鑄粉、淬火石與精工之錘；插了卡片的不能分解 ──
 const SALV=[{powder:1},{powder:2},{powder:5,stone:1},{powder:12,stone:2},{powder:30,stone:4,hammer:2}],SALV_H=.3;   // 極品另有三成機率拿到一把精工之錘
+// 強化過的退回一半淬火石：照「一路都成功」要用的顆數算，失敗多花的、霸主之心和銀鐘幣不退
+const salvRef=k=>{let n=0;for(let r=rf(k);r-->0;)n+=refStone(r);return F(n/2)};
 const canSalv=k=>IT(k).t==='eq'&&!gi(k).cards.length;
-const salvTxt=q=>Object.entries(SALV[q]).map(([k,n])=>`${ITEMS[k].n} ×${n}`).join('、')+(q===3?`、${R(SALV_H*100)}% 機率精工之錘 ×1`:'');
-function salvGain(k,n){const q=qOf(k),o={};for(const m in SALV[q])o[m]=SALV[q][m]*n;if(q===3)for(let i=0;i<n;i++)if(Math.random()<SALV_H)o.hammer=(o.hammer||0)+1;return o}
+const salvTxt=(q,x)=>Object.entries({...SALV[q],...(x&&salvRef(x)?{stone:(SALV[q].stone||0)+salvRef(x)}:{})}).map(([k,n])=>`${ITEMS[k].n} ×${n}`).join('、')+(q===3?`、${R(SALV_H*100)}% 機率精工之錘 ×1`:'');
+function salvGain(k,n){const q=qOf(k),o={};for(const m in SALV[q])o[m]=SALV[q][m]*n;const b=salvRef(k)*n;if(b)o.stone=(o.stone||0)+b;if(q===3)for(let i=0;i<n;i++)if(Math.random()<SALV_H)o.hammer=(o.hammer||0)+1;return o}
 // 分解一批 [[物品鍵, 數量]…]，產物直接存進倉庫（放不下就進行囊）
-function salvage(list){const got={};let n=0;for(const[k,c0]of list){const c=Math.min(c0,S.inv[k]||0);if(c<=0||!canSalv(k))continue;addItem(k,-c);led('salv',bid(k),c);n+=c;const o=salvGain(k,c);for(const m in o)got[m]=(got[m]||0)+o[m]}
+function salvage(list,box=S.inv){const got={};let n=0;for(const[k,c0]of list){const c=Math.min(c0,box[k]||0);if(c<=0||!canSalv(k))continue;if(box===S.inv)addItem(k,-c);else if((box[k]-=c)<=0)delete box[k];led('salv',bid(k),c);n+=c;const o=salvGain(k,c);for(const m in o)got[m]=(got[m]||0)+o[m]}
  for(const m in got){if(S.stor[m]||storUsed()<STOR_CAP)S.stor[m]=(S.stor[m]||0)+got[m];else addItem(m,got[m])}
  if(n&&Q){Q.sv=(Q.sv||0)+n;const g=Q.svG||(Q.svG={});for(const m in got)g[m]=(g[m]||0)+got[m]}
  return{n,got}}
 const gotTxt=g=>Object.entries(g).map(([k,n])=>`${ITEMS[k].n} ×${n.toLocaleString()}`).join('、');
 // 分解分頁列出的裝備：比身上差或用不到、沒鎖定、沒插卡、沒放進裝備組
-const salvList=()=>Object.keys(S.inv).filter(k=>canSalv(k)&&!IT(k).uniq&&!S.lock[k]&&!loIn(k)&&eqGain(k)<=0);
-function salvHTML(ok){const l=salvList().sort((a,b)=>qOf(a)-qOf(b)||IT(b).lv-IT(a).lv),lo=l.filter(k=>qOf(k)<=1);
+const salvList=()=>salvList0().filter(k=>!mcUse(k));
+const salvList0=()=>Object.keys(S.inv).filter(k=>canSalv(k)&&!IT(k).uniq&&!S.lock[k]&&!loIn(k)&&eqGain(k)<=0);
+function salvHTML(ok){const l=salvList().sort((a,b)=>qOf(a)-qOf(b)||IT(b).lv-IT(a).lv),lo=l.filter(k=>qOf(k)<=1&&!refKeep(k));
  let h=`<p class="sub">把用不到的裝備拆成材料。這裡只列出比身上差、或其他職業才能用的裝備；鎖定的、插了卡片的、裝備組裡的不會出現。想讓角色回城時自動分解，到「行動方針」的「整理」設定。</p>
   <p class="sub">${QN.map((q,i)=>`<b style="color:${QC[i]}">${q}</b>：${salvTxt(i)}`).join('<br>')}</p>
   <p>${['powder','stone','hammer'].map(k=>`${ITEMS[k].n} <b>${own(k).toLocaleString()}</b>`).join('　')}</p>`;
  h+=`<div class="crow">${B('salvall',`全部分解：一般與優良（${lo.reduce((a,k)=>a+S.inv[k],0)} 件）`,'',!ok||!lo.length,'btn sm pri')}</div>`;
  for(const k of l)h+=`<div class="row">${itIcon(k)}<div class="g"><b>${qTag(k)}${nm(k)}</b>${S.inv[k]>1?` ×${S.inv[k]}`:''}<br><small>${eqDesc(k)}</small></div>${B('salv','分解',`data-k="${k}"`,!ok)}</div>`;
  return h+(l.length?'':'<p class="sub">行囊裡沒有可以分解的裝備。</p>')}
-function doReforge(slot){const k=S.eq[slot];if(!k||!near('smith'))return;const g=gclone(k);if(!g.q)return;const lk=rfLocks(slot),{need,fee}=rfCost(g,IT(k).lv||1,lk.length);if(own('powder')<need||S.zeny<fee)return;
+function doReforge(slot){const k=S.eq[slot];if(!k||!svcOK('smith'))return;const g=gclone(k);if(!g.q)return;const lk=rfLocks(slot),{need,fee}=rfCost(g,IT(k).lv||1,lk.length);if(own('powder')<need||S.zeny<fee)return;
  takeMat('powder',need);pay('重鑄詞條',fee);{const nw=pickAffs(IT(k),g.q-lk.length,lk),old=g.aff;g.aff=old.map(a=>lk.includes(a[0])?a:nw.shift()).filter(Boolean).concat(nw)}S.eq[slot]=buildKey(g,rf(k));log('sys',`重鑄完成：${whoT()}${nm(S.eq[slot])}的詞條變成了「${g.aff.map(([c,v])=>fxText(affFx(c,v))).join('、')}」。`,1)}
 const upqNeed=q=>q>=3?['lhammer',1]:['hammer',HAMMER[q]];
-function doUpQ(slot){const k=S.eq[slot];if(!k||!near('smith'))return;const g=gclone(k);if(g.q>=4)return;const[hm,need]=upqNeed(g.q),fee=upqFee(IT(k).lv||1,g.q);if(own(hm)<need||S.zeny<fee)return;
+function doUpQ(slot){const k=S.eq[slot];if(!k||!svcOK('smith'))return;const g=gclone(k);if(g.q>=4)return;const[hm,need]=upqNeed(g.q),fee=upqFee(IT(k).lv||1,g.q);if(own(hm)<need||S.zeny<fee)return;
  takeMat(hm,need);pay('提升品質',fee);
  if(Math.random()>UPQ_RATE[g.q]){log('warn',`鍛造師搖搖頭：這次沒能提升${whoT()}${IT(k).n}的品質，${ITEMS[hm].n}碎掉了。`);return}
  g.q++;const[lo,hi]=QR[g.q];g.roll=Math.max(g.roll,(lo+F(Math.random()*(hi-lo+1)))/100);g.aff=g.aff.concat(pickAffs(IT(k),1,g.aff.map(a=>a[0])));
@@ -99,6 +102,11 @@ function doUpQ(slot){const k=S.eq[slot];if(!k||!near('smith'))return;const g=gcl
 /* ---------- 鍛造坊的分頁（精簡為 2 大模式：單裝工坊 / 製作與分解） ---------- */
 let smTab='gear',smOp='refine',smSlot='rh',smCraftSub='salv',smCraftOnly=false,smCraftKind='all',smEqCls='',smEqSlot='',smEqLv='';
 const salvQ=new Set([0,1]);
+// 「強化過的一律保留」開著時，批次操作都跳過強化過的裝備；單件分解不受影響
+const refKeep=k=>S.set.keepRef&&rf(k)>0;
+const salvPick=()=>salvList().filter(k=>salvQ.has(qOf(k))&&!refKeep(k));
+// 一鍵分解要按兩次：記下第一次按時的清單，中間內容變了（例如又撿到裝備）就要重新確認
+let salvArm='';const salvSig=l=>l.map(k=>k+'×'+S.inv[k]).sort().join('|');
 const SM_TABS=[['gear','裝備鍛造'],['craft','製作與分解']];
 const SM_SLOTS=['rh','lh','head','body','legs','foot','acc1','acc2'];
 const EQ_LV_B=[['1-20','Lv 1–20'],['21-40','Lv 21–40'],['41-60','Lv 41–60'],['61-80','Lv 61–80'],['81-99','Lv 81–99']];
@@ -144,7 +152,7 @@ function smithGearHTML(ok){
   else body=reforgeOneHTML(s,k,ok);
   bench=`<div class="smhd">${itIcon(k,44)}<div><small class="sub">${SLOTN[s]}</small><br><b>${qTag(k)}${nm(k)}</b><br><small class="sub">${eqDesc(k)}</small></div></div>${opBar}${body}`;
  }
- return`${res}<div class="smw"><div class="smsl" role="group" aria-label="選擇裝備">${list}</div><div class="smbench">${bench}</div></div>`;
+ return`${res}${smFxSeg()}<div class="smw"><div class="smsl" role="group" aria-label="選擇裝備">${list}</div><div class="smbench">${bench}</div></div>`;
 }
 
 function refineOneHTML(s,k,ok){
@@ -178,12 +186,13 @@ function cardOneHTML(s,k,ok){
  let h=`<p class="sub">卡片孔 <b>${G.cards.length} / ${ho}</b>${ho?`・鑲嵌手續費 ${fee.toLocaleString()} 銀鐘幣（插上後無法取下）`:'・這件裝備沒有卡片孔（Lv 25 起武器/盾/身有孔）'}</p>`;
  if(G.cards.length)h+=`<p class="sub">已鑲嵌：${G.cards.map(c=>`<b>${ITEMS[c].n}</b>（${fxText(CARD_FX[cardMon(c)])}）`).join('、')}</p>`;
  if(ho>G.cards.length){
-  h+=fit.length?`<div class="crow">${fit.map(c=>B('card',`${itIcon(c,30)}插入${ITEMS[c].n}`,`data-k="${s}" data-m="${c}" title="${fxText(CARD_FX[ITEMS[c].mon])}"`,!ok||S.zeny<fee)).join('')}</div>`:`<p class="sub">行囊和倉庫裡沒有可插進「${CSN[sl]}」的卡片。</p>`;
+  h+=fit.length?fit.map(c=>`<div class="tdr sm">${itIcon(c,36)}<div class="g"><b>${ITEMS[c].n}</b> ×${own(c)}<div class="afr">${cardFxChips(c)}</div></div>${B('card','插入',`data-k="${s}" data-m="${c}"`,!ok||S.zeny<fee)}</div>`).join(''):`<p class="sub">行囊和倉庫裡沒有可插進「${CSN[sl]}」的卡片。</p>`;
  }
  const cb=comboOf(S.eq),dup=cards.filter(c=>own(c)>=3&&!MON[ITEMS[c].mon].boss);
- h+=`<details class="au-fold" style="margin-top:6px"><summary>卡片組合與 3 張兌換<small>${cb.length?`${cb.length} 組生效`:'無生效組合'}${dup.length?`・可兌換 ${dup.length} 種`:''}</small></summary><div class="au-fold-b">
+ h+=`<details class="au-fold" style="margin-top:6px" ${dk('cx')}><summary>卡片組合與 3 張兌換<small>${cb.length?`${cb.length} 組生效`:'無生效組合'}${dup.length?`・可兌換 ${dup.length} 種`:''}</small></summary><div class="au-fold-b">
   <p class="sub"><b>目前卡片組合：</b>${cb.length?cb.map(([mid,n])=>`${MAPS[mid].n}（${n} 張）：${comboTxt(mid)}`).join('；'):'尚無生效組合'}</p>
   <p class="sub"><b>重複卡 3 換 1</b>（手續費 ${CARDX_FEE.toLocaleString()} 銀鐘幣）：</p>
+  ${cxHTML(ok)}
   ${dup.length?dup.map(c=>`<div class="row">${itIcon(c,40)}<div class="g"><b>${ITEMS[c].n}</b> ×${own(c)} <small>${CSN[ITEMS[c].cs]}・${REGIONS[cardReg(c)]?.n||''}</small></div>${B('cardx','3 張換 1 張',`data-k="${c}"`,!ok||S.zeny<CARDX_FEE)}</div>`).join(''):'<p class="sub">沒有 3 張以上的同種一般魔物卡片。</p>'}
  </div></details>`;
  return h;
@@ -196,13 +205,13 @@ function smithCraftPanel(ok){
 
 function salvBatchHTML(ok){
  const l=salvList().sort((a,b)=>qOf(a)-qOf(b)||IT(b).lv-IT(a).lv);
- const pickL=l.filter(k=>salvQ.has(qOf(k))),pickN=pickL.reduce((a,k)=>a+S.inv[k],0);
- const est={};for(const k of pickL){const q=qOf(k),c=S.inv[k];for(const m in SALV[q])est[m]=(est[m]||0)+SALV[q][m]*c}
- let h=`<p class="sub">只列出比身上差或他職的未鎖定裝備（已插卡、裝備組內的會自動保護）。產物直接存進倉庫。</p>
+ const pickL=salvPick(),arm=pickL.length&&salvArm===salvSig(pickL),rk=l.filter(refKeep).length,pickN=pickL.reduce((a,k)=>a+S.inv[k],0);
+ const est={};for(const k of pickL){const q=qOf(k),c=S.inv[k];for(const m in SALV[q])est[m]=(est[m]||0)+SALV[q][m]*c;const b=salvRef(k)*c;if(b)est.stone=(est.stone||0)+b}
+ let h=`<p class="sub">只列出比身上差或他職的未鎖定裝備（已插卡、裝備組內的會自動保護）。產物直接存進倉庫。強化過的會多退一半的淬火石。</p>
   <div class="smres"><span>${matLk('powder')} <b>${own('powder').toLocaleString()}</b></span><span>${matLk('stone')} <b>${own('stone').toLocaleString()}</b></span><span>${matLk('hammer')} <b>${own('hammer')}</b></span></div>
-  <div class="salv-q">${[0,1,2,3].map(q=>{const cnt=l.filter(k=>qOf(k)===q).reduce((a,k)=>a+S.inv[k],0);return`<label><input type="checkbox" data-a="salvq" data-k="${q}" ${salvQ.has(q)?'checked':''}><b style="color:${QC[q]}">${QN[q]}</b>（${cnt} 件）</label>`}).join('')}</div>
-  <div class="crow">${B('salvqgo',`一鍵分解已勾選（${pickN} 件）`,'',!ok||!pickN,'btn pri')}${pickN?`<small class="sub">預計獲得：${gotTxt(est)}${pickL.some(k=>qOf(k)===3)?'（極品另有 30% 機率得精工之錘）':''}</small>`:''}</div>`;
- for(const k of l)h+=`<div class="row">${itIcon(k)}<div class="g"><b>${qTag(k)}${nm(k)}</b>${S.inv[k]>1?` ×${S.inv[k]}`:''}<br><small>${eqDesc(k)}</small></div>${B('salv','分解',`data-k="${k}"`,!ok)}</div>`;
+  <div class="salv-q">${[0,1,2,3].map(q=>{const cnt=l.filter(k=>qOf(k)===q&&!refKeep(k)).reduce((a,k)=>a+S.inv[k],0);return`<label><input type="checkbox" data-a="salvq" data-k="${q}" ${salvQ.has(q)?'checked':''}><b style="color:${QC[q]}">${QN[q]}</b>（${cnt} 件）</label>`}).join('')}</div>
+  <div class="crow">${B('salvqgo',arm?`確定分解 ${pickN} 件？`:`一鍵分解已勾選（${pickN} 件）`,'',!ok||!pickN,arm?'btn hot':'btn pri')}${pickN?`<small class="sub">預計獲得：${gotTxt(est)}${pickL.some(k=>qOf(k)===3)?'（極品另有 30% 機率得精工之錘）':''}</small>`:''}</div>${rk?`<p class="sub">有 ${rk} 種強化過的裝備不會一起分解，要拆請按那一件的「分解」。</p>`:''}${(n=>n?`<p class="sub">替傭兵留下 ${n} 種：他們穿了會更好，沒有列在這裡。</p>`:'')(salvList0().length-l.length)}`;
+ for(const k of l)h+=`<div class="row">${itIcon(k)}<div class="g"><b>${qTag(k)}${nm(k)}</b>${S.inv[k]>1?` ×${S.inv[k]}`:''}<br><small>${eqDesc(k)}${salvRef(k)?`・分解退回淬火石 ×${salvRef(k)}`:''}</small></div>${B('salv','分解',`data-k="${k}"`,!ok)}</div>`;
  return h+(l.length?'':'<p class="sub">行囊裡沒有可以分解的裝備。</p>');
 }
 

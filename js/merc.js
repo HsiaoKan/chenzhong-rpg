@@ -22,7 +22,7 @@ const MC_HPL=lvT([[18,.1],[34,.72],[55,.78],[75,1.05],[95,1.35]]);
 // 帶傭兵時，獵場的一般怪與菁英每多一人多的攻擊（首領與試煉塔不套用，仍是 PT_ATK）
 const mcAtk=lvT([[14,.1],[26,.2],[39,.22],[50,.5],[65,.82],[80,1.18],[95,1.55]]);
 // 同樣只在帶傭兵時：命中加多少、攻擊間隔乘多少。出手勤、打得中，但每一下不會太重，後排才不會突然倒下
-const mcHit=lvT([[18,0],[34,.25],[65,.36],[90,.5]]),mcAsp=lvT([[18,1],[34,.75],[65,.66],[90,.56]]);
+const MCHK={v:.5},mcHit0=lvT([[18,0],[34,.25],[65,.36],[90,.5]]),mcHit=lv=>mcHit0(lv)*MCHK.v,mcAsp=lvT([[18,1],[34,.75],[65,.66],[90,.56]]);
 const mcUp=m=>m.n>1&&!S.pt&&m.kind!=='boss'&&!m.tw;
 // 血量變厚、打倒的隻數變少，每隻的經驗與掉落跟著補回來（n 是人數；MC_RWP 依實測調到練功速度和改之前差不多）
 const MC_RWP=1.1,mcRw=(lv,n)=>{if(n<2)return 1;const r=clamp((lv-40)/35,0,1),o=(.1+.3*r)*(1+.3*r*(n-2));return((1+mcHp(lv,n)*(n-1))/(1+o*(n-1)))**MC_RWP};
@@ -100,8 +100,9 @@ const mcPts=c=>c.pts>0&&Object.keys(c.stats).some(k=>c.stats[k]<99&&sCost(c.stat
 const mcTodo=c=>mcAdvOK(c)||mcPts(c)>0||mcSkp(c)>0;
 const mcAdvOK=c=>!c.adv&&c.blv>=ADV.blv&&c.jlv>=ADV.jlv;
 // ── 自動換裝：主角用不到、傭兵穿了會變強的裝備（可傳入新掉落候選清單 cand，避免重掃整個行囊） ──
-function mcEquip(cand){if(!A||A.ph==='fight')return;const src=cand||Object.keys(S.inv);if(!src.length)return;for(const c of S.party){if(!c.mc||!c.set.agEquip)continue;
-  const L=src.filter(k=>S.inv[k]>0&&IT(k).t==='eq'&&!S.lock[k]&&!loIn(k)&&(!IT(k).cls||IT(k).cls===c.cls)&&c.blv>=IT(k).lv&&!(eqGain(k)>(S.set.agEquip?.5:0))&&eqGainOf(c,k)>.5);if(L.length)asMerc(c,()=>auEquip(L))}}
+function mcEquip(cand,st){if(!A||A.ph==='fight')return;const src=cand||Object.keys(S.inv);if(!src.length&&!st)return;if(st)OFF_CAP=der().cap;const hm=S.set.agEquip?.5:0,hb=st?upBox(S):null,sg=st?Object.keys(S.stor).filter(k=>IT(k).t==='eq'&&!noTouch(k)&&!(canEq(k)&&upG(S,hb,k)>hm)):[];for(const c of S.party){if(!c.mc||!c.set.agEquip)continue;
+  const L=src.filter(k=>S.inv[k]>0&&IT(k).t==='eq'&&!S.lock[k]&&!loIn(k)&&(!IT(k).cls||IT(k).cls===c.cls)&&c.blv>=IT(k).lv&&!(eqGain(k)>(S.set.agEquip?.5:0))&&eqGainOf(c,k)>.5),cb=sg.length?upBox(c):null,x0=sg.filter(k=>S.stor[k]&&(!IT(k).cls||IT(k).cls===c.cls)&&c.blv>=IT(k).lv),x=x0.some(k=>upG(c,cb,k)>.5)?x0:[];
+  if(L.length||x.length)asMerc(c,()=>auEquip([...new Set([...L,...x])],x.length?2:0))}}
 // ── 打誰：選「先清旁邊的怪」時，找主角目標 2 格內的另一隻 ──
 function mcTarget(x,m){if(!x.mc||x.tg!=='side')return m;const r=rt(x);let e=r.side;if(!e||e.dead||e.hp<=0||e===m||!A.mons.includes(e)||cheb(e.x,e.y,m.x,m.y)>2&&!(A.pk||[]).includes(e)){if(r.cast)return m;e=null;let bd=9;
   for(const o of A.mons){if(o===m||o.dead||o.kind==='boss'||!eligible(o))continue;const v=cheb(o.x,o.y,m.x,m.y);if((v<=2||(A.pk||[]).includes(o))&&v<bd){bd=v;e=o}}r.side=e}

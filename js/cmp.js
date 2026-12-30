@@ -40,8 +40,8 @@ function cmpHTML(){const{k,src}=CMP,it=IT(k),n=cmpBox()[k],L=cmpList(),at=L.inde
    ${it.slot==='weapon'&&it.hd===2&&eqOf(c).lh?`<p class="dn">這是雙手武器，換上時左手的${nm(eqOf(c).lh)}會收起來。</p>`:''}
    ${rows.length?`<table class="cmt"><thead><tr><th scope="col">能力</th><th scope="col">現在</th><th scope="col">換上後</th><th scope="col">差多少</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="sub">能力值沒有變化。</p>'}
    ${si!=null?`<p class="sub">${SETS[si].n}套裝，換上後共 ${st[si]||0} 件：${Object.keys(SETS[si].fx).map(x=>`${x} 件 ${fxText(SETS[si].fx[x])}`).join('；')}</p>`:''}<p class="sub">名字下面的百分比是綜合評分：輸出、耐打、回復、經驗和掉寶加權算在一起，只供參考。</p>`}
- const shop=near('shop'),stor=near('stor'),smith=near('smith'),wear=!no&&!low&&(bag||stor),ru=ruleOf(k),cur=S.irule[k]||'auto';
- const nearHint=bag?(!shop&&!stor&&!smith?'（賣出、存倉、分解需先走到對應 NPC 旁）':''):(stor?(shop?'取出、賣出都在這裡直接做':'取出、裝備都在這裡直接做（賣出需走到市集老闆旁）'):'要走到倉庫管理員旁邊才能取出或裝備');
+ const shop=svcOK('shop'),stor=svcOK('stor'),smith=svcOK('smith'),wear=!no&&!low&&(bag||stor),ru=ruleNow(k),cur=S.irule[k]||'auto';
+ const nearHint=bag?'':'取出、裝備、賣出和分解都可以在這裡直接做';
  return`<div class="cmh"><button class="btn sm" data-a="cmGo" data-n="-1" ${at<=0?'disabled':''} aria-label="上一件">‹</button><span>${bag?'行囊':'倉庫'} ${at+1} / ${L.length}</span><button class="btn sm" data-a="cmGo" data-n="1" ${at<0||at>=L.length-1?'disabled':''} aria-label="下一件">›</button><button class="btn" data-a="cmX" id="cmx">返回列表</button></div>
   <div class="cmw" role="group" aria-label="選擇要比較的角色">${who(S,'')}${S.mcs.map(m=>who(m,m.id)).join('')}</div>
   <div class="cmb">${sl.length>1?`<div class="cms"><span class="seg" role="group" aria-label="要換哪一格飾品">${sl.map(x=>`<button type="button" class="keep" data-a="cmS" data-k="${x}" aria-pressed="${s===x}">換掉${SLOTN[x]}</button>`).join('')}</span></div>`:''}
@@ -49,7 +49,7 @@ function cmpHTML(){const{k,src}=CMP,it=IT(k),n=cmpBox()[k],L=cmpList(),at=L.inde
   <div class="cmf">${bag?`<div class="irl"><small>回城時</small>${lk?'<small>已鎖定，一律保留</small>':`<span class="seg" role="group" aria-label="回城時怎麼處理">${['auto','keep','sell','stor','salv'].map(o=>`<button type="button" data-a="irule" data-k="${k}" data-m="${o}" aria-pressed="${cur===o}" class="${o}">${o==='auto'?'依規則':RULE_N[o]}</button>`).join('')}</span>`}</div>`:''}
    <p class="cmm" aria-live="polite">${CMP.msg||(town?bag?`回城整理時會：${lk?'保留':RULE_N[ru.r]}${lk?'':`（${ru.why}）`}${nearHint}`:nearHint:bag?`現在不在城裡。${S.set.tidy?'先在上面選好，回城時就會照做':'回城自動整理目前是關的'}`:'要在城裡才能取出或賣掉')}</p>
    <div class="cma">${B('cmEq',`給${nmC}換上`,'',!wear,'btn sm pri')}${B('cmSell',`賣 1 件<small>${zy.toLocaleString()}</small>`,'data-n="1"',!shop||lk)}${bag?B('cmDep',n>1?`全部存倉 ×${n}`:'存入倉庫','',!stor):B('cmWd',n>1?'取出 1 件':'取出','data-n="1"',!stor)}
-    ${B('ilock',lk?'解除鎖定':'鎖定',`data-k="${k}"`)}${B('cmSell',`全部賣掉${n>1?` ×${n}`:''}`,'data-n="99999"',!shop||lk||n<2)}${bag?B('cmSalv',n>1?`全部分解 ×${n}`:'分解','',!smith||lk||!canSalv(k)):B('cmWd','全部取出','data-n="99999"',!stor||n<2)}</div></div>`}
+    ${B('ilock',lk?'解除鎖定':'鎖定',`data-k="${k}"`)}${B('cmSell',`全部賣掉${n>1?` ×${n}`:''}`,'data-n="99999"',!shop||lk||n<2)}${bag?B('cmSalv',(n>1?`全部分解 ×${n}`:'分解')+(salvRef(k)?`<small>退淬火石 ${salvRef(k)*n}</small>`:''),'',!smith||lk||!canSalv(k)):B('cmWd','全部取出','data-n="99999"',!stor||n<2)}</div></div>`}
 // 內容沒變就不重畫；重畫時中間的捲動位置和上面選人的位置都留著
 let cmpH='',cmpK='';
 function cmpDraw(){const b=$('cmp');if(!b)return;if(CMP&&P!=='inv'&&P!=='stor')CMP=null;
@@ -63,11 +63,11 @@ function cmpAct(a,k,n){if(!CMP)return false;const id=CMP.k,o=cmpBox(),it=IT(id),
  case'cmW':cmpW=CMP.w=k&&mcById(k)?k:'';CMP.s='';CMP.msg='';break;
  case'cmS':CMP.s=k;break;
  case'cmGo':{const L=cmpList(),i=L.indexOf(id)+n;if(L[i])cmpSet(L[i],CMP.src);cmpT=0;break}
- case'cmSell':{if(!near('shop')||lk||soon||!o[id])break;const c=Math.min(n||1,o[id]),z=(it.price||0)*c;o[id]-=c;if(o[id]<=0)delete o[id];sold(id,c,z);CMP.msg=`${nm(id)}${c>1?` ×${c}`:''}賣了 ${z.toLocaleString()} 銀鐘幣。`;log('sys',CMP.msg);break}
- case'cmDep':{if(!near('stor')||soon)break;const c=deposit(id,99999);CMP.msg=c?`把${nm(id)}${c>1?` ×${c}`:''}存進倉庫了。`:'倉庫滿了，存不進去。';if(c)log('sys',CMP.msg);break}
- case'cmWd':{if(!near('stor')||soon)break;const c=withdraw(id,n||1);CMP.msg=c?`把${nm(id)}${c>1?` ×${c}`:''}拿到行囊了。`:'負重不夠，拿不了。';if(c)log('sys',CMP.msg);break}
- case'cmSalv':{if(!near('smith')||lk||soon||!canSalv(id))break;const r=salvage([[id,S.inv[id]]]);if(r.n){CMP.msg=`分解了 ${r.n} 件，得到 ${gotTxt(r.got)}，已存進倉庫。`;log('sys',CMP.msg)}break}
- case'cmEq':{const c=cmpCh(CMP.w);if(soon||cmpNo(c,id)||c.blv<it.lv||CMP.src==='stor'&&!near('stor'))break;const sl=cmpSlots(id),s=sl.includes(CMP.s)?CMP.s:cmpBest(c,id)[0],old=c.eq[s];
+ case'cmSell':{if(!svcOK('shop')||lk||soon||!o[id])break;const c=Math.min(n||1,o[id]),z=(it.price||0)*c;o[id]-=c;if(o[id]<=0)delete o[id];sold(id,c,z);CMP.msg=`${nm(id)}${c>1?` ×${c}`:''}賣了 ${z.toLocaleString()} 銀鐘幣。`;log('sys',CMP.msg);break}
+ case'cmDep':{if(!svcOK('stor')||soon)break;const c=deposit(id,99999);CMP.msg=c?`把${nm(id)}${c>1?` ×${c}`:''}存進倉庫了。`:'倉庫滿了，存不進去。';if(c)log('sys',CMP.msg);break}
+ case'cmWd':{if(!svcOK('stor')||soon)break;const c=withdraw(id,n||1);CMP.msg=c?`把${nm(id)}${c>1?` ×${c}`:''}拿到行囊了。`:'負重不夠，拿不了。';if(c)log('sys',CMP.msg);break}
+ case'cmSalv':{if(!svcOK('smith')||lk||soon||!canSalv(id))break;const r=salvage([[id,S.inv[id]]]);if(r.n){CMP.msg=`分解了 ${r.n} 件，得到 ${gotTxt(r.got)}，已存進倉庫。`;log('sys',CMP.msg)}break}
+ case'cmEq':{const c=cmpCh(CMP.w);if(soon||cmpNo(c,id)||c.blv<it.lv||CMP.src==='stor'&&!svcOK('stor'))break;const sl=cmpSlots(id),s=sl.includes(CMP.s)?CMP.s:cmpBest(c,id)[0],old=c.eq[s];
   if(CMP.src==='stor'){o[id]--;if(o[id]<=0)delete o[id];addItem(id)}const go=()=>wearOne(id,s==='acc2'?2:1);if(c===S)go();else asMerc(c,go);delete S.newIt[id];CMP.s='';CMP.msg=`${esc(c.name)}換上了${nm(id)}${old?`，${nm(old)}放回行囊`:''}。`;break}
  default:return false}
  return true}

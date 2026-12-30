@@ -91,8 +91,13 @@ function towerKill(){const f=A.tw.floor,first=f>(S.tw.best||0);
 function towerEnd(why){if(!A.tw)return;const f=A.tw.floor;S.tw.last=f;A.tw=null;S.running=false;A.mons=[];A.mon=null;clearCasts();
  log('sys',`${why}，在試煉塔第 ${f} 層結束挑戰（最高紀錄第 ${S.tw.best||0} 層）。`,1);
  const d=der();S.hp=d.maxhp;S.sp=d.maxsp;enterMap(CITY(S.home)?S.home:'town');A.ph='idle';emit('refresh')}
+// 隔著障礙互相繞、誰也打不到誰時（20 秒內雙方都沒受傷），把守衛移到角色旁邊繼續打
+const TW_STUCK=20;
+function twUnstick(dt){const m=A.mon,w=A.tw;if(!m)return;const k=m.uid+'|'+R(S.st.dmg)+'|'+R(whoSt(S).tk);if(k!==w.sk){w.sk=k;w.st=0;return}
+ w.st=(w.st||0)+dt;if(w.st<TW_STUCK)return;w.st=0;if(cheb(m.x,m.y,S.px,S.py)<=1)return;
+ const d=DIR8.find(([dx,dy])=>canGo(A.W,S.px,S.py,dx,dy));if(!d)return;m.x=S.px+d[0];m.y=S.py+d[1];m.dist=1;m.los=true;m.angry=true;A.chase=null;A.mv=0;log('battle',`${mName(m)}繞過障礙，衝到了${S.name}面前。`)}
 function towerStep(dt){if(!A.tw){enterMap(CITY(S.home)?S.home:'town');A.ph='idle';return}
- if(A.ph==='fight'){fightStep(dt);return}
+ if(A.ph==='fight'){twUnstick(dt);fightStep(dt);return}
  if(A.ph==='loot'){A.loot=[];A.ph='twNext';A.t=1.5;return}
  if(A.ph==='twNext'){A.t-=dt;if(A.t<=0)towerSpawn();return}
  if(A.ph!=='dead')towerSpawn()}

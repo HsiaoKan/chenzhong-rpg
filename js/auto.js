@@ -3,11 +3,11 @@
  任何來源的設定（舊存檔、代碼）都要先經過 cleanSet()，只留下看得懂的欄位。 */
 ITEMS.gust={n:'旅人聖牌',t:'use',buy:120,price:40,w:.5};
 const AU_DEF={skOnly:false,supBack:true,supKeep:0,skMode:'auto',skR:[],buffIn:false,buffSp:0,tgt:'near',tgtR:0,pri:{},noElite:false,noVar:false,
- fleeHp:0,fleeOne:false,fleeBy:'gust',fleeT:0,teleN:0,wtPct:90,restTo:80,bossGap:4,bossWr:0,storFull:'salv',
+ fleeHp:0,fleeOne:false,fleeBy:'gust',fleeT:0,teleN:0,wtPct:85,pickPct:88,ovAct:'skip',restTo:80,restToS:50,bossGap:4,bossWr:0,storFull:'salv',
  agStat:'off',agSt:[],agSkill:'off',agSk:[],agEquip:false,agRef:0,agKeep:50000,mac:[],
  bhOn:false,bhList:[],bhWait:'exp',bhExp:'fit',bhMat:''};
 Object.assign(DEF_SET,AU_DEF);
-const AU_MAX={hpPot:100,spPot:100,rest:100,restHp:100,deathStop:99,matCap:9999,buffSp:95,tgtR:60,fleeHp:90,fleeT:600,teleN:60,wtPct:95,restTo:100,bossGap:20,bossWr:95,agRef:10,afN:4,afMin:100,agKeep:999999999,supKeep:999999999};
+const AU_MAX={hpPot:100,spPot:100,rest:100,restHp:100,deathStop:99,matCap:9999,buffSp:95,tgtR:60,fleeHp:90,fleeT:600,teleN:60,wtPct:90,pickPct:90,restTo:100,restToS:100,bossGap:20,bossWr:95,agRef:10,afN:4,afMin:100,agKeep:999999999,supKeep:999999999};
 const TGT_N={near:['最近','走最少路，殺怪最穩定'],exp:['經驗高','優先打經驗值高的，順便考慮距離'],elite:['菁英優先','先找菁英怪、再找屬性變種，賺淬火石與結晶'],el:['剋屬性','優先打被你的武器屬性剋制的怪'],dense:['怪堆優先','往怪多的地方走，適合範圍技能'],easy:['好打的','優先打血少的，適合裝備還不夠時']};
 // 技能規則的條件。tk 對象種類（n 一般、v 屬性變種、e 菁英、b 首領）、te 對象屬性、el 屬性剋制、st 狀態（要全部符合）
 const SK_K={n:'一般怪',v:'屬性變種',e:'菁英怪',b:'首領'},SK_EL=['不限','有抗性時不用','只在剋制時用'];
@@ -58,13 +58,16 @@ function supCheck(){const city=svcCity(),T=A.supT||(A.supT={});let mo=null;
  return false}
 // 可以拿來買補給的錢：扣掉玩家設定要保留的銀鐘幣（自己在市集買東西不受限）
 const supMoney=()=>Math.max(0,S.zeny-S.set.supKeep);
-function supBuy(){for(const r of S.set.sup){if(!supOn(r.k)||!supSold(r.k,S.map))continue;const I=ITEMS[r.k],can=Math.min(r.to-(S.inv[r.k]||0),F(supMoney()/I.buy));
+// 還買得下幾個：自己買最多到 100%；自動補貨先買到 90% 為止，免得一出門就超重（已經超重時才放寬到 100%，至少有藥水可喝）
+const buyRoom=(w,full)=>{const c=der().cap,h=wt(),t=full||h>=c*OVW?c:c*OVW;return w?Math.max(0,F((t-h)/w+1e-9)):1e9};
+function supBuy(){for(const r of S.set.sup){if(!supOn(r.k)||!supSold(r.k,S.map))continue;const I=ITEMS[r.k],want=Math.min(r.to-(S.inv[r.k]||0),F(supMoney()/I.buy)),can=Math.min(want,buyRoom(I.w));if(can<want)log('warn',`行囊快滿了，${I.n}少補了 ${want-can} 個。`);
  if(can>0){bought(r.k,can,can*I.buy);addItem(r.k,can);log('sys',`補了 ${I.n} ×${can}，花掉 ${(can*I.buy).toLocaleString()} 銀鐘幣。`)}}}
 function cleanSet(o){o=obj(o);const s={};
  for(const k in DEF_SET){const d=DEF_SET[k],v=o[k];if(typeof d==='boolean')s[k]=typeof v==='boolean'?v:d;else if(typeof d==='number')s[k]=v==null?d:nz(v,0,AU_MAX[k]??999,d)}
  s.hpOrd=own1(HP_ORD,o.hpOrd)?o.hpOrd:DEF_SET.hpOrd;s.skMode=o.skMode==='list'?'list':'auto';s.tgt=own1(TGT_N,o.tgt)?o.tgt:'near';s.fleeBy=['town','echo','card'].includes(o.fleeBy)?o.fleeBy:'gust';s.storFull=['salv','sell','skip','stop'].includes(o.storFull)?o.storFull:'salv';
  for(const k of['agStat','agSkill'])s[k]=['off','route','list'].includes(o[k])?o[k]:'off';
- s.wtPct=Math.max(50,s.wtPct);s.afN=Math.max(1,s.afN);s.afW=[...new Set(arr(o.afW).filter(c=>own1(AFF,c)))];
+ if(o.restToS==null&&o.restTo!=null)s.restToS=Math.max(s.restTo,Math.min(100,s.restHp+5));   // 0.99.8 以前 HP、SP 共用一個門檻：舊存檔與舊代碼維持原本的行為
+ s.wtPct=Math.max(50,s.wtPct);s.pickPct=Math.max(50,s.pickPct);s.ovAct=['skip','stop','take'].includes(o.ovAct)?o.ovAct:'skip';s.afN=Math.max(1,s.afN);s.afW=[...new Set(arr(o.afW).filter(c=>own1(AFF,c)))];
  s.rules={};const or=obj(o.rules),isQ=k=>/^q\d$/.test(k);for(const k in DEF_RULES)s.rules[k]=k==='card'?or.card==='stor'?'stor':'keep':isQ(k)&&or[k]==='auto'||own1(RULE_N,or[k])&&(k.startsWith('eq')||isQ(k)||k==='af'||or[k]!=='salv')?or[k]:DEF_RULES[k];
  // 舊存檔沒有品質規則：照原本的「精工以上一律保留」「極品一律存倉」換成同樣的效果
  if(!('q2'in or)&&(o.afOn===true||o.keepQ===false))Object.assign(s.rules,o.afOn===true?{q2:'auto',q3:o.afTop===false?'auto':'stor',q4:'stor'}:{q2:'auto',q3:'auto',q4:'auto'});
@@ -123,7 +126,7 @@ function skWait(x,d,m,D){if(!setOf(x).skOnly)return 0;const c=skCtx(x,D,m),ch=ch
   if(ruleOK({...r,sp:0,spg:0,spl:100,iv:0},sk,lv,x,d,m,c))g=Math.max(g,sk.range)}
  return g}
 // SP 連最便宜的攻擊技能都放不出來時，改用普攻避免在場上發呆
-const atkOr=(x,ch,d,m,D)=>{const w=setOf(x)&&!(x.sp<skNeed(d,x))?skWait(x,d,m,D):0;return w?{type:'wait',range:w}:{type:'atk',range:CLS[ch.cls].range}};
+const atkOr=(x,ch,d,m,D)=>{const w=!over()&&setOf(x)&&!(x.sp<skNeed(d,x))?skWait(x,d,m,D):0;return w?{type:'wait',range:w}:{type:'atk',range:CLS[ch.cls].range}};
 function decideList(x,ch,d,m,D){
  const c=skCtx(x,D,m),all=c.all,hf=c.hf,low=c.low();
  for(const r of setOf(x).skR){if(!r.on)continue;const sk=SK[r.id];if(!skCastable(sk))continue;const lv=usable(x,ch,r.id);if(!lv||!ruleOK(r,sk,lv,x,d,m,c))continue;
@@ -163,15 +166,15 @@ function auTarget(){const s=S.set,L=A.mons.filter(eligible);if(!L.length)return 
   const v=w/(dst(e)+4);if(v>bv){bv=v;best=e}}
  return best||undefined}
 // 旅人聖牌：safe 是脫身用，會避開主動怪；否則隨機。把整隊吹到同一張地圖的隨機位置
-function warpTeam(safe){let p=pick(A.W.spots);
+function warpTeam(safe,kind){let p=pick(A.W.spots);
  if(safe){let bv=-1;for(let i=0;i<24;i++){const q=pick(A.W.spots);let v=12;for(const e of A.mons)if(!e.dead&&e.kind!=='boss'&&MON[e.id].ag)v=Math.min(v,cheb(e.x,e.y,q[0],q[1]));if(v>bv){bv=v;p=q}}}
- S.px=p[0];S.py=p[1];A.trail=[];A.chase=null;A.walk=[];A.walkPortal=null;mcRegroup()}
+ S.px=p[0];S.py=p[1];A.trail=[];A.chase=null;A.walk=[];A.walkPortal=null;mcRegroup();emit('warp',kind||'gust')}
 function useGust(why,safe){if(!(S.inv.gust>0)||!A.W||inCity()||A.tw)return false;addItem('gust',-1);led('use','gust');if(Q&&Q.pu)Q.pu.gust=(Q.pu.gust||0)+1;else if(typeof snapOnPot==='function')snapOnPot('gust',1);A.gsT=S.gt;
  warpTeam(safe);log('use',`${why?why+'，':''}${S.name}舉起旅人聖牌，聖牌化成光點，一陣風把隊伍帶到了別處（剩 ${S.inv.gust||0}）。`);return true}
 // 法師技能「餘音」：效果和旅人聖牌相同，不花聖牌，但有冷卻，現身後全隊回復一些 HP。主角和出戰的傭兵都能放，誰放得出來就誰放
 const echoBy=()=>living().find(x=>(x===S||x.mc)&&chOf(x).cls==='mg'&&usable(x,chOf(x),'echo'));
 function useEcho(){if(!A.W||inCity()||A.tw)return false;const x=echoBy();if(!x)return false;const sk=SK.echo,ch=chOf(x),lv=ch.skills.echo;x.sp-=spCost(x,sk,lv);rt(x).cd.echo=sk.cd;skSt(x,'echo',1);
- warpTeam(true);for(const y of living()){const mx=der(chOf(y)).maxhp,v=Math.max(0,Math.min(mx-y.hp,R(mx*sk.back(lv))));y.hp+=v;if(v)skSt(x,'echo',0,0,v)}
+ warpTeam(true,'echo');for(const y of living()){const mx=der(chOf(y)).maxhp,v=Math.max(0,Math.min(mx-y.hp,R(mx*sk.back(lv))));y.hp+=v;if(v)skSt(x,'echo',0,0,v)}
  if(x===S)emit('buff','echo');else emit('cast',aid(x),'echo',[aid(x)]);
  log(x===S?'skill':'party',`一聲鐘響，${x.name}${living().length>1?'帶著全隊':''}化進「${sk.n}」的迴盪裡，在遠處重新現身，${living().length>1?'每人 ':''}HP 回復 ${R(sk.back(lv)*100)}%。`);return true}
 // 估算這隻怪下一擊最多會打掉多少 HP（算法同 monAtk），快要出手、而且撐不住時回傳 true。滿血也會被一擊打倒的怪不算，逃了也沒用
@@ -210,7 +213,9 @@ function auGrow0(){const s=S.set,who=S.mc?S.name+'':'',lc=S.mc?'party':'sys';if(
   if(s.agSkill==='list'){for(const g of s.agSk){if(!SK[g.id]||skLock(g.id)!==''||SK[g.id].c!==S.cls)continue;while(S.skp>0&&(S.skills[g.id]||0)<g.v)up(g.id)}}
   else{while(S.skp>0){const b=skNextPick(S,null);if(!b)break;up(b)}}
   const k=Object.keys(t);if(k.length)log(lc,`${who}自動學習：${k.map(id=>`「${SK[id].n}」Lv ${t[id]}`).join('、')}。`)}}
-function auEquip(L){if(!S.set.agEquip||S.bbk||(A&&A.ph==='fight'))return;const ch=wearBest((L||Object.keys(S.inv)).filter(k=>!S.lock[k]),.005).filter(c=>c[1]);
+// st：回城時連倉庫一起看。倉庫裡要有單獨換上就會變強的，才整批拿出來挑最好的一套（判斷有快取，沒有新裝備時幾乎不用算）
+const storUp=()=>{const b=upBox(S),L=Object.keys(S.stor).filter(k=>IT(k).t==='eq'&&canEq(k)&&!noTouch(k));return L.some(k=>upG(S,b,k)>.5)?L:[]};
+function auEquip(L,st){if(!S.set.agEquip||S.bbk||(A&&A.ph==='fight'))return;const x=st===true?storUp():[],ch=wearBest([...new Set([...(L||Object.keys(S.inv)).filter(k=>!S.lock[k]),...x])],.005,st===2||x.length>0).filter(c=>c[1]);
  if(ch.length)log(S.mc?'party':'sys',`${S.name}自動換上了${ch.map(c=>nm(c[1])).join('、')}。`)}
 function doRefine(k){const key=S.eq[k];if(!key)return false;const r=rf(key);if(r>=REF_MAX)return false;
  const st=refStone(r),hc=refCore(r),fee=refFee(IT(key).lv||1,r);if(own('stone')<st||own('lordheart')<hc||S.zeny<fee)return false;
@@ -223,7 +228,7 @@ function auRefine(){const t=S.set.agRef;if(!t||S.bbk)return;let n=0;const z=S.ze
  for(let g=0;g<60;g++){let b=null,bv=t;for(const s of['rh','body','head','legs','lh','foot']){const k=S.eq[s];if(!k||(s==='lh'&&two(S.eq.rh)))continue;const r=rf(k);if(r<bv&&S.zeny-refFee(IT(k).lv||1,r)>=S.set.agKeep){bv=r;b=s}}
   if(!b)break;const o=S.eq[b];if(!doRefine(b))break;rekeyLo(o,S.eq[b]);n++}
  if(n)log(S.mc?'party':'sys',`${S.mc?S.name+'的裝備':''}自動強化 ${n} 次，花費 ${(z-S.zeny).toLocaleString()} 銀鐘幣。`)}
-function auTown(){auEquip();mcEquip();auRefine();smGuard=!!S.set.useGuard;try{for(const c of mcActive())if(c.set.agRef)asMerc(c,auRefine)}finally{smGuard=null}}
+function auTown(){auEquip(null,true);mcEquip(null,true);auRefine();smGuard=!!S.set.useGuard;try{for(const c of mcActive())if(c.set.agRef)asMerc(c,auRefine)}finally{smGuard=null}}
 
 // ── 自訂規則：找下一隻怪之前檢查（每 5 秒一次），由上往下第一條成立的執行 ──
 const nowH=()=>new Date(Date.now()-(A.offL||0)*1000).getHours();
@@ -316,19 +321,24 @@ const actTxt=a=>a.t==='hunt'?`換到${a.v==='fit'?'等級最合適的獵場':a.v
 // ── 設定檔 ──
 const cleanWl=w=>{const o={};for(const k in obj(w))if(auMap(k))o[k]=arr(w[k]).filter(id=>own1(MON,id));return o},cleanOn=w=>{const o={};for(const k in obj(w))if(own1(SK,k))o[k]=!!w[k];return o};
 const snapP=()=>{const s=cleanSet(S.set);delete s.bossB;delete s.fx;delete s.eco;return JSON.parse(JSON.stringify(S.mc?{set:s}:{set:s,wl:S.wl}))};
-function putProf(p){const k={bossB:S.set.bossB,fx:S.set.fx,eco:S.set.eco};S.set=cleanSet({...JSON.parse(JSON.stringify(obj(p.set))),...k,_on:cleanOn(p.on)});if(!S.mc)S.wl=cleanWl(p.wl)}
+// 建議的整理規則：精工看詞條，極品以上存倉（只動原本設成「保留」的品質）
+const recOld=()=>['q2','q3','q4'].some(q=>S.set.rules[q]==='keep');
+function recSet(){const r=S.set.rules;S.set.afOn=true;if(r.q2==='keep')r.q2='auto';for(const q of['q3','q4'])if(r[q]==='keep')r[q]='stor';S.curP=null}
+// 先試算：照建議規則，行囊裡的裝備會存倉、分解或賣掉幾件（不會真的改設定）
+function recTry(){const s=S.set,c=S.curP,cnt=()=>{const o={stor:0,salv:0,sell:0};for(const q of bagPlan())if(IT(q.k).t==='eq')o[q.r]+=q.n;return o},a=cnt();S.set={...s,rules:{...s.rules}};try{recSet();const b=cnt();for(const k in b)b[k]=Math.max(0,b[k]-a[k]);return b}finally{S.set=s;S.curP=c}}
+function putProf(p){const k={bossB:S.set.bossB,fx:S.set.fx,eco:S.set.eco,smFx:S.set.smFx,dropFx:S.set.dropFx,invList:S.set.invList};S.set=cleanSet({...JSON.parse(JSON.stringify(obj(p.set))),...k,_on:cleanOn(p.on)});if(!S.mc)S.wl=cleanWl(p.wl)}
 function applyProf(i,quiet){const p=S.prof[i];if(!p)return;putProf(p);S.curP=i;if(!quiet)log(S.mc?'party':'sys',`${S.mc?S.name:''}套用了設定檔「${p.n}」。`,1)}
 // 離線收益由 js/offline.js 接手（方案 C：實測快照＋戰力比值縮放＋輕量 1D Fallback＋事件驅動）
 const auSeg=()=>S.running&&(S.set.mac.some(r=>r.on)||(S.set.bhOn&&S.set.bhList.length)||S.set.agStat!=='off'||S.set.agSkill!=='off'||S.set.agEquip||S.set.agRef>0);
-function mergeQ(q,o){for(const k of['k','e','bs','b','j','dth','cd','lost','pot','est','dry','sv','ovf'])q[k]=(q[k]||0)+(o[k]||0);for(const f of['it','bu','svG'])if(o[f]){q[f]=q[f]||{};for(const k in o[f])q[f][k]=(q[f][k]||0)+o[f][k]}if(o.au)(q.au||(q.au=[])).push(...o.au);q.halt=q.halt||o.halt;q.storHalt=q.storHalt||o.storHalt}
+function mergeQ(q,o){for(const k of['k','e','bs','b','j','dth','cd','lost','pot','est','dry','sv','ovf','trim'])q[k]=(q[k]||0)+(o[k]||0);for(const f of['it','bu','svG'])if(o[f]){q[f]=q[f]||{};for(const k in o[f])q[f][k]=(q[f][k]||0)+o[f][k]}if(o.au)(q.au||(q.au=[])).push(...o.au);q.halt=q.halt||o.halt;q.storHalt=q.storHalt||o.storHalt}
 
 // ── 預設打法：一次換掉喝水、休息、脫身、找怪順序和連殺氣勢；技能規則、補貨、回城整理、自訂規則都不動 ──
 // 一律全隊一起套用：s 每個人都套用；m 只寫在主角身上（休息門檻、找怪順序、避開菁英、脫身全隊共用主角的，尋寶氣勢傭兵不能用）。數值依實測選定
 const PRE={
- eff:{n:'打怪效率',d:'先去怪多的地方，勤喝水、少休息。經驗和收入最多，但隊友比較常倒下。',s:{hpPot:50,spPot:50,hpOrd:'smart',mom:''},m:{rest:5,restHp:20,restTo:60,tgt:'dense',noElite:false,fleeHp:40,fleeOne:true}},
- safe:{n:'穩定安全',d:'避開菁英，提早補血和休息，氣勢換成「堅守」。最不容易倒下，經驗略少。',s:{hpPot:70,spPot:40,hpOrd:'strong',mom:'guard'},m:{rest:25,restHp:70,restTo:95,tgt:'near',noElite:true,fleeHp:40,fleeOne:true}},
- elite:{n:'專打菁英',d:'先找菁英，主角的氣勢換成「尋寶」。適合收集淬火石和結晶。',s:{hpPot:50,spPot:40,hpOrd:'smart',mom:''},m:{rest:20,restHp:40,restTo:80,tgt:'elite',noElite:false,fleeHp:40,fleeOne:true,mom:'loot'}},
- save:{n:'省藥水',d:'不喝 SP 藥水，HP 先用便宜的，SP 不夠就坐下休息。幾乎不花錢，但打怪慢一半，總收入反而略少；銀鐘幣不夠時再用。',s:{hpPot:50,spPot:0,hpOrd:'cheap',mom:''},m:{rest:20,restHp:40,restTo:80,tgt:'near',noElite:false,fleeHp:40,fleeOne:true}}};
+ eff:{n:'打怪效率',d:'先去怪多的地方，勤喝水、少休息。經驗和收入最多，但隊友比較常倒下。',s:{hpPot:50,spPot:50,hpOrd:'smart',mom:''},m:{rest:5,restHp:20,restTo:60,restToS:50,tgt:'dense',noElite:false,fleeHp:40,fleeOne:true}},
+ safe:{n:'穩定安全',d:'避開菁英，提早補血和休息，氣勢換成「堅守」。最不容易倒下，經驗略少。',s:{hpPot:70,spPot:40,hpOrd:'strong',mom:'guard'},m:{rest:10,restHp:70,restTo:95,restToS:60,tgt:'near',noElite:true,fleeHp:40,fleeOne:true}},
+ elite:{n:'專打菁英',d:'先找菁英，主角的氣勢換成「尋寶」。適合收集淬火石和結晶。',s:{hpPot:50,spPot:40,hpOrd:'smart',mom:''},m:{rest:5,restHp:40,restTo:80,restToS:50,tgt:'elite',noElite:false,fleeHp:40,fleeOne:true,mom:'loot'}},
+ save:{n:'省藥水',d:'不喝 SP 藥水，HP 先用便宜的，SP 不夠就坐下休息。幾乎不花錢，但打怪慢一半，總收入反而略少；銀鐘幣不夠時再用。',s:{hpPot:50,spPot:0,hpOrd:'cheap',mom:''},m:{rest:5,restHp:40,restTo:80,restToS:50,tgt:'near',noElite:false,fleeHp:40,fleeOne:true}}};
 const preOf=(k,x)=>x.mc?PRE[k].s:{...PRE[k].s,...PRE[k].m};
 const preIs=x=>Object.keys(PRE).find(k=>{const o=preOf(k,x);return Object.keys(o).every(f=>x.set[f]===o[f])})||'';
 // 主角目前符合哪一種預設；same：名冊上的傭兵也都一樣
@@ -352,9 +362,9 @@ const SET_ALL={mac:'換獵場、換設定檔、回城、停止掛機這些規則
  tidy:'行囊和倉庫全隊共用。哪些賣掉、哪些存倉庫、多重才回城，在主角的「回城整理」設定；出戰的傭兵用得上的裝備不會被賣掉。',
  view:'省電模式、戰鬥特效和遊戲速度對整個遊戲生效，在主角的「畫面」設定。'};
 let setTab='combat',auSel=null,auMsg='',auCode='',auRst=false,auProfOpen=false;
-const SET_TABS=[['combat','戰鬥與技能'],['supply','補給與整理'],['auto','自動養成與腳本']];
-const setTabNorm=()=>{if(!SET_TABS.some(t=>t[0]===setTab))setTab={base:'combat',skill:'combat',sup:'supply',tidy:'supply',grow:'auto',mac:'auto'}[setTab]||'combat';return setTab};
-const setTabs=()=>{const T=setTabNorm(),mn=!S.mc?(S.set.mac.filter(r=>r.on).length+(S.set.bhOn&&S.set.bhList.length?1:0)):0;return`<div class="ctabs wrapt" role="tablist">${SET_TABS.map(([k,t])=>`<button type="button" class="chip" role="tab" aria-selected="${T===k}" aria-pressed="${T===k}" data-a="au" data-k="tab" data-m="${k}">${t}${k==='auto'&&mn?` <span class="cnt">${mn}</span>`:''}</button>`).join('')}</div>`};
+const SET_TABS=[['combat','戰鬥與技能'],['hunt','找怪與首領'],['supply','補給與整理'],['auto','自動養成與腳本']];
+const setTabNorm=()=>{if(S.mc&&setTab==='hunt')return'combat';if(!SET_TABS.some(t=>t[0]===setTab))setTab={base:'combat',skill:'combat',sup:'supply',tidy:'supply',grow:'auto',mac:'auto'}[setTab]||'combat';return setTab};
+const setTabs=()=>{const T=setTabNorm(),mn=!S.mc?S.set.mac.filter(r=>r.on).length:0,bn=!S.mc&&S.set.bhOn&&S.set.bhList.length;return`<div class="ctabs wrapt" role="tablist">${SET_TABS.filter(([k])=>!S.mc||k!=='hunt').map(([k,t])=>`<button type="button" class="chip" role="tab" aria-selected="${T===k}" aria-pressed="${T===k}" data-a="au" data-k="tab" data-m="${k}">${t}${k==='auto'&&mn?` <span class="cnt">${mn}</span>`:k==='hunt'&&bn?` <span class="cnt">${bn}</span>`:''}</button>`).join('')}</div>`};
 function auProfBar(){const opts=S.prof.map((p,i)=>p?`<option value="${i}" ${S.curP===i?'selected':''}>${esc(p.n)}</option>`:'').filter(Boolean).join('');
  return`<div class="au-pbar"><span>設定檔</span>${opts?`<select data-a="pQuick" aria-label="快速套用設定檔"><option value="">${S.curP!=null&&S.prof[S.curP]?esc(S.prof[S.curP].n):'目前自訂'}</option>${opts}</select>`:'<small class="sub">尚未儲存</small>'}<span style="flex:1"></span>${auB('profTog','',auProfOpen?'收起設定檔管理':'管理設定檔・分享代碼',false,auProfOpen?'btn sm pri':'btn sm')}</div>${auProfOpen?`<div class="sgrid" style="margin-bottom:10px">${auProfHTML()}</div>`:''}`}
 const auB=(k,m,t,dis,cls='btn sm',lab)=>`<button type="button" class="${cls}" data-a="au" data-k="${k}" data-m="${m}" ${dis?'disabled':''} ${lab?`aria-label="${lab}" title="${lab}"`:''}>${t}</button>`;
@@ -437,9 +447,9 @@ function auGrowHTML(ck){const s=S.set,sks=[...skList('base'),...(S.adv?skList('r
   ${s.agStat==='list'?`<p class="sub">由上往下，第一個還沒達到的目標先補滿，再補下一個。目標都達成後點數會留著。</p>${s.agSt.map((g,i)=>`<div class="aug"><b class="aun">${i+1}</b>${auSelct(`agSt.${i}.k`,g.k,ST_KEYS.map(k=>[k,`${STN[k].split(' ')[1]}（${STN[k].split(' ')[0]}）`]),'屬性')}${auNum(`agSt.${i}.v`,g.v,99,S.stats[g.k]>=g.v?'✓':`目前 ${S.stats[g.k]}`,'目標值',1)}<span class="crow">${auMove('agSt',i,s.agSt.length)}</span></div>`).join('')}<div class="crow">${auB('stAdd','','＋ 加一個目標',s.agSt.length>=12)}</div>`:s.agStat==='route'?'<p class="sub">升級時依職業與派系的建議順序平均分配。</p>':'<p class="sub">升級的點數留給你自己分配。</p>'}</section>
  <section class="scard"><h3><span aria-hidden="true">✎</span>自動學技能</h3>${auSeg2('agSkill',s.agSkill,seg)}
   ${s.agSkill==='list'?`<p class="sub">由上往下學，還沒解鎖的會先跳過。</p>${s.agSk.map((g,i)=>`<div class="aug"><b class="aun">${i+1}</b>${auSelct(`agSk.${i}.id`,g.id,(sks.includes(g.id)?sks:[g.id,...sks]).map(k=>[k,SK[k].n]),'技能')}${auNum(`agSk.${i}.v`,g.v,10,(S.skills[g.id]||0)>=g.v?'✓':`目前 Lv ${S.skills[g.id]||0}`,'目標等級',1)}<span class="crow">${auMove('agSk',i,s.agSk.length)}</span></div>`).join('')}<div class="crow">${auB('skgAdd','','＋ 加一個目標',s.agSk.length>=24)}</div>`:s.agSkill==='route'?'<p class="sub">把點數平均加到所有能學的技能，派系技能優先。</p>':'<p class="sub">技能點留給你自己分配。</p>'}</section>
- ${S.mc?`<section class="scard"><h3><span aria-hidden="true">⚒</span>裝備</h3>${ck('agEquip','自動換上主角用不到的好裝備','只拿行囊裡主角穿了不會變強的；鎖定的和裝備組裡的不會動。換下來的放回行囊，解雇時全部歸還')}
+ ${S.mc?`<section class="scard"><h3><span aria-hidden="true">⚒</span>裝備</h3>${ck('agEquip','自動換上主角用不到的好裝備','只拿主角穿了不會變強的，回城時連倉庫一起挑；鎖定的和裝備組裡的不會動。換下來的放回行囊，解雇時全部歸還')}
   <div class="srow"><label for="au-agRef">回城時自動強化到<small>0 = 不強化；只強化你給他的裝備，排在主角後面。+4 以內一定成功，再往上可能失敗降級</small></label>${auNum('agRef',s.agRef,10,'','強化等級')}</div>
-  <div class="srow"><label for="au-agKeep">自動強化時至少留下多少銀鐘幣</label>${auNum('agKeep',s.agKeep,999999999,'','保留銀鐘幣')}</div></section>`:`<section class="scard"><h3><span aria-hidden="true">⚒</span>裝備</h3>${ck('agEquip','撿到更好的裝備自動換上','依攻擊、防禦、HP 等綜合評分；鎖定的裝備不會動，換下來的依回城整理規則處理')}
+  <div class="srow"><label for="au-agKeep">自動強化時至少留下多少銀鐘幣</label>${auNum('agKeep',s.agKeep,999999999,'','保留銀鐘幣')}</div></section>`:`<section class="scard"><h3><span aria-hidden="true">⚒</span>裝備</h3>${ck('agEquip','撿到更好的裝備自動換上','依攻擊、防禦、HP 等綜合評分，回城時連倉庫一起挑；鎖定的裝備不會動，換下來的依回城整理規則處理')}
   <div class="srow"><label for="au-agRef">回城時自動強化到<small>0 = 不強化；+4 以內一定成功，再往上可能失敗降級</small></label>${auNum('agRef',s.agRef,10,'','強化等級')}</div>
   <div class="srow"><label for="au-agKeep">自動強化時至少留下多少銀鐘幣</label>${auNum('agKeep',s.agKeep,999999999,'','保留銀鐘幣')}</div><p class="sub">淬火石會從行囊和倉庫扣，現在有 ${own('stone').toLocaleString()} 顆。</p></section>`}`}
 function auBossHTML(ck){
@@ -458,7 +468,7 @@ function auBossHTML(ck){
   return`<div class="aur"><div class="auh"><b class="aun">${i+1}</b><div class="g"><b>${B_.n}</b> <small style="display:inline">Lv ${B_.lv}</small> ${pill}<small class="aut">${mp.n}（${mp.r}・${REGIONS[regOf(mid)]?.n||''}）</small></div><span class="crow">${auMove('bhList',i,L.length)}</span></div></div>`;
  }).join('')||'<p class="sub">還沒有加入任何首領。從下方選擇要巡迴討伐的王。</p>';
  return`<section class="scard wide"><h3><span aria-hidden="true">👑</span>自動換圖找王</h3>
-  ${ck('bhOn','啟用自動換圖找王','清單內的首領重生就會自動傳送討伐，打完接著換下一隻；清單內的首領會直接主動迎戰（不受獵場頁的 3 人組隊／等級差限制）')}
+  ${ck('bhOn','啟用自動換圖找王','清單內的首領重生就會自動傳送討伐，打完接著換下一隻；清單內的首領會直接主動迎戰（不受上面的 3 人組隊／等級差限制）')}
   <div class="au-sum" style="margin:6px 0 8px"><b>巡迴狀態：</b>${stTxt}</div>
   <div class="rhd">要打的首領順序（已選 ${L.length} 隻）<small>依序討伐可挑戰的首領，打完就換下一隻</small></div>
   ${rows}
@@ -528,7 +538,7 @@ function auAct(k,m){m=m==null||Number.isNaN(m)?'':String(m);const s=S.set,at=()=
  case'pSave':{const i=+m;if(i<0||i>=PROF_N)return;S.prof[i]={n:(S.prof[i]&&S.prof[i].n)||`設定檔 ${i+1}`,...snapP()};S.curP=i;log(S.mc?'party':'sys',`${S.mc?S.name:''}目前的行動方針存成了「${S.prof[i].n}」。`);return}
  case'pUse':applyProf(+m);return;
  case'pDel':if(S.prof[+m]){S.prof[+m]=null;if(S.curP===+m)S.curP=null}return;
- case'reset':if(!auRst){auRst=true;return}auRst=false;putProf({set:{},wl:{}});S.curP=null;auSel=null;auMsg='全部恢復成預設值了。';return;
+ case'reset':if(!auRst){auRst=true;return}auRst=false;putProf({set:S.mc?{}:newSet(S.cls),wl:{}});S.curP=null;auSel=null;auMsg='全部恢復成預設值了。';return;
  case'cExp':saveCode({k:'plan',c:S.cls,...snapP()}).then(t=>{auCode='P'+t;const e=$('auCode');if(e){e.value=auCode;e.select()}const say=t=>{if($('auMsg'))set('auMsg',t)},ok=()=>say('代碼已複製到剪貼簿。');say('代碼產生好了，請整段複製。');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(auCode).then(ok,()=>{})});return;
  case'cImp':{const e=$('auCode'),t=(e?e.value:'').replace(/\s+/g,'');if(!t){auMsg='請先把代碼貼進框裡。';return}auCode=t;if(t[0]!=='P'){auMsg='這不是行動方針的代碼。';return}
   const c=mcView();readCode(t.slice(1)).then(d=>{if(!d||d.k!=='plan')throw 0;const put=()=>{putProf(d);S.curP=null};c?asMerc(c,put):put();auSel=null;auCode='';auMsg=`匯入完成${own1(CLS,d.c)&&d.c!==(c||S).cls?`。這份代碼來自${CLS[d.c].n}，技能規則可能需要重新產生`:''}。`;log('sys','匯入了一份行動方針。',1);if(P==='set')$('db').innerHTML=PANELS.set()}).catch(()=>{if($('auMsg'))set('auMsg','這段代碼看不懂，請確認有完整複製。')});return}

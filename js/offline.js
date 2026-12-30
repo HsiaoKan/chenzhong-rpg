@@ -6,7 +6,7 @@
    4. 全功能無區隔：完整支援 11 種自訂巨集、自動換圖找王（bhOn）、自動成長、倉庫滿格策略（storFull）、轉生逐級積分與技能解鎖校準。 */
 
 const OFF_SNAP_MAX=6,OFF_SNAP_TRUST=90,OFF_SNAP_WINDOW=600,OFF_SNAP_FLUSH=30;
-const OFF_MAX_SEGS=24,OFF_RECAL_MIN_T=900,OFF_RECAL_PWR=.25,OFF_RECAL_LV=4;
+const OFF_MAX_SEGS=24,OFF_RECAL_MIN_T=900,OFF_RECAL_PWR=.25,OFF_RECAL_LV=4,OFF_POOR_T=900,OFF_K_DPS=.5,OFF_K_EHP=.4,OFF_BOSS_K=350,OFF_BOSS_GO=40,OFF_KPS=[1100/3600,1500/3600,4000/3600];   // OFF_POOR_T：錢不夠買藥水時，每段最短算幾秒
 
 // ── 1. 確定性 PRNG 與統計分布工具 ──
 function offWithRng(seed,fn){
@@ -60,7 +60,7 @@ function offCfgHash(mapId,dry=false){
  const raw=[
   mapId,dry?1:0,S.reb||0,S.mcx||'even',formSync().join(','),
   s.skMode,s.skOnly?1:0,skR,s.tgt,s.tgtR||0,s.teleN||0,s.noElite?1:0,s.noVar?1:0,
-  s.fleeHp||0,s.fleeOne?1:0,s.fleeBy,s.fleeT||0,s.hpPot,s.spPot,s.rest,s.restHp,s.restTo,
+  s.fleeHp||0,s.fleeOne?1:0,s.fleeBy,s.fleeT||0,s.hpPot,s.spPot,s.rest,s.restHp,s.restTo,s.restToS,
   s.mom||'',s.autoBuff?1:0,s.buffIn?1:0,wl,pri,ptKey
  ].join('#');
  return hsh(raw).toString(36);
@@ -90,7 +90,7 @@ function offPower(mapId){
   dps+=mDps;
   // 有效坦度：顯式納入對該圖魔物的 GAP_ATK 與 GAP_HIT（解決轉生／越級衝等的等級差懸崖效應）
   const g=avgLv-(ch.blv||S.blv);
-  const hitM=clamp(.8+(avgLv-d.flee)*.01+GAP_HIT(g)+(mft(mapId).hit||0),MOB_HITMIN,.97);
+  const hitM=clamp(.8+(avgLv+mobAcc(avgLv)*HITK.v-d.flee)*.01+GAP_HIT(g)+(mft(mapId).hit||0),MOB_HITMIN,.97);
   const gapA=GAP_ATK(g)*(mft(mapId).atk||1);
   const resAvg=mons.length?mons.reduce((a,T)=>a+(T.el!=='無'?(d.res[T.el]||0):0),0)/mons.length:0;
   const mEhp=d.maxhp*(1+d.def/defK(avgLv))/Math.max(.2,d.taken)/Math.max(.15,hitM)/Math.max(.2,gapA)/Math.max(.25,1-resAvg)*(1+(d.block||0)*.55+(d.life||0)*1.5+(d.healP||0)*.35);
@@ -119,11 +119,13 @@ function _snapWhoCopy(){
  return out;
 }
 function snapTick(dt,ph){
+ if(over())return;   // 超重時的紀錄不能代表平常的速度
  const acc=_snapEnsure();if(!acc)return;
  acc.t+=dt;if(ph==='fight')acc.ft+=dt;
  if(acc.t>=OFF_SNAP_FLUSH)snapFlush();
 }
 function snapOnKill(m,be,je,es){
+ if(over())return;
  const acc=_snapEnsure();if(!acc||!m||m.kind==='boss'||m.tw)return;
  const kk=m.id+'|'+(m.kind||'')+'|'+(m.var||'');
  acc.km[kk]=(acc.km[kk]||0)+1;
@@ -133,10 +135,12 @@ function snapOnKill(m,be,je,es){
  }
 }
 function snapOnPot(k,n=1){
+ if(over())return;
  const acc=_snapEnsure();if(!acc)return;
  acc.pu[k]=(acc.pu[k]||0)+n;
 }
 function snapOnDeath(){
+ if(over())return;
  const acc=_snapEnsure();if(!acc)return;
  acc.dth++;
 }
@@ -166,6 +170,8 @@ function snapFlush(){
  const dthR=acc.dth/acc.t,ff=clamp(acc.ft/acc.t,.15,.95);
  S.snap=S.snap||{};
  const old=S.snap[acc.map];
+ // 剛換過設定、這份紀錄還太短時，先留著上一份夠長的實測紀錄，離線結算用它換算
+ const base=old&&old.src==='live'?(old.t>=OFF_SNAP_TRUST?{...old,base:undefined}:old.base):undefined,keepB=t=>t<OFF_SNAP_TRUST&&base?{base}:{};
  // 同配置指紋且來源為 live 時，用 EMA 滑動平均合併（有效視窗上限 600 秒）
  if(old&&old.hash===acc.hash&&old.src==='live'&&!old.dry){
   const wOld=Math.min(OFF_SNAP_WINDOW-acc.t,old.t),wNew=acc.t,tot=Math.max(1,wOld+wNew);
@@ -178,12 +184,12 @@ function snapFlush(){
    hash:acc.hash,dry:false,src:'live',t:Math.min(OFF_SNAP_WINDOW,old.t+acc.t),
    blv:S.blv,reb:S.reb||0,pwr:curPwr,ff:blend(old.ff||.65,ff),
    km:bMap(old.km,kmR),pu:bMap(old.pu,puR),dth:blend(old.dth||0,dthR),
-   mcSh:acc.mcN>0?bMap(old.mcSh,mcSh):(old.mcSh||{}),who:bWho
+   mcSh:acc.mcN>0?bMap(old.mcSh,mcSh):(old.mcSh||{}),who:bWho,...keepB(old.t+acc.t)
   });
  }else{
   _saveSnap(acc.map,{
    hash:acc.hash,dry:false,src:'live',t:acc.t,
-   blv:S.blv,reb:S.reb||0,pwr:curPwr,ff,km:kmR,pu:puR,dth:dthR,mcSh,who:whoR
+   blv:S.blv,reb:S.reb||0,pwr:curPwr,ff,km:kmR,pu:puR,dth:dthR,mcSh,who:whoR,...keepB(acc.t)
   });
  }
 }
@@ -263,14 +269,14 @@ function _sim1DTickTimers(dt){
 }
 // 解析跳過休息時間（0 迴圈）
 function _sim1DRestTime(){
- const tGoal=restTo(S.set);let needT=0;
+ const tGoal=restTo(S.set),tSp=restToS(S.set);let needT=0;
  const hasHealer=living().some(x=>{const ch=chOf(x);return(ch.skills.heal1||ch.skills.heal2||ch.skills.mass||ch.skills.rally)>0});
  for(const x of living()){
   const d=der(chOf(x));
   const hpRate=(1+d.maxhp*.015+d.b.vit*.2)/3*d.hpReg*(hasHealer?2.2:1); // 坐下每 2 秒 ×2 = 每秒 ×1
   const spRate=(1+d.maxsp*.03+d.b.int*.2+(chOf(x).cls==='mg'?d.b.dex*.12+d.b.luk*.22:0))/3*d.spReg;
   const hpGap=Math.max(0,d.maxhp*tGoal-x.hp);
-  const spGap=restSP(x)?Math.max(0,Math.max(d.maxsp*tGoal,skNeed(d,x))-x.sp):0;
+  const spGap=restSP(x)?Math.max(0,Math.max(d.maxsp*tSp,skNeed(d,x))-x.sp):0;
   needT=Math.max(needT,hpGap/Math.max(.5,hpRate),spGap/Math.max(.5,spRate));
  }
  return clamp(needT,2,45);
@@ -444,8 +450,8 @@ function sim1D(mapId,dry=false){
    const needRest=living().some(x=>{const dx=der(chOf(x));return(restSP(x)&&x.sp/dx.maxsp*100<s.rest)||x.hp/dx.maxhp*100<s.restHp||(restSP(x)&&x.sp<skNeed(dx,x))});
    if(needRest){
     const rtSec=_sim1DRestTime();totT+=rtSec;_sim1DTickTimers(rtSec);
-    const tGoal=restTo(s);
-    for(const x of living()){const dx=der(chOf(x));x.hp=Math.max(x.hp,dx.maxhp*tGoal);x.sp=Math.max(x.sp,dx.maxsp*tGoal)}
+    const tGoal=restTo(s),tSp=restToS(s);
+    for(const x of living()){const dx=der(chOf(x));x.hp=Math.max(x.hp,dx.maxhp*tGoal);x.sp=Math.max(x.sp,dx.maxsp*tSp)}
    }
    // 找下一隻怪：估算走動距離與時間
    let d0=baseDist*(.7+.6*Math.random());
@@ -470,7 +476,7 @@ function sim1D(mapId,dry=false){
    A.mons=[m,...near];A.pk=[...pack];A.mon=m;A.thr={};A.mv=0;A.bfT=9;
    for(const c of squad()){const r=rt(c);r.at=null;r.side=null;r.mvA=0}
    if(s.autoBuff)castBuffs(living().filter(x=>(setOf(x)||s).autoBuff));
-   Object.assign(m,{ft:0,fl:0,aoeM:1,bbuf:null,mAcc:0,atkT:MOB_HIT,skT:8,rT:BOSS.crush,regT:0,bsh:0,bshT:0,bshCd:16,taunt:null,debs:{},angry:true,chg:0,cT:m.kind==='elite'?rnd(4,7):0,rage:false,splashed:false,opened:false,skN:null,dist:startX,los:true});
+   Object.assign(m,{ft:0,fl:0,aoeM:1,bbuf:null,mAcc:0,atkT:MOB_HIT,skT:8,rT:BOSS.crush,regT:0,bsh:0,bshT:0,bshCd:16,taunt:null,debs:{},angry:true,chg:0,cT:m.kind==='elite'?rnd(...RO.chg):0,rage:false,splashed:false,opened:false,skN:null,dist:startX,los:true});
    prepMon(m);clearCasts(true);
    // 戰鬥迴圈（若還有剩餘群怪接著打完）
    const res=_sim1DFight(m,90,dry);
@@ -484,7 +490,7 @@ function sim1D(mapId,dry=false){
     const fT=res.fleeToTown?(FLEE_REST+4):_sim1DRestTime();
     totT+=fT;_sim1DTickTimers(fT);
     if(res.fleeToTown)healParty();
-    else{const tG=restTo(s);for(const x of living()){const dx=der(chOf(x));x.hp=Math.max(x.hp,dx.maxhp*tG);x.sp=Math.max(x.sp,dx.maxsp*tG)}}
+    else{const tG=restTo(s),tSp=restToS(s);for(const x of living()){const dx=der(chOf(x));x.hp=Math.max(x.hp,dx.maxhp*tG);x.sp=Math.max(x.sp,dx.maxsp*tSp)}}
    }else{
     sinceTown++;
     // 清理圍上來的剩餘群怪
@@ -530,7 +536,7 @@ function simBoss1D(mapId,trials=3){
  const mp=MAPS[mapId];if(!mp||!mp.boss||!MON[mp.boss])return{w:0,l:1,wr:0,avgT:180,pu:{}};
  const origS=S,origA=A,origQ=Q;
  const bhHash=offBossHash(mapId);
- let wins=0,losses=0,totT=0,ran=0;const puTot={};
+ let wins=0,losses=0,totT=0,ran=0,died=0;const puTot={};
  try{
   for(let i=0;i<trials;i++){
    ran++;
@@ -545,7 +551,7 @@ function simBoss1D(mapId,trials=3){
    if(S.set.autoBuff)castBuffs(living().filter(x=>(setOf(x)||S.set).autoBuff),b);
    const res=_sim1DFight(b,210,false);
    totT+=res.ft+6;
-   if(res.killed)wins++;else losses++;
+   if(res.killed)wins++;else{losses++;if(res.dead)died++}
    for(const k in Q.pu)puTot[k]=(puTot[k]||0)+Q.pu[k];
    // 前 2 場若已 2-0 或 0-2 結果明確，不必再跑第 3 場
    if(ran>=2&&(wins===0||losses===0))break;
@@ -554,47 +560,47 @@ function simBoss1D(mapId,trials=3){
   S=origS;A=origA;Q=origQ;derClearCache();
  }
  const puAvg={};for(const k in puTot)puAvg[k]=puTot[k]/ran;
- const rec={w:wins,l:losses,lv:S.blv,h:bhHash,avgT:totT/ran,pu:puAvg};
+ const rec={w:wins,l:losses,d:died,lv:S.blv,h:bhHash,avgT:totT/ran,pu:puAvg};
  S.bossH=S.bossH||{};S.bossH[mapId]=rec;
  return rec;
 }
 
 // ── 5. 快照選擇與戰力比值縮放 ──
-function _getRateProfile(mapId,dry,localCache,elapsedSinceMap){
+// 這張獵場可用的線上實測紀錄：設定、等級或裝備後來變了也照用，再依戰力換算（不必重跑模擬，伺服器成本接近零）
+function _liveSnap(mapId){const v=(S.snap||{})[mapId];if(!v||v.src!=='live')return null;const o=v.t>=OFF_SNAP_TRUST?v:v.base;return o&&Object.keys(o.km||{}).length?o:null}
+// 紀錄裡的擊殺換成現在的設定：不打的魔物拿掉，次數分給其他魔物；避開菁英／變種時改算一般魔物。沒有剩下可打的就回傳 null
+function _fitKm(km,mapId){const mp=MAPS[mapId],wl=S.wl[mapId]||[],out={};let all=0,left=0;
+ for(const k in km){const[id,kind,vr]=k.split('|');all+=km[k];if(!mp.m.includes(id)||wl.includes(id))continue;left+=km[k];
+  const nk=`${id}|${S.set.noElite&&kind==='elite'?'normal':kind}|${S.set.noVar?'':vr}`;out[nk]=(out[nk]||0)+km[k]}
+ if(!(left>0))return null;for(const k in out)out[k]*=all/left;return out}
+// 完全沒有實測紀錄的獵場：跑 3 次簡化模擬取平均，壓低單次的運氣成分；結果會記下來，之後不再重跑
+function _sim1DAvg(mapId,dry){const a=[];for(let i=0;i<3;i++){const r=sim1D(mapId,dry);if(r)a.push(r)}if(!a.length)return null;
+ const n=a.length,avg=ms=>{const o={};for(const m of ms)for(const k in m||{})o[k]=(o[k]||0)+m[k]/n;return o},b=a.reduce((x,y)=>Object.keys(y.km).length>Object.keys(x.km).length?y:x);
+ return{...b,km:avg(a.map(r=>r.km)),pu:avg(a.map(r=>r.pu)),dth:a.reduce((z,r)=>z+r.dth/n,0),ff:a.reduce((z,r)=>z+r.ff/n,0)}}
+function _getRateProfile(mapId,dry,localCache){
  const hash=offCfgHash(mapId,dry),curPwr=offPower(mapId),ck=mapId+'|'+hash;
- // 優先查本次離線快取 → 再查存檔實測快照 S.snap
- let snap=localCache[ck];
- if(!snap&&!dry){
-  const saved=(S.snap||{})[mapId];
-  if(saved&&saved.hash===hash&&(saved.src==='sim1d'||saved.t>=OFF_SNAP_TRUST))snap=saved;
- }
- // 判斷是否需要重跑 1D 校準（結構改變必然 miss；數值大幅躍升則加上時間門檻防轉生期洗爆模擬）
- let needSim=!snap;
- if(snap){
-  const rDps=curPwr.dps/Math.max(1e-6,snap.pwr?.dps||curPwr.dps);
-  const rEhp=curPwr.ehp/Math.max(1e-6,snap.pwr?.ehp||curPwr.ehp);
-  const spBreak=(snap.pwr?.spRatio||99)<3&&curPwr.spRatio>=4;
-  const bigShift=Math.abs(rDps-1)>OFF_RECAL_PWR||Math.abs(rEhp-1)>OFF_RECAL_PWR||Math.abs(S.blv-(snap.blv||S.blv))>=OFF_RECAL_LV||spBreak;
-  if(bigShift&&elapsedSinceMap>=OFF_RECAL_MIN_T)needSim=true;
- }
- if(needSim){
-  snap=sim1D(mapId,dry);
-  if(snap){
-   localCache[ck]=snap;
-   if(!dry)_saveSnap(mapId,snap);
-  }
- }
+ let needSim=false,noPot=false,snap=null,km0=null;
+ // 1. 線上實測紀錄（沒有藥水時擊殺速度差不多，只是不再用藥水、比較容易倒下）
+ const live=_liveSnap(mapId);if(live&&(km0=_fitKm(live.km,mapId))){snap=live;noPot=dry}
+ // 2. 之前跑過的簡化模擬
+ if(!snap){snap=localCache[ck];if(!snap&&!dry){const v=(S.snap||{})[mapId];if(v&&v.src==='sim1d'&&v.hash===hash)snap=v}}
+ // 3. 都沒有才跑模擬
+ if(!snap){needSim=true;snap=_sim1DAvg(mapId,dry);if(snap){localCache[ck]=snap;if(!dry&&!((S.snap||{})[mapId]||{}).km)_saveSnap(mapId,snap);else if(!dry&&S.snap[mapId].src==='sim1d')_saveSnap(mapId,snap)}}
  if(!snap)return{km:{},pu:{},dth:0,mcSh:{},who:{d:0,p:0,c:0,w:{}},ff:.5,src:'empty',recal:false};
- // 套用 O(1) 戰力比值縮放（考量移動時間下限，避免秒殺期無限膨脹）
- const rDps=clamp(curPwr.dps/Math.max(1e-6,snap.pwr?.dps||curPwr.dps),.35,3.0);
- const rEhp=clamp(curPwr.ehp/Math.max(1e-6,snap.pwr?.ehp||curPwr.ehp),.35,3.0);
- const ff=clamp(snap.ff||.65,.15,.95);
- const kScale=1/((1-ff)+ff/rDps);
+ km0=km0||snap.km;
+ // 戰力換算：攻擊與坦度一起看（越強休息越少）。次方是用 120 組「職業 × 獵場 × 等級」的線上實測校正出來的
+ const rDps=clamp(curPwr.dps/Math.max(1e-6,snap.pwr?.dps||curPwr.dps),.35,4.0);
+ const rEhp=clamp(curPwr.ehp/Math.max(1e-6,snap.pwr?.ehp||curPwr.ehp),.35,2.0);
+ const ff=clamp(snap.ff||.65,.15,.95),tot0=Object.values(km0).reduce((a,b)=>a+b,0);
+ // 紀錄裡只倒下過一次，可能只是剛好：把時間拉長來算，免得被當成常倒下而提早停手
+ const dthT=snap.src==='live'?snap.t:snap.t*3,dth0=(snap.dth||0)*dthT<1.5?(snap.dth||0)*dthT/(dthT+900):snap.dth;
+ let kScale=clamp(rDps**OFF_K_DPS*rEhp**OFF_K_EHP,.2,5);
+ if(tot0>0)kScale=Math.min(kScale,Math.max(1,OFF_KPS[S.adv?2:(mft(mapId).dens||1)>1?1:0]/tot0));   // 走路與撿東西也要時間，擊殺速度有上限：一轉前（一般獵場、群聚獵場）、二轉後，依實測
  const potScale=clamp(kScale/Math.sqrt(rEhp),.2,2.5);
  const dthScale=clamp(1/(rEhp*Math.sqrt(rDps)),.05,4.0);
- const km={};for(const k in snap.km)km[k]=snap.km[k]*kScale;
- const pu={};for(const k in snap.pu)pu[k]=snap.pu[k]*potScale;
- return{km,pu,dth:(snap.dth||0)*dthScale,mcSh:snap.mcSh||{},who:snap.who||{d:0,p:0,c:0,w:{}},ff,src:snap.src,recal:needSim};
+ const km={};for(const k in km0)km[k]=km0[k]*kScale;
+ const pu={};for(const k in snap.pu)if(!noPot||!(ITEMS[k]&&ITEMS[k].buy))pu[k]=snap.pu[k]*potScale;
+ return{km,pu,dth:dth0*dthScale*(noPot?1.3:1),mcSh:snap.mcSh||{},who:snap.who||{d:0,p:0,c:0,w:{}},ff,src:snap.src,recal:needSim};
 }
 
 // ── 6. 裝備延遲抽詞條（Lazy Equipment Rolling）與理論上限自動換裝判斷 ──
@@ -623,7 +629,7 @@ function _canQualUpgrade(baseId,q,buyers,upCache){
  const it=ITEMS[baseId];if(!it||it.t!=='eq'||!buyers.length)return false;
  let ok=false;
  for(const[ch,baseSc]of buyers){
-  if(ch.blv<it.lv||(it.cls&&it.cls!==ch.cls))continue;
+  if(ch.blv+(S.set.upKeep?UP_AHEAD:0)<it.lv||(it.cls&&it.cls!==ch.cls))continue;
   const mxK=_maxEqPreview(baseId,q,ch.cls);
   if(_fastEqGain(ch,mxK,baseSc)>.5){ok=true;break}
  }
@@ -657,7 +663,7 @@ function _batchSalvageQ(baseId,q,cnt,qOut){
 function _resolveDropsLazy(dropSpec,qOut){
  // dropSpec: { mats: {id: count}, eqs: [{id, src, n}] }
  const tidy=!!S.set.tidy,sf=S.set.storFull||'salv';
- const cap=der().cap;
+ const ova=S.set.ovAct,cap=der().cap*(ova==='take'?1:Math.min(OVW,S.set.pickPct/100)),wt0=wt(),lf0=qOut.left||0;   // 離線撿到設定的負重為止；選「照撿」才會撿到 100%，並從下一段起承受懲罰
  const toInv={}; // 需要實際進入行囊再整理／保留的物品
  // 1. 非裝備掉落（材料、卡片、淬火石、結晶、霸主之心等）
  for(const id in dropSpec.mats){
@@ -666,8 +672,9 @@ function _resolveDropsLazy(dropSpec,qOut){
  }
  // 2. 裝備掉落：先依 (id, src) 合併總數，再用多項分布拆品質，能批次賣／拆的直接 O(1) 結算，不呼叫 rollEq()
  const buyers=[];
- if(S.set.agEquip)buyers.push([S,gearScore(S)]);
- for(const c of S.party)if(c.mc&&c.set.agEquip)buyers.push([c,gearScore(c)]);
+ const upK=!!S.set.upKeep;
+ if(S.set.agEquip||upK)buyers.push([S,gearScore(S)]);
+ for(const c of upK?S.mcs:S.party)if(c.mc&&(upK||c.set.agEquip))buyers.push([c,gearScore(c)]);
  const upCache={};
  const eqAgg={};
  for(const{id,src,n}of dropSpec.eqs){if(n>0){const ak=id+'|'+src;eqAgg[ak]=(eqAgg[ak]||0)+n}}
@@ -785,7 +792,7 @@ function _resolveDropsLazy(dropSpec,qOut){
   let n=toInv[k];
   if(!tidy){
    const room=F(Math.max(0,cap-wt())/Math.max(.1,IT(k).w||.1));
-   if(n>room){led('left',bid(k),n-room);n=room}
+   if(n>room){led('left',bid(k),n-room);qOut.left=(qOut.left||0)+n-room;n=room}
   }
   if(n<=0)continue;
   if(IT(k).t==='card')gotCard(k);
@@ -830,6 +837,11 @@ function _resolveDropsLazy(dropSpec,qOut){
   for(const c of S.party){if(!c.mc||!c.set.agEquip)continue;const cSc=gearScore(c),ml=_pruneFor(c,cSc,shortEqs).filter(k=>!(_fastEqGain(S,k,heroSc2)>(S.set.agEquip?.5:0)));if(ml.length)asMerc(c,()=>auEquip(ml))}
  }
  if(tidy)tidyBag();
+ // 整理完還是太重（規則是保留、或倉庫滿了）：這次撿到的，從賣價低的開始留在原地；原本就在行囊的不動
+ let ex=wt()-Math.max(cap,wt0);
+ if(ex>1e-6){const L=Object.keys(toInv).filter(k=>S.inv[k]>0&&IT(k).w>0&&!isStorProtected(k)&&!S.lock[k]&&!loIn(k)).sort((a,b)=>(IT(a).price||0)-(IT(b).price||0)||IT(b).w-IT(a).w);
+  for(const k of L){if(ex<=1e-6)break;const w=IT(k).w,n=Math.min(toInv[k],S.inv[k],Math.ceil(ex/w-1e-9));if(n<=0)continue;addItem(k,-n);ex-=n*w;led('left',bid(k),n);qOut.left=(qOut.left||0)+n;if((qOut.it[k]=(qOut.it[k]||0)-n)<=0)delete qOut.it[k]}}
+ if(ova==='stop'&&(qOut.left||0)>lf0){qOut.storHalt=true;qOut.ovHalt=true}
 }
 // 預快取每件裝備的合法詞條池與權重，避免重複 filter / reduce 與正則解析
 const _AFF_POOL=new Map();
@@ -871,7 +883,7 @@ function _heroExpPerSecAt(lv,mapId,km,expMul,mcSh){
  let bps=0;
  for(const key in km){
   const[id,kind,vr]=key.split('|'),T=MON[id];if(!T||kind==='boss')continue;
-  const expM=(kind==='elite'?3:1)*(vr?1.5:1);
+  const expM=(kind==='elite'?eliteX(T.lv):1)*(vr?1.5:1);
   const kg=KG(T.lv)*(S.pt?1:mcRw(T.lv,n));
   const es=sh||(mcSh&&mcSh.me)||bShare('me');
   const one=Math.max(1,R(mEXP(T.lv)*kg*lvMul(T.lv,lv)*expM*es*(1+expMul)*fExp*mxp*rebM));
@@ -909,7 +921,7 @@ function _integrateExp(dt,mapId,km,mcSh,qOut){
    let cb=0;
    for(const key in km){
     const[id,kind,vr]=key.split('|'),T=MON[id];if(!T||kind==='boss')continue;
-    const expM=(kind==='elite'?3:1)*(vr?1.5:1),kg=KG(T.lv)*mcRw(T.lv,n);
+    const expM=(kind==='elite'?eliteX(T.lv):1)*(vr?1.5:1),kg=KG(T.lv)*mcRw(T.lv,n);
     const one=Math.max(1,R(mEXP(T.lv)*lvMul(T.lv,c.blv)*expM*kg*sh*(1+cExp)*fExp*mxp*rebM));
     cb+=one*km[key]*dt;
    }
@@ -921,7 +933,7 @@ function _integrateExp(dt,mapId,km,mcSh,qOut){
 }
 
 // ── 8. 首領與自動找王（bhOn）週期解析排程 ──
-function _resolveBosses(dt,curMap,qOut,dropSpec,puTot,mcSh){
+function _resolveBosses(dt,curMap,qOut,dropSpec,puTot,mcSh,kps){
  const s=S.set;
  let bossMaps=[];
  if(s.bhOn&&s.bhList&&s.bhList.length&&!S.pt){
@@ -945,25 +957,22 @@ function _resolveBosses(dt,curMap,qOut,dropSpec,puTot,mcSh){
   // 若非自動找王清單強制挑戰，遵守 bossWr 勝率門檻
   if(!s.bhOn&&s.bossWr&&bh.w+bh.l>=3&&wr*100<s.bossWr&&S.blv<(bh.lv||0)+2)continue;
   const fightT=bh.avgT||90;
-  const cycleT=wr*BOSS_CD+(1-wr)*600+fightT+20;
-  if(cycleT<=0)continue;
-  // 扣除距離上次擊敗剩餘的冷卻時間
-  const cdLeft=Math.max(0,(S.bossT[mid]||0)-S.gt);
-  const avail=Math.max(0,dt-cdLeft);
-  if(avail<=fightT)continue;
-  const maxAtt=Math.min(Math.ceil(avail/Math.min(BOSS_CD,600)),Math.floor((avail+cycleT*.4)/cycleT));
-  const att=Math.max(0,Math.min(maxAtt,oPois(avail/cycleT)));
-  if(att<=0)continue;
-  const wins=Math.min(att,Math.ceil(avail/BOSS_CD),oBinom(att,wr));
-  const losses=att-wins;
-  const usedT=Math.min(avail,att*(fightT+12));
-  totBossT+=usedT;totBossD+=losses;
+  // 照時間順序一場一場排：重生好就打，贏了等 BOSS_CD、輸了等 10 分鐘。短時間離線也打得到，冷卻也會準確留到下次（24 小時最多約 100 場，只是加減法）
+  let at=Math.max(0,(S.bossT[mid]||0)-S.gt),wins=0,losses=0,rdy=0;
+  // 和線上一樣：平常會主動走去巢穴；最近輸多贏少時順路遇到才打，平均再打 OFF_BOSS_K 隻怪會碰上
+  const go=s.bhOn&&s.bhList.length||bossGo(mid),seek=()=>go?OFF_BOSS_GO:20-Math.log(1-Math.random())*clamp(OFF_BOSS_K/Math.max(.02,kps||0),60,7200);
+  for(at+=seek();at+fightT<=dt;at+=seek()){at+=fightT;if(Math.random()<wr){wins++;at+=BOSS_CD}else{losses++;at+=600}rdy=at}
+  const att=wins+losses;if(att<=0)continue;S.bossT[mid]=S.gt+rdy;
+  const usedT=att*(fightT+12);
+  totBossT+=usedT;
+  // 沒打贏不一定是倒下：有開脫身的角色多半是逃走，只有真的倒下才扣經驗
+  const dies=oBinom(losses,bh.l>0&&bh.d!=null?clamp(bh.d/bh.l,0,1):s.fleeHp||s.fleeOne?0:1);totBossD+=dies;
   // 記錄首領藥水消耗
   if(bh.pu)for(const k in bh.pu)puTot[k]=(puTot[k]||0)+bh.pu[k]*att;
   if(wins>0){
    S.st.boss+=wins;S.st.kills+=wins;qOut.bs+=wins;qOut.k+=wins;
    codexKill(mp.boss,wins);led('kill',mp.boss,wins);
-   const ms=S.mst[mid]||(S.mst[mid]={t:0,b:0,k:0,d:0});ms.k+=wins;ms.d+=losses;
+   const ms=S.mst[mid]||(S.mst[mid]={t:0,b:0,k:0,d:0});ms.k+=wins;ms.d+=dies;
    const hSh=!S.pt&&allies().length>1&&mcEach()&&mcSh&&mcSh.me?mcSh.me:bShare();
    const oneX=R(mEXP(B.lv)*lvMul(B.lv)*10*(1+dP.exp)*(mft(mid).exp||1)*(mp.xp||1)*(1+REB_EXP*(S.reb||0))*hSh);
    const bx=oneX*wins,jx=R(oneX*.65)*wins;
@@ -980,10 +989,8 @@ function _resolveBosses(dt,curMap,qOut,dropSpec,puTot,mcSh){
     if(ITEMS[it]&&ITEMS[it].t==='eq')dropSpec.eqs.push({id:it,src:'b',n:got});
     else dropSpec.mats[it]=(dropSpec.mats[it]||0)+got;
    }
-   S.bossT[mid]=S.gt+dt+BOSS_CD*.5;
   }else if(losses>0){
-   const ms=S.mst[mid]||(S.mst[mid]={t:0,b:0,k:0,d:0});ms.d+=losses;
-   S.bossT[mid]=S.gt+dt+300;
+   const ms=S.mst[mid]||(S.mst[mid]={t:0,b:0,k:0,d:0});ms.d+=dies;
   }
  }
  return{bossTime:Math.min(dt*.85,totBossT),bossDeaths:totBossD,bossExp:totBossExp};
@@ -995,7 +1002,7 @@ function _estItemRate(itemId,mapId,km){
  let rps=0;
  for(const key in km){
   const[id,kind,vr]=key.split('|'),T=MON[id];if(!T||kind==='boss')continue;
-  const luk=base*GAP_DROP(T.lv-S.blv),em=(kind==='elite'?2:1)*ptShare(n)*KG(T.lv)*(S.pt?1:mcRw(T.lv,n));
+  const luk=base*GAP_DROP(T.lv-S.blv),em=(kind==='elite'?eliteD(T.lv):1)*ptShare(n)*KG(T.lv)*(S.pt?1:mcRw(T.lv,n));
   if(itemId==='stone'&&kind==='elite')rps+=km[key]*.3*em/2;
   if(vr&&EL_ID[vr]&&itemId==='cr_'+EL_ID[vr])rps+=km[key]*.45*em;
   for(const[it,rate,qty]of T.d)if(it===itemId)rps+=km[key]*rate*luk*em*(qty||1);
@@ -1018,7 +1025,13 @@ function _predictNextEvent(rem,mapId,prof,dry,curWallMs){
     const tDry=(supMoney()+bagV)/net;
     if(tDry<rem-30)cap(Math.max(10,tDry));
    }
+   // 身上的錢加藥水撐不到一小時：先短短算一段，看實際有沒有賺到錢再決定
+   if(supMoney()+rk.reduce((a,k)=>a+(S.inv[k]||0)*ITEMS[k].buy,0)<potCostS*3600)cap(OFF_POOR_T);
   }
+ }else{
+  // 沒有藥水的期間：估算多久能存到補貨的錢，到時候恢復買藥水
+  const incD=_estSellIncomePerSec(mapId,prof.km);
+  cap(clamp(incD>0?(_refillCost()-supMoney())/incD:0,OFF_POOR_T,3600));
  }
  // (2) 倒下停手上限（deathStop）
  const lim=+S.set.deathStop||0;
@@ -1090,13 +1103,15 @@ function _predictNextEvent(rem,mapId,prof,dry,curWallMs){
  }
  return Math.max(1,Math.min(rem,best));
 }
+// 把補貨清單補滿一次要花的錢：離線中沒錢買藥水時，存到這個數目就恢復買藥水
+const _refillCost=()=>{const city=svcCity();let z=0;for(const r of S.set.sup)if(supOn(r.k)&&supSold(r.k,city)&&supRestock(r.k)&&ITEMS[r.k].buy)z+=Math.max(0,r.to-(S.inv[r.k]||0))*ITEMS[r.k].buy;return z};
 function _estSellIncomePerSec(mapId,km){
  if(!S.set.tidy)return 0;
  const dP=der(),base=(1+dP.b.luk*.005)*(1+dP.drop)*(mft(mapId).drop||1),n=allies().length,sh=ptShare(n);
  let z=0;
  for(const key in km){
   const[id,kind]=key.split('|'),T=MON[id];if(!T||kind==='boss')continue;
-  const luk=base*GAP_DROP(T.lv-S.blv)*(kind==='elite'?2:1)*sh*KG(T.lv)*(S.pt?1:mcRw(T.lv,n));
+  const luk=base*GAP_DROP(T.lv-S.blv)*(kind==='elite'?eliteD(T.lv):1)*sh*KG(T.lv)*(S.pt?1:mcRw(T.lv,n));
   for(const[it,rate,qty]of T.d){
    const item=ITEMS[it];if(!item||!(item.price>0))continue;
    if(item.t==='eq'){
@@ -1114,6 +1129,8 @@ function _estSellIncomePerSec(mapId,km){
  return z;
 }
 
+// 超重時的擊殺比例，依職業（線上實測各數組平均：法師幾乎只能靠技能）；隊伍取平均。倒下次數差不多，不另外調整
+const OVW_K={sw:.6,ar:.5,mg:.05},ovwK=()=>{const L=allies();return L.reduce((a,x)=>a+(OVW_K[chOf(x).cls]||.5),0)/L.length};
 // ── 10. 主離線結算引擎（事件驅動、支援 Seed、純資料結算、伺服器可直接複用） ──
 function runOfflineEngine(sec,opts={}){
  const seed=opts.seed;
@@ -1136,6 +1153,7 @@ function _runOfflineCore(sec,opts){
  const prevQ=Q;Q=q;
  const wallEnd=opts.nowMs||Date.now();
  let rem=sec,dry=false,elapsedMap=0;
+ if(S.set.tidy&&S.set.autoSell&&!inCity()&&wt()>der().cap*OVW)tidyBag();
  const localCache={},visitMap={};
  // 若人原本在城裡，先切到目標獵場並做一次回城整理補貨
  if(inCity()){
@@ -1167,16 +1185,20 @@ function _runOfflineCore(sec,opts){
    if(S.map!==mapId){S.map=mapId;applyLoadout(mapId);elapsedMap=0}
    if(!MAPS[mapId]||MAPS[mapId].town)break;
    autoBuffs();
+   // 沒錢買藥水的期間，存夠補貨的錢就恢復買藥水
+   if(dry&&supMoney()>=_refillCost())dry=false;
    // 檢查循環防呆（惡意互跳巨集 DoS 防護）
    const stateSig=`${mapId}|${offCfgHash(mapId,dry)}|${S.blv}|${S.jlv}|${dry?1:0}`;
    visitMap[stateSig]=(visitMap[stateSig]||0)+1;
-   const isLooping=visitMap[stateSig]>3;
+   const fine=S.set.ovAct!=='skip',isLooping=!fine&&visitMap[stateSig]>3;   // 「停手」和「照撿」要一小時一小時算，才知道什麼時候滿
    // 取得速率快照（命中快取或 1D Fallback）
-   const prof=_getRateProfile(mapId,dry,localCache,elapsedMap);
+   let prof=_getRateProfile(mapId,dry,localCache);
+   // 出門時就已經超重、整理也清不掉：放不出技能也不會回復，擊殺和倒下照實測比例換算
+   if(wt()>der().cap*OVW){const km={},ok=ovwK();for(const k in prof.km)km[k]=prof.km[k]*ok;prof={...prof,km};q.ovw=1}
    if(prof.recal)q._meta.sim1d++;else q._meta.snapHits++;
    // 預測本段持續秒數（循環偵測或最後一段時直接吃完整段剩餘時間）
    const curWallMs=wallEnd-rem*1000;
-   const dt=(isLooping||seg===OFF_MAX_SEGS-1)?rem:_predictNextEvent(rem,mapId,prof,dry,curWallMs);
+   const dt=(isLooping||seg===OFF_MAX_SEGS-1)?rem:Math.min(fine?3600:Infinity,_predictNextEvent(rem,mapId,prof,dry,curWallMs));
    // 檢查本段倒下停手上限
    const lim=+S.set.deathStop||0;
    let segDt=dt,willHalt=false;
@@ -1187,7 +1209,7 @@ function _runOfflineCore(sec,opts){
    // 開始結算本段 [0, segDt]
    const dropSpec={mats:{},eqs:[]},puTot={};
    // 1. 首領／自動找王解析結算
-   const bRes=_resolveBosses(segDt,mapId,q,dropSpec,puTot,prof.mcSh);
+   const bRes=_resolveBosses(segDt,mapId,q,dropSpec,puTot,prof.mcSh,Object.values(prof.km).reduce((a,b)=>a+b,0));
    const mobDt=Math.max(0,segDt-bRes.bossTime);
    // 2. 一般／菁英／變種擊殺與經驗（逐級積分）
    const expRes=_integrateExp(mobDt,mapId,prof.km,prof.mcSh,q);
@@ -1201,7 +1223,7 @@ function _runOfflineCore(sec,opts){
     const nk=oPois(prof.km[key]*mobDt);if(nk<=0)continue;
     kn+=nk;codexKill(id,nk);led('kill',id,nk);
     if(kind==='elite'){S.st.elite+=nk;q.e+=nk}
-    const luk=baseDrop*GAP_DROP(T.lv-S.blv),em=(kind==='elite'?2:1)*ptShare(pN)*KG(T.lv)*(S.pt?1:mcRw(T.lv,pN));
+    const luk=baseDrop*GAP_DROP(T.lv-S.blv),em=(kind==='elite'?eliteD(T.lv):1)*ptShare(pN)*KG(T.lv)*(S.pt?1:mcRw(T.lv,pN));
     for(const[it,rate,qty]of T.d){
      const got=oPois(nk*rate*luk*em)*(qty||1);if(got<=0)continue;
      if(ITEMS[it]&&ITEMS[it].t==='eq')dropSpec.eqs.push({id:it,src:kind==='elite'?'e':'n',n:got});
@@ -1237,7 +1259,7 @@ function _runOfflineCore(sec,opts){
    }
    // 7. 藥水與補給結算
    for(const k in prof.pu)puTot[k]=(puTot[k]||0)+prof.pu[k]*mobDt;
-   let pc=0;const pl=[];
+   let pc=0,dryF=dry?1:0;const pl=[];
    for(const k in puTot){
     const n=R(puTot[k]);if(n<=0)continue;
     if(!dry&&supRestock(k)&&ITEMS[k]&&ITEMS[k].buy){
@@ -1251,7 +1273,7 @@ function _runOfflineCore(sec,opts){
     if(pc>availM){
      // 錢用完了：先吃掉身上庫存藥水，其餘付到保留金額，並進入 dry
      const rk=pl.map(p=>p[0]),bagV=rk.reduce((a,k)=>a+(S.inv[k]||0)*(ITEMS[k].buy||0),0);
-     const paid=Math.min(availM,Math.max(0,pc-bagV));
+     const paid=Math.min(availM,Math.max(0,pc-bagV));dryF=clamp(1-(availM+bagV)/pc,0,1);
      for(const k of rk)if(S.inv[k])addItem(k,-S.inv[k]);
      pc=paid;dry=true;
     }
@@ -1273,7 +1295,7 @@ function _runOfflineCore(sec,opts){
     if(u<need)delete S.ibuf[k];else S.ibuf[k]+=u*I.dur-segDt;
    }
    // 9. 時間推進
-   if(dry)q.dry+=segDt;
+   q.dry+=segDt*dryF;
    S.gt+=segDt;S.st.time+=segDt;if(S.run)S.run.t+=segDt;
    rem-=segDt;elapsedMap+=segDt;q.est+=segDt;
    if(willHalt){

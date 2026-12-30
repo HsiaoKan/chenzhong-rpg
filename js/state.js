@@ -6,10 +6,12 @@ function wearOne(k,n){const it=IT(k);if(!canEq(k)||!has(k))return;
   addItem(k,-1);const off=[S.eq[s]];if(it.slot==='weapon'&&it.hd===2&&S.eq.lh){off.push(S.eq.lh);S.eq.lh=null}
   for(const o of off)if(o)addItem(o);S.eq[s]=k;log('sys',`${S.name}換上了${nm(k)}${off[1]?`，${nm(off[1])}收回行囊`:''}。`);}
 function refundRoute(){for(const id in S.skills){const sk=SK[id];if(!sk||(sk.adv&&sk.r!==S.route)){S.skp+=S.skills[id];delete S.skills[id];delete S.buffs[id]}}}
+// 新角色的行動方針；「全部恢復成預設值」也用同一份
+const newSet=cls=>({rules:{card:'stor'},skOnly:cls==='mg',afOn:true,fleeHp:30,fleeOne:true,sup:[{k:'red',lo:1,to:20},{k:'orange',lo:0,to:10},{k:'gust',lo:0,to:5}]});
 function newChar(name,cls,g){
  PEND={};SPEND={};skTab='base';
  const c=CLS[cls];
- S={v:SAVE_V,name,g:SEX[g]?g:'f',cls,adv:false,route:null,blv:1,bexp:0,jlv:1,jexp:0,hp:1,sp:1,stats:{...c.stats},pts:12,skp:0,skills:{[c.first]:1},inv:{red:15,gust:5},stor:{},lock:{},newIt:{},eq:{rh:c.w,lh:cls==='sw'?'sh1':null,head:null,body:'ar1',legs:'lg1',foot:'ft1',acc1:null,acc2:null},zeny:300,map:'town',hunt:'meadow',buffs:{},form:['me'],running:false,wl:{},set:cleanSet({skOnly:cls==='mg',afOn:true,fleeHp:30,fleeOne:true,sup:[{k:'red',lo:1,to:20},{k:'orange',lo:0,to:10},{k:'gust',lo:0,to:5}]}),st:newSt(),speed:1,lastSave:Date.now()};
+ S={v:SAVE_V,name,g:SEX[g]?g:'f',cls,adv:false,route:null,blv:1,bexp:0,jlv:1,jexp:0,hp:1,sp:1,stats:{...c.stats},pts:12,skp:0,skills:{[c.first]:1},inv:{red:15,gust:5},stor:{},lock:{},newIt:{},eq:{rh:c.w,lh:cls==='sw'?'sh1':null,head:null,body:'ar1',legs:'lg1',foot:'ft1',acc1:null,acc2:null},zeny:300,map:'town',hunt:'meadow',buffs:{},form:['me'],running:false,wl:{},set:cleanSet(newSet(cls)),st:newSt(),speed:1,lastSave:Date.now()};
  migrate();const d=der();S.hp=d.maxhp;S.sp=d.maxsp;
 }
 // 存檔版本轉換：每次存檔格式改變就升 SAVE_V，並在這裡加一段「舊版 → 新版」的轉換。
@@ -58,6 +60,12 @@ function migrate(){
  if(S.eq&&('weapon' in S.eq||'armor' in S.eq)){const o=S.eq;S.eq={rh:o.weapon||null,lh:null,head:null,body:o.armor||null,legs:null,foot:null,acc1:o.acc||null,acc2:null}}
  for(const s of EQS)if(!(s in S.eq))S.eq[s]=null;
  if(S.party&&S.party.length&&!S.party[0].pt&&!S.party[0].mc){const back=S.party.length*hireCost();S.zeny+=back;S._mercRefund=[S.party.length,back];S.party=[]}
+ // 0.99：超過 90% 開始有負重懲罰，原本設在 90% 以上才回城的改成 85%
+ if(!S.ovM){S.ovM=1;const f=t=>{if(t&&(t.wtPct==null||t.wtPct>=90))t.wtPct=85};f(S.set);for(const p of S.prof||[])f(p&&p.set)}
+ // 0.99.8：HP、SP 的休息門檻分開。舊存檔照舊，SP 坐得比建議久的問一次要不要改
+ if(!S.rsM){S.rsM=1;if(S.set&&(S.blv>1||S.st&&S.st.kills>0)){if(S.set.restTo==null)S.set.restTo=80;if(S.set.restToS==null)S.set.restToS=Math.max(S.set.restTo,Math.min(100,(S.set.restHp??40)+5));if(S.cls!=='mg'&&(S.set.rest>5||S.set.restToS>60))S.restAsk=1}}
+ // 1.0：法師多了「法力護體」，老存檔的法師（含傭兵）可以再免費重置一次技能
+ if(!S.v1M){S.v1M=1;if(S.blv>1||S.st&&S.st.kills>0){S._v100=1;if(S.cls==='mg'&&S.blv>=45)S.skF=1;for(const c of S.mcs||[])if(c.cls==='mg')c.rf={...c.rf,sk:0}}}
  S.home=CITY(S.home)?S.home:'town';
  S.mcs=S.mcs||[];S.mcx=S.mcx==='each'?'each':'even';for(const c of S.mcs){if(c.hair==null){let h=0;for(const x of String(c.id))h=(h*31+x.charCodeAt(0))%9973;c.hair=h%16;c.helm=false}c.set=cleanSet({...DEF_SET,...c.set});c.lv=c.blv;c.buffs=c.buffs||{};c.on=!!c.on;if(c.dead&&!(c.rt>0))c.rt=30;c.prof=Array.from({length:PROF_N},(_,i)=>{const p=c.prof&&c.prof[i];return p&&p.set?{n:String(p.n||`設定檔 ${i+1}`).slice(0,12),set:cleanSet(p.set)}:null});delete c.pos;if(!MC_TG[c.tg])c.tg='main';}
  if(!S.pt)S.party=mcActive();
@@ -96,6 +104,7 @@ function boot(fresh){
   if(S._v30){const n=S._v30;delete S._v30;log('party',`組隊改成雇用傭兵了：到「傭兵」花銀鐘幣雇人，可以自己配點、選技能、給裝備、設定打法，同時最多帶 3 名。${n===1?'':`原本加入的「${n}」已經解散。`}`,1)}
   if(S._v33){delete S._v33;log('sys','平衡與陣型改版：職業分化為明確的鐵三角（坦高血防抗、輸出高傷脆皮、輔重團隊增益），星咒術士五屬性範圍、風行獵手普攻觸發獵鷹、狂刃戰士單體高瞬傷；「傭兵」新增隊伍陣型排列並由出戰傭兵分擔 50% 負重；藥水冷卻調整為 5 秒，潮鐘港與星冠城新增中高階藥水。',1)}
   if(S._v34){delete S._v34;log('sys','全職業技能樹重製（版本 0.89.0）：9 大派系全面重塑為各 9 招與前置技能樹（僅終極技需二轉職業 Lv 35），輔助專注隊伍增益／護盾／純減益、坦克保留 1 招功能技並強化群體牽制與援護、輸出取消單體外溢並加入隨技能等級成長的多段連擊演出；Lv 60 起開放第 4 名傭兵（5 人組隊、名冊擴至 8 人）；坐下恢復速度調降為 1/3 並改為每 2 秒平滑跳動。主角與傭兵已投入的技能點已全數退還，請到「技能」重新配點！',1)}
+  if(S._v100){delete S._v100;log('sys',`戰鬥大改版（版本 1.0.0）：主動魔物看到隊伍就會衝過來，圍攻數量不再有上限，小心魔物爆走；菁英多了會帶手下的「首腦」，首領會召喚手下、半血後改變戰法；法師詠唱範圍魔法時被打到可能會中斷，記得帶前排，或學新技能「法力護體」。${S.skF||S.mcs.some(c=>c.cls==='mg')?'法師可以免費重置一次技能。':''}詳細說明在「指南」。`,1)}
   if(advOK()&&!S.advT){S.advT=1;log('sys','等級到了，可以轉職了！到「角色 → 轉職」選一條派系。',1)}
   if(wasAdv&&!hadRoute)log('sys',`你目前是${cn()}（${ROLE[S.route].n}）。可以到「技能」免費更換一次派系。`,1)}
  if(S.running){S.running=false;const off=(Date.now()-(S.lastSave||Date.now()))/1000,u=S.run;startRun();if(u&&u.led)S.run=u;   // 重新整理頁面不算新的一趟，明細接著記

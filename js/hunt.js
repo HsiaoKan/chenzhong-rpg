@@ -4,8 +4,14 @@ let mapV='pick',mapDropSel=null;
 const openD=new Set();
 const dk=k=>`data-dk="${k}"${openD.has(k)?' open':''}`;
 const huntId=()=>MAPS[S.hunt]&&!MAPS[S.hunt].town?S.hunt:regMaps('r1')[0];
-// 適合我：等級剛好或稍微偏難、推薦給職業的加分，再依能拿到幾成經驗排序
-const fitMaps=()=>Object.keys(MAPS).filter(id=>!MAPS[id].town&&['適合','偏難'].includes(mDiff(id).n)).sort((a,b)=>{const v=id=>Math.min(1,mGain(id))+(mRec(id)?.15:0)-(mDiff(id).n==='偏難'?.1:0);return v(b)-v(a)});
+// 適合我：打得過的獵場照練功效率排（推薦給職業的加一成，效率不到最好的四成就不列）；等級到了但還打不過的放最後面
+function fitMaps(){const a=[],late=[];
+ for(const id in MAPS){if(MAPS[id].town)continue;const n=mDiff(id).n;if(n==='還太早')late.push([id,mapRisk(id).r]);else if(n!=='危險')a.push([id,mEff(id)*(mRec(id)?1.1:1)])}
+ a.sort((x,y)=>y[1]-x[1]);late.sort((x,y)=>x[1]-y[1]);const top=a.length?a[0][1]:0;
+ return[...a.filter(x=>x[1]>=top*.4).slice(0,8),...late].map(x=>x[0])}
+// 還有屬性點或技能點沒用，又沒開自動配：提醒一聲，按一下就照職業配好
+const ptsLeft=()=>[S.set.agStat==='off'&&Object.keys(STN).some(k=>S.stats[k]<99&&sCost(S.stats[k])<=S.pts)?S.pts:0,S.set.agSkill==='off'&&S.skp>0&&skNextPick(S,null)?S.skp:0];
+function ptsBar(){const[a,b]=ptsLeft();if(!a&&!b)return'';return`<div class="offup ptsb"><span><b>▲ 還有 ${[a?`${a} 點屬性`:'',b?`${b} 點技能`:''].filter(Boolean).join('、')}沒分配</b><br><small>配完會變強很多。也可以一鍵照「${S.adv?rName(S.cls,S.route):CLS[S.cls].n}」的建議配，之後升級也會自動配。</small></span>${B('ptsauto','照職業自動配','',false,'btn sm pri')}</div>`}
 const bossMode=()=>!S.set.fightBoss?'no':S.set.bossParty?'pt':'all';
 const BOSS_M={all:'一律迎戰',pt:'3 人以上才打',no:'不打'};
 const seg3=(a,k,v,opts)=>`<span class="seg h3" role="group">${opts.map(([m,t,c])=>`<button type="button" class="${c||'keep'}" data-a="${a}" data-k="${k}" data-m="${m}" aria-pressed="${v===m}">${t}</button>`).join('')}</span>`;
@@ -53,7 +59,7 @@ function mapDropEditor(id,dr){
 
 // ── 左：選獵場 ──
 function huntPick(cur){
- let h=`<div class="hnow"><small>目前的獵場</small><b>${MAPS[cur].n}</b><small>${rateTxt(cur)||`Lv ${mRange(cur).join('–')}`}</small><p>${huntSum(cur)}</p></div>`;
+ let h=`<div class="hnow"><small>目前的獵場</small><b>${MAPS[cur].n}</b><small>${rateTxt(cur)||`Lv ${mRange(cur).join('–')}`}</small><p>${huntSum(cur)}</p></div>${ptsBar()}`;
  h+=`${wmBanner()}`;
  h+=`<div class="hreg" role="group" aria-label="地區">${[['fit','適合我'],...Object.values(REGIONS).map(r=>[r.id,r.n,`Lv ${r.lv[0]}–${r.lv[1]}`])].map(([k,t,s])=>`<button type="button" data-a="rsel" data-k="${k}" aria-pressed="${mapReg===k}"><b>${t}</b><small>${s||`Lv ${S.blv} 左右`}</small></button>`).join('')}</div>`;
  h+=`<div class="mfilt" role="group" aria-label="依魔物屬性篩選">${['',...ELS].map(e=>`<button type="button" class="chip${mapEl===e?' on':''}" data-a="mel" data-k="${e}" aria-pressed="${mapEl===e}"${e?` style="--ec:${ELC[e]}"`:''}>${e||'全部屬性'}</button>`).join('')}</div>`;
@@ -74,7 +80,6 @@ function huntPick(cur){
 const hHead=(n,t,sc)=>`<div class="hh"><h4>${t}</h4><span class="scope${sc?' all':''}">${sc?'所有獵場通用':'只影響這張獵場'}</span>${n||''}</div>`;
 function huntTune(id){
  const s=S.set,mp=MAPS[id],[lo,hi]=mRange(id),df=mDiff(id),ft=FT[mp.ft],Bs=MON[mp.boss],off=S.wl[id]||[],wel=der().el,here=S.hunt===id,on=here&&S.map===id;
- const ck=(k,label,max,unit,sub)=>`<div class="srow"><label for="au-${k}">${label}${sub?`<small>${sub}</small>`:''}</label>${auNum(k,s[k],max,unit,label)}</div>`;
  let d=`<div class="mdh"><h3>${mp.n}</h3><span class="pill">Lv ${lo}–${hi}</span><span class="pill ${df.c}">${df.n}</span>${ft?`<span class="pill">${ft.n}</span>`:''}</div>${df.n==='適合'?'':`<p class="${df.c?'warnt':'sub'} hds">${df.c?'▲ ':''}${df.d}</p>`}`;
  const desc=`<details class="hfold hds" ${dk('desc')}><summary>獵場特色<small>${df.n}${ft?`・${ft.n}`:''}</small></summary><p class="sub">${df.d}${ft?ft.d:''}</p></details>`;
  const ms=S.mst[id];const st=!(ms&&ms.t>=60)?'':`<div class="mstat"><div><small>經驗 / 時</small><b>${big(ms.b/ms.t*3600)}</b></div><div><small>討伐 / 時</small><b>${R(ms.k/ms.t*3600).toLocaleString()}</b></div><div><small>倒下</small><b>${ms.d} 次</b></div><div><small>累計時間</small><b>${dur(ms.t)}</b></div></div>`;
@@ -103,27 +108,42 @@ function huntTune(id){
  d+=`<p class="sub">「優先」會先找牠；「不打」不會主動去找牠，但牠自己衝過來、或被範圍技能掃到時還是會打。</p></section>`;
  // 2. 首領與特殊魔物
  const low=S.blv<Bs.lv-s.bossGap,bm=bossMode(),bM=bossMech(mp.boss);
- d+=`<section class="scard">${hHead('','首領與特殊魔物',1)}
+ d+=`<section class="scard">${hHead('','這裡的首領')}
   <div class="hmon ${bm==='no'?'off':''}"><div class="mpic">${monPic(Bs,'boss',54)}</div><div class="hmb"><div class="mnm"><b>${Bs.n}</b><small>Lv ${Bs.lv}</small>${elPill(Bs.el)}<span class="pill gd">首領</span><span class="pill ${bM.p}">${bM.ic} ${bM.n}</span></div><small class="mex">${bossSt(id).split('・')[1]||''}・擊敗後 ${dur(BOSS_CD)} 重生・建議 3～5 人組隊</small></div>
-   ${seg3('bossm','',bm,Object.entries(BOSS_M).map(([k,t])=>[k,t,k==='no'?'sell':'keep']))}
+   ${bossPrepHTML(mp.boss)}
    ${low&&bm!=='no'?`<p class="warnt">▲ 首領比你高 ${Bs.lv-S.blv} 級，超過設定的 ${s.bossGap} 級，角色會先避開。</p>`:''}
-   <details class="hdrop" ${dk('boss')}><summary>招式與掉落物</summary><p class="sub"><b>招式【${Bs.sk}】</b>：每 ${BOSS.sk} 秒施展，${bossSkDesc(mp.boss)}；血量 30% 以下進入狂怒，每 ${BOSS.crush} 秒對前排發動破甲重擊。<br><b>${bM.ic} ${bM.n}機制</b>：${bM.d}</p><div class="mdr">${Bs.d.map(([k,r,q])=>dropChip(k,r,q)).join('')}</div></details></div>
-  <div class="hopt"><span><b>菁英怪</b><small>血厚、會蓄力重擊；經驗 3 倍、掉寶加倍</small></span>${seg3('avo','noElite',s.noElite?'1':'0',[['0','打'],['1','不打','sell']])}</div>
-  <div class="hopt"><span><b>屬性變種</b><small>名稱前有「熾熱的」等字樣；經驗 1.5 倍，會掉屬性結晶</small></span>${seg3('avo','noVar',s.noVar?'1':'0',[['0','打'],['1','不打','sell']])}</div></section>`;
- // 3. 先找哪一隻
- d+=`<section class="scard">${hHead('','先找哪一隻',1)}<div class="htgt" role="group" aria-label="先找哪一隻">${Object.entries(TGT_N).map(([k,[n,t]])=>`<button type="button" data-a="au" data-k="set" data-m="tgt=${k}" aria-pressed="${s.tgt===k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TGT_IC[k]}</svg><b>${n}${TGT_FT[mp.ft]===k?'<i>適合這裡</i>':''}</b><small>${t}</small></button>`).join('')}</div>
-  <details class="hfold" ${dk('adv')}><summary>進階設定<small>找怪範圍、換位置、首領等級與勝率</small></summary>
-   ${ck('tgtR','只在附近幾格內挑',60,'格','0 = 整張地圖；附近沒有時會改找最近的')}
-   ${ck('teleN','附近幾格內沒有獵物就用旅人聖牌換位置',60,'格','0 = 不用；聖牌在市集買，也可以在「行動方針 → 補給與脫身」自動補貨')}
-   ${ck('bossGap','最多挑戰比自己高幾級的首領',20,'級')}
-   ${ck('bossWr','首領勝率低於這個就先不打',95,'%','最近打過 3 場才開始算，升 2 級後會再試；0 = 不限')}</details></section>`;
+   <details class="hdrop" ${dk('boss')}><summary>招式與掉落物</summary><p class="sub"><b>招式【${Bs.sk}】</b>：每 ${BOSS.sk} 秒施展，${bossSkDesc(mp.boss)}；血量剩 75%、50%、25% 時各召來一批手下；半血後會交替使出「${bossAlt(mp.boss).n}」（${bossAlt(mp.boss).kind==='aoe'?'全場衝擊':'突襲後排'}，附帶「${AIL[bossAlt(mp.boss).ail].n}」）；30% 以下進入狂怒，每 ${BOSS.crush} 秒對前排發動破甲重擊。<br><b>${bM.ic} ${bM.n}機制</b>：${bM.d}</p><div class="mdr">${Bs.d.map(([k,r,q])=>dropChip(k,r,q)).join('')}</div></details></div>
+</section>`;
+ // 3. 所有獵場通用的設定集中在「行動方針 → 找怪與首領」，這裡只列摘要
+ d+=`<section class="scard">${hHead('','找怪與首領',1)}<p class="sub">首領${BOSS_M[bm]}・菁英${s.noElite?'不打':'會打'}・屬性變種${s.noVar?'不打':'會打'}・先找「${TGT_N[s.tgt][0]}」${s.bhOn&&s.bhList.length?`・自動換圖找王 ${s.bhList.length} 隻`:''}</p><button type="button" class="btn sm" data-p="set" data-st="hunt">到行動方針調整</button></section>`;
  // 4. 裝備與規則
  d+=`<section class="scard">${desc}<details class="hfold" ${dk('gear')}><summary>裝備建議與裝備組<small>${S.loadout[id]?'已設定裝備組':'還沒設定裝備組'}</small></summary>${loadoutHTML(id,mp)}</details>
-  <details class="hfold" ${dk('rule')}><summary>遇怪規則說明</summary><p class="sub">「主動」怪會自己找上門，設成不打也可能被迫迎戰。每次遇怪有 ${ELITE*100}% 機率是<b>菁英怪</b>（菁英巢穴 20%；血量 2.5～4 倍、經驗 3 倍、掉寶率加倍、可能掉淬火石），菁英每隔一陣子會<b>蓄力重擊</b>（傷害 ${CHG_MUL} 倍，弓手能看穿並跳開）。怪物比你高 3 級以上時，命中與傷害都會變高，但經驗最多 1.75 倍、掉寶最多 1.45 倍；比你低 6 級以上，經驗會打折。掉落旁的「賣／存／留／拆」是依「行動方針 → 回城整理」的規則，回城時會怎麼處理這件物品。</p></details></section>`;
+  <details class="hfold" ${dk('rule')}><summary>遇怪規則說明</summary><p class="sub">「主動」怪會自己找上門，設成不打也可能被迫迎戰。每次遇怪有 ${ELITE*100}% 機率是<b>菁英怪</b>（菁英巢穴 20%；血厚、經驗 ${eliteTx(eliteX)} 倍、掉寶率 ${eliteTx(eliteD)} 倍、可能掉淬火石），菁英一開打就會<b>蓄力重擊</b>（傷害 ${CHG_MUL} 倍，弓手能看穿並跳開，緩速能打斷），「首腦」還會帶 2～3 隻手下。怪物比你高 3 級以上時，命中與傷害都會變高，但經驗最多 1.75 倍、掉寶最多 1.45 倍；比你低 6 級以上，經驗會打折。掉落旁的「賣／存／留／拆」是依「行動方針 → 回城整理」的規則，回城時會怎麼處理這件物品。</p></details></section>`;
  const lock=S.pt&&S.pt.map!==id;
  const note=lock?`▲ 隊伍在${MAPS[S.pt.map].n}狩獵，要來這裡請先退出隊伍`:on?'◆ 正在這裡狩獵，設定改了馬上生效':here?'這裡是目前的獵場，冒險時會前往':'設定會先存著，到這裡狩獵時生效';
  d+=`<div class="mact"><small>${note}</small>${on&&A.ph!=='travel'?'':B('hunt',`前往${mp.n}`,`data-k="${id}"`,busy()||lock,'btn pri')}</div>`;
  return d}
+// 菁英倍率的範圍（隨魔物等級變高）
+const eliteTx=f=>`${R(f(10))}～${R(f(LV_CAP))}`;
+function bossPrepHTML(id){const P=bossPrep(id),k=P.filter(a=>a[1]).length,full=k===P.length;
+ return`<details class="hdrop" ${dk('bprep')}><summary>準備程度 <b class="${full?'up':k<P.length/2?'dn':''}">${full?'準備充足':k<P.length/2?'準備不足':'還差一點'}（${k}／${P.length}）</b></summary><ul class="bprep">${P.map(([n,ok,t])=>`<li class="${ok?'up':'dn'}"><span aria-hidden="true">${ok?'✓':'✕'}</span><b>${n}</b><small>${t}</small></li>`).join('')}</ul></details>`}
+// ── 行動方針的「找怪與首領」：所有獵場通用的設定 ──
+function huntAllHTML(){const s=S.set,id=huntId(),mp=MAPS[id],[lo,hi]=mRange(id),bm=bossMode();
+ const ck=(k,label,max,unit,sub)=>`<div class="srow"><label for="au-${k}">${label}${sub?`<small>${sub}</small>`:''}</label>${auNum(k,s[k],max,unit,label)}</div>`;
+ const cur=`<section class="scard wide"><h3><span aria-hidden="true">◆</span>目前的獵場：${mp.n}</h3><p class="sub">Lv ${lo}–${hi}・${huntSum(id)}。</p><div class="crow"><button type="button" class="btn sm" data-p="map" data-mv="pick">換獵場</button><button type="button" class="btn sm" data-p="map" data-mv="tune">調整這張獵場要打的魔物</button></div></section>`;
+ const boss=`<section class="scard"><h3><span aria-hidden="true">♛</span>首領與特殊魔物</h3>
+  <div class="hopt" style="flex-wrap:wrap"><span style="flex:1 1 220px"><b>首領</b><small>加入下面「自動換圖找王」的首領一定會打</small></span>${seg3('bossm','',bm,Object.entries(BOSS_M).map(([k,t])=>[k,t,k==='no'?'sell':'keep']))}</div>
+  <div class="hopt"><span><b>菁英怪</b><small>血厚、會蓄力重擊；經驗 ${eliteTx(eliteX)} 倍、掉寶 ${eliteTx(eliteD)} 倍</small></span>${seg3('avo','noElite',s.noElite?'1':'0',[['0','打'],['1','不打','sell']])}</div>
+  <div class="hopt"><span><b>屬性變種</b><small>名稱前有「熾熱的」等字樣；經驗 1.5 倍，會掉屬性結晶</small></span>${seg3('avo','noVar',s.noVar?'1':'0',[['0','打'],['1','不打','sell']])}</div></section>`;
+ return cur+boss+tgtHTML(s,mp,ck)}
+function tgtHTML(s,mp,ck){
+ return`<section class="scard">${hHead('','先找哪一隻',1)}<div class="htgt" role="group" aria-label="先找哪一隻">${Object.entries(TGT_N).map(([k,[n,t]])=>`<button type="button" data-a="au" data-k="set" data-m="tgt=${k}" aria-pressed="${s.tgt===k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TGT_IC[k]}</svg><b>${n}${TGT_FT[mp.ft]===k?'<i>適合這裡</i>':''}</b><small>${t}</small></button>`).join('')}</div>
+  <details class="hfold" ${dk('adv')}><summary>進階設定<small>找怪範圍、換位置、首領等級與勝率</small></summary>
+   ${ck('tgtR','只在附近幾格內挑',60,'格','0 = 整張地圖；附近沒有時會改找最近的')}
+   ${ck('teleN','附近幾格內沒有獵物就用旅人聖牌換位置',60,'格','0 = 不用；聖牌在市集買，也可以在「行動方針 → 補給與脫身」自動補貨')}
+   ${ck('bossGap','最多挑戰比自己高幾級的首領',20,'級')}
+   ${ck('bossWr','首領勝率低於這個就先不打',95,'%','最近打過 3 場才開始算，升 2 級後會再試；0 = 不限')}</details></section>`;}
+
 // 面板上的操作：切換頁面、首領三段、避開菁英與變種
 function huntAct(a,k,n){
  if(a==='hv'){mapV=k==='tune'?'tune':'pick';return}

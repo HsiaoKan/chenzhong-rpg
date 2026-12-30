@@ -5,7 +5,7 @@ const pick=a=>a[F(Math.random()*a.length)];
 const KEY='chenzhong-idle-v1';
 
 /* ---------- 職業、派系 ---------- */
-const ROLE={tank:{n:'坦克',p:'ag'},dps:{n:'輸出',p:'gd'},sup:{n:'輔助',p:'tl'}};
+const ROLE={tank:{n:'坦克',p:'ag',tip:'適合帶傭兵同行：替隊伍扛傷害。單人打怪慢，升級會比輸出派系慢很多。'},dps:{n:'輸出',p:'gd',tip:'單人練功最快；挑戰強敵時，搭配坦克和輔助傭兵更穩。'},sup:{n:'輔助',p:'tl',tip:'適合帶傭兵同行：強化、治療整隊。單人打怪慢，升級會比輸出派系慢很多。'}};
 const CLS={
  sw:{n:'劍士',hp:14,hp2:.08,sp:3.5,range:1,first:'bash',w:'sw1',wp:'sw',coat:'#2f6fb0',hair:'#4a2f1c',d:'近戰，血厚耐打，扛得住主動怪。',stats:{str:5,agi:3,vit:5,int:1,dex:3,luk:1},
   routes:{tank:{n:'守誓騎士',coat:'#1f4a85',cape:'#c9a227',thr:8,d:'物理鐵壁與重盾格擋，獨門「聖殿援護」代全隊吸收高比例傷害並用威壓群體拉仇，自身輸出較低。二轉職業 Lv 35 解鎖「聖殿援護」。'},
@@ -28,7 +28,7 @@ const statPlan=(cls,route,adv)=>adv&&ROUTE_ST[cls]?.[route]?ROUTE_ST[cls][route]
 // 依派系自動配技能的階段優先清單：先快速打通前置解鎖第 2/3 層，再依序衝滿核心招牌與終極技，最後只補有用的一轉輔助/被動
 const BASE_SK={
  sw:[['might',5],['swm',5],['bash',5],['flame',10],['might',10],['swm',10],['quake',10],['taunt',5],['bash',10],['taunt',10]],
- mg:[['medit',5],['focus',5],['fire',3],['bolt',10],['medit',10],['focus',10],['fire',10],['frost',10],['heal1',5],['echo',5],['heal1',10],['echo',10]],
+ mg:[['medit',5],['focus',5],['fire',3],['mcoat',5],['bolt',10],['medit',10],['focus',10],['fire',10],['frost',10],['heal1',5],['echo',5],['mcoat',10],['heal1',10],['echo',10]],
  ar:[['eye',5],['arm',5],['dbl',5],['storm',10],['eye',10],['arm',10],['dbl',10],['farrow',10]]};
 const ROUTE_SK={
  sw:{
@@ -36,9 +36,9 @@ const ROUTE_SK={
   dps:[['might',10],['swm',10],['bash',5],['flame',10],['fury',5],['bladeDance',5],['bloodOath',5],['blades',5],['blood',5],['bloodlust',5],['rend',5],['killer',5],['ragnarok',10],['blades',10],['fury',10],['bladeDance',10],['bloodOath',10],['bloodlust',10],['killer',10],['rend',10],['blood',10]],
   sup:[['might',10],['swm',10],['taunt',10],['bash',3],['quake',3],['banner',3],['guard',5],['rallyAura',5],['warCry',5],['rally',5],['ironOrder',5],['command',4],['tactics',5],['victory',10],['banner',10],['guard',10],['rallyAura',10],['ironOrder',10],['warCry',10],['rally',10],['command',10],['tactics',10]]},
  mg:{
-  tank:[['medit',10],['focus',10],['echo',6],['frost',8],['mshield',3],['runeArmor',5],['wall',5],['frostPrison',3],['gravityLock',5],['runes',4],['manaSiphon',5],['manaWard',5],['aegis',10],['mshield',10],['runeArmor',10],['gravityLock',10],['runes',10],['wall',10],['manaSiphon',10],['manaWard',10],['frostPrison',10]],
-  dps:[['medit',8],['focus',8],['fire',7],['frost',6],['bolt',6],['reson',4],['arcBolt',5],['overload',5],['meteor',3],['blizz',5],['chainLight',5],['star',4],['manaFlow',5],['supernova',10],['reson',10],['overload',10],['manaFlow',10],['star',10],['meteor',10],['chainLight',10],['blizz',10],['arcBolt',10],['medit',10],['focus',10]],
-  sup:[['medit',10],['focus',10],['heal1',10],['echo',5],['heal2',5],['mass',5],['revive',5],['bless',4],['holyWard',5],['sanctuary',5],['grace',4],['penance',5],['miracle',10],['heal2',10],['mass',10],['holyWard',10],['sanctuary',10],['grace',10],['penance',10],['bless',10],['revive',10]]},
+  tank:[['medit',10],['focus',10],['mcoat',5],['echo',6],['frost',8],['mshield',3],['runeArmor',5],['wall',5],['frostPrison',3],['gravityLock',5],['runes',4],['manaSiphon',5],['manaWard',5],['aegis',10],['mshield',10],['runeArmor',10],['gravityLock',10],['runes',10],['wall',10],['manaSiphon',10],['manaWard',10],['frostPrison',10]],
+  dps:[['medit',8],['focus',8],['mcoat',10],['fire',7],['frost',6],['bolt',6],['reson',4],['arcBolt',5],['overload',5],['meteor',3],['blizz',5],['chainLight',5],['star',4],['manaFlow',5],['supernova',10],['reson',10],['overload',10],['manaFlow',10],['star',10],['meteor',10],['chainLight',10],['blizz',10],['arcBolt',10],['medit',10],['focus',10]],
+  sup:[['medit',10],['focus',10],['mcoat',5],['heal1',10],['echo',5],['heal2',5],['mass',5],['revive',5],['bless',4],['holyWard',5],['sanctuary',5],['grace',4],['penance',5],['miracle',10],['heal2',10],['mass',10],['holyWard',10],['sanctuary',10],['grace',10],['penance',10],['bless',10],['revive',10]]},
  ar:{
   tank:[['eye',10],['arm',10],['dbl',10],['farrow',5],['shadow',3],['mirage',5],['smoke',5],['shadowShot',3],['shadowTrap',5],['evade',4],['shadowArmor',5],['nimble',5],['decoyGuard',10],['shadow',10],['evade',10],['mirage',10],['shadowTrap',10],['smoke',10],['shadowArmor',10],['nimble',10],['shadowShot',10]],
   dps:[['eye',10],['arm',10],['dbl',10],['storm',5],['instinct',3],['falcon',5],['weak',4],['multiShot',5],['windStep',4],['rapidFire',5],['headshot',5],['hawkeye',5],['tempest',10],['falcon',10],['instinct',10],['windStep',10],['rapidFire',10],['weak',10],['hawkeye',10],['multiShot',10],['headshot',10]],
@@ -46,9 +46,9 @@ const ROUTE_SK={
 const DEF_ROUTE={sw:'tank',mg:'dps',ar:'dps'};
 // 職業特性（天生就有）與派系特性（二轉後才有）：讓每個組合玩起來不一樣
 const TRAIT={sw:{n:'鋼鐵之軀',d:'近戰傷害 +15%、受到傷害 -5%、HP 回復 +50%、造成傷害的 5% 轉為 HP、追擊速度 +50%（近身突進）；左手拿盾時有 25% 機率格擋，格擋的那一下傷害 -75%（首領大招減半）。',e:{dmg:.15,taken:.05,regen:.5,block:.25,rush:.34,life:.05}},
- mg:{n:'元素親和',d:'屬性剋制時傷害額外 +15%、SP 回復 +30%、詠唱時間 -8%；單體魔法不再外溢，讓多屬性範圍魔法更具價值。',e:{elAdv:.15,spReg:.3,cast:.08}},
+ mg:{n:'元素親和',d:'屬性剋制時傷害額外 +18%、SP 回復 +30%、詠唱時間 -5%；單體魔法不再外溢，讓多屬性範圍魔法更具價值。',e:{elAdv:.18,spReg:.3,cast:.05}},
  ar:{n:'游擊步法',d:'怪物貼身時，每 2.5 秒自動後撤 2 格拉開距離繼續射（站 1 號位時不後撤以免把怪帶進後排）；對每隻魔物的第一擊必定會心。',e:{kite:2.5,firstCrit:1}}};
-const RTRAIT={tank:{n:'守護者',d:'HP 上限 +20%、DEF +15、受到傷害 -20%、全屬性抗性 +20%、HP 回復 +50%；仇恨倍率高、擅長扛線，但自身輸出較低。',e:{hpP:.2,def:15,taken:.2,resAll:.2,regen:.5}},
+const RTRAIT={tank:{n:'守護者',d:'HP 上限 +25%、DEF +15、受到傷害 -14%、全屬性抗性 +10%、HP 回復 +50%；仇恨倍率高、擅長扛線，但自身輸出較低。',e:{hpP:.25,def:15,taken:.14,resAll:.1,regen:.5}},
  dps:{n:'殲滅者',d:'傷害 +20%、爆擊率 +5%、攻擊速度 +5%、SP 回復 +30%、對菁英與首領傷害 +25%；但 HP 上限 -15%、受到傷害 +10%，需要前排掩護。',e:{dmg:.2,crit:5,aspd:.05,eliteDmg:.25,spReg:.3,hpP:-.15,taken:-.1}},
  sup:{n:'守望者',d:'治療量 +30%、增益持續時間 +30%、HP 與 SP 回復 +50%、DEF +10、受到傷害 -8%；專注團隊增益與續戰，自身輸出較低。',e:{healP:.3,buffDur:.3,spReg:.5,regen:.5,def:10,taken:.08}}};
 const traitTxt=(cls,route)=>`<b>${TRAIT[cls].n}</b>：${TRAIT[cls].d}`+(route?`<br><b>${RTRAIT[route].n}</b>（${ROLE[route].n}派系）：${RTRAIT[route].d}`:'');
@@ -67,7 +67,8 @@ const SK={
  fire:{c:'mg',n:'火球術',el:'火',m:[1.25,.2],sp:[7,1],cast:[.9,.06],range:6,hits:lv=>1+F(lv/2),magic:1},
  frost:{c:'mg',n:'冰槍術',el:'水',m:[1.45,.22],sp:[9,1],cast:[1.1,.06],range:6,hits:lv=>1+Math.ceil(lv/2),magic:1},
  medit:{c:'mg',n:'冥想',pas:1,eff:lv=>({spP:.03*lv,spReg:.1*lv}),desc:lv=>`SP 上限 +${3*lv}%、SP 回復 +${10*lv}%`},
- focus:{c:'mg',n:'法力專注',buff:1,sp:[22,1],dur:[60,6],pre:{medit:2},eff:lv=>({cast:.1+.02*lv}),desc:lv=>`詠唱時間 -${10+2*lv}%`},
+ focus:{c:'mg',n:'法力專注',buff:1,sp:[22,1],dur:[60,6],pre:{medit:2},eff:lv=>({cast:.06+.01*lv,matkP:.05+.01*lv}),desc:lv=>`詠唱時間 -${6+lv}%、MATK +${5+lv}%`},
+ mcoat:{c:'mg',n:'法力護體',buff:1,sp:[20,2],dur:[90,9],pre:{medit:3},eff:lv=>({coat:.1+.025*lv}),desc:lv=>`受到的攻擊有 ${R(100+25*lv)/10}% 改由 SP 承受（每擋下最大 HP 的 1%，消耗最大 SP 的 ${MGK.coatSp}%）；全場大招擋不了，SP 剩 10% 以下時失效`},
  bolt:{c:'mg',n:'落雷術',el:'風',m:[1.85,.28],sp:[14,1.3],cast:[1.5,.08],range:6,hits:lv=>lv,magic:1,preAny:[['fire',3],['frost',3]]},
  heal1:{c:'mg',n:'初級治癒',heal:[.8,.12],sp:[10,1.5],cast:[1,0],pre:{medit:3}},
  echo:{c:'mg',n:'餘音',esc:1,sp:[20,0],cast:[0,0],cd:30,pre:{focus:3},back:lv=>.05+.02*lv},
@@ -81,25 +82,25 @@ const SK={
  // ── 二轉坦克（各 9 招：僅留 1 招低倍率招牌功能技＋防禦/護盾＋群體牽制＋各自獨門保隊機制）──
  // 1. 守誓騎士（物理鐵壁＋獨家聖殿援護代隊友吸傷）
  iron:{c:'sw',adv:1,r:'tank',n:'鋼鐵意志',pas:1,pre:{swm:10},eff:lv=>({hpP:.05*lv,def:3*lv,spReg:.05*lv}),desc:lv=>`HP 上限 +${5*lv}%、DEF +${3*lv}、SP 回復 +${5*lv}%`},
- shield:{c:'sw',adv:1,r:'tank',n:'聖盾',buff:1,absorbHp:lv=>.15+.02*lv,sp:[18,1],cd:12,dur:[60,6],pre:{might:10},eff:lv=>({taken:.14+.02*lv}),desc:lv=>`受到傷害 -${14+2*lv}%，並展開可吸收 ${15+2*lv}% 最大 HP 的自身護盾`},
+ shield:{c:'sw',adv:1,r:'tank',n:'聖盾',buff:1,absorbHp:lv=>.15+.02*lv,sp:[18,1],cd:12,dur:[60,6],pre:{might:10},eff:lv=>({taken:.08+.012*lv}),desc:lv=>`受到傷害 -${R((8+1.2*lv)*10)/10}%，並展開可吸收 ${15+2*lv}% 最大 HP 的自身護盾`},
  holyStrike:{c:'sw',adv:1,r:'tank',n:'聖光盾擊',el:'聖',m:[1.2,.12],sp:[10,1],cast:[0,0],range:1,hits:lv=>lv>=6?2:1,pre:{taunt:10,bash:5},thr:4,deb:lv=>({slow:.35+.03*lv}),dDur:5},
- bulwark:{c:'sw',adv:1,r:'tank',n:'不動壁壘',buff:1,sp:[22,1.5],dur:[60,6],pre:{shield:3},eff:lv=>({taken:.08+.012*lv,regen:.2+.05*lv,def:8+3*lv}),desc:lv=>`DEF +${8+3*lv}、受到傷害 -${R((8+1.2*lv)*10)/10}%、HP 回復 +${20+5*lv}%`},
- oath:{c:'sw',adv:1,r:'tank',n:'守護誓言',pbuff:1,sp:[22,1.2],dur:[60,6],pre:{shield:3},eff:lv=>({taken:.06+.015*lv,def:5+1.5*lv}),desc:lv=>`受到傷害 -${R((6+1.5*lv)*10)/10}%、DEF +${R((5+1.5*lv)*10)/10}`},
+ bulwark:{c:'sw',adv:1,r:'tank',n:'不動壁壘',buff:1,sp:[22,1.5],dur:[60,6],pre:{shield:3},eff:lv=>({taken:.05+.008*lv,regen:.2+.05*lv,def:10+3.5*lv}),desc:lv=>`DEF +${R(10+3.5*lv)}、受到傷害 -${R((5+.8*lv)*10)/10}%、HP 回復 +${20+5*lv}%`},
+ oath:{c:'sw',adv:1,r:'tank',n:'守護誓言',pbuff:1,sp:[22,1.2],dur:[60,6],pre:{shield:3},eff:lv=>({taken:.04+.01*lv,def:6+1.8*lv}),desc:lv=>`受到傷害 -${4+lv}%、DEF +${R((6+1.8*lv)*10)/10}`},
  intimidate:{c:'sw',adv:1,r:'tank',n:'威壓戰吼',debuff:1,aoeDeb:1,sp:[16,1.2],cd:10,cast:[0,0],range:9,pre:{holyStrike:3},thr:140,tauntD:lv=>5+.3*lv,deb:lv=>({atk:.1+.015*lv}),dDur:8},
- holyBarrier:{c:'sw',adv:1,r:'tank',n:'光耀壁障',buff:1,sp:[22,1.5],dur:[60,6],pre:{iron:4},eff:lv=>({resAll:.08+.02*lv,aoeRed:.1+.02*lv}),desc:lv=>`全屬性抗性 +${8+2*lv}%、首領大招與蓄力減傷 +${10+2*lv}%`},
+ holyBarrier:{c:'sw',adv:1,r:'tank',n:'光耀壁障',buff:1,sp:[22,1.5],dur:[60,6],pre:{iron:4},eff:lv=>({resAll:.05+.012*lv,aoeRed:.1+.02*lv}),desc:lv=>`全屬性抗性 +${R((5+1.2*lv)*10)/10}%、首領大招與蓄力減傷 +${10+2*lv}%`},
  vengeance:{c:'sw',adv:1,r:'tank',n:'復仇之誓',pas:1,pre:{iron:4},eff:lv=>({reflect:.025*lv,block:.015*lv,resAll:.01*lv,spReg:.05*lv}),desc:lv=>`反彈受到傷害的 ${R(2.5*lv*10)/10}%、舉盾格擋機率 +${R(1.5*lv*10)/10}%、全屬性抗性 +${lv}%、SP 回復 +${5*lv}%`},
- devotion:{c:'sw',adv:1,r:'tank',n:'聖殿援護',buff:1,sp:[35,2],dur:[45,4.5],job:35,pre:{bulwark:5,oath:5},eff:lv=>({cover:.25+.02*lv,taken:.08+.008*lv}),desc:lv=>`代隊友吸收 ${25+2*lv}% 承受傷害（以自身防抗結算）、自身減傷 +${R((8+.8*lv)*10)/10}%`},
+ devotion:{c:'sw',adv:1,r:'tank',n:'聖殿援護',buff:1,sp:[35,2],dur:[45,4.5],job:35,pre:{bulwark:5,oath:5},eff:lv=>({cover:.25+.02*lv,taken:.05+.006*lv}),desc:lv=>`代隊友吸收 ${25+2*lv}% 承受傷害（以自身防抗結算）、自身減傷 +${R((5+.6*lv)*10)/10}%`},
 
  // 2. 符文守護者（高抗魔盾＋獨家全隊魔盾與高額反傷）
  mshield:{c:'mg',adv:1,r:'tank',n:'魔力護盾',buff:1,absorb:lv=>2+.32*lv,sp:[22,1.5],cd:12,dur:[60,6],pre:{medit:10,focus:10},eff:()=>({}),desc:lv=>`產生可吸收 ${200+32*lv}% MATK 傷害的護盾（破盾且冷卻結束後會自動重補）`},
- runes:{c:'mg',adv:1,r:'tank',n:'符文反射',pas:1,pre:{echo:6},eff:lv=>({reflect:.035*lv,hpP:.05*lv,resAll:.018*lv}),desc:lv=>`反彈受到傷害的 ${R(3.5*lv*10)/10}%、HP +${5*lv}%、全屬性抗性 +${R(1.8*lv*10)/10}%`},
+ runes:{c:'mg',adv:1,r:'tank',n:'符文反射',pas:1,pre:{echo:6},eff:lv=>({reflect:.035*lv,hpP:.06*lv,resAll:.01*lv}),desc:lv=>`反彈受到傷害的 ${R(3.5*lv*10)/10}%、HP +${6*lv}%、全屬性抗性 +${lv}%`},
  frostPrison:{c:'mg',adv:1,r:'tank',n:'冰封牢籠',el:'水',m:[1.2,.12],sp:[16,1.2],cast:[.7,0],range:6,hits:lv=>1+F(lv/3),magic:1,pre:{frost:8},thr:4,deb:lv=>({slow:.4+.03*lv}),dDur:6},
- runeArmor:{c:'mg',adv:1,r:'tank',n:'符文鎧甲',buff:1,sp:[22,1.5],dur:[60,6],pre:{mshield:3},eff:lv=>({def:12+3.6*lv,resAll:.06+.018*lv,taken:.06+.01*lv}),desc:lv=>`DEF +${R(12+3.6*lv)}、全屬性抗性 +${R((6+1.8*lv)*10)/10}%、受到傷害 -${6+lv}%`},
- wall:{c:'mg',adv:1,r:'tank',n:'護佑：鐵壁',pbuff:1,sp:[24,1.5],dur:[60,6],pre:{mshield:3},eff:lv=>({taken:.06+.015*lv,resAll:.04+.01*lv}),desc:lv=>`受到傷害 -${R((6+1.5*lv)*10)/10}%、全屬性抗性 +${4+lv}%`},
+ runeArmor:{c:'mg',adv:1,r:'tank',n:'符文鎧甲',buff:1,sp:[22,1.5],dur:[60,6],pre:{mshield:3},eff:lv=>({def:14+4*lv,resAll:.04+.01*lv,taken:.04+.008*lv}),desc:lv=>`DEF +${14+4*lv}、全屬性抗性 +${4+lv}%、受到傷害 -${R((4+.8*lv)*10)/10}%`},
+ wall:{c:'mg',adv:1,r:'tank',n:'護佑：鐵壁',pbuff:1,sp:[24,1.5],dur:[60,6],pre:{mshield:3},eff:lv=>({taken:.04+.01*lv,resAll:.03+.006*lv}),desc:lv=>`受到傷害 -${4+lv}%、全屬性抗性 +${R((3+.6*lv)*10)/10}%`},
  gravityLock:{c:'mg',adv:1,r:'tank',n:'重力枷鎖',debuff:1,aoeDeb:1,sp:[20,1.5],cd:10,cast:[.5,0],range:6,pre:{frostPrison:3},thr:140,tauntD:lv=>5+.3*lv,deb:lv=>({slow:.2+.025*lv,atk:.1+.015*lv}),dDur:8},
  manaSiphon:{c:'mg',adv:1,r:'tank',n:'秘法吸納',buff:1,sp:[22,1.5],dur:[60,6],pre:{runes:4},eff:lv=>({spReg:.25+.05*lv,reflect:.05+.015*lv}),desc:lv=>`SP 回復 +${25+5*lv}%、反彈傷害 +${R((5+1.5*lv)*10)/10}%`},
  manaWard:{c:'mg',adv:1,r:'tank',n:'法力循環',pas:1,pre:{runes:4},eff:lv=>({spReg:.08*lv,spP:.04*lv,def:2.5*lv}),desc:lv=>`SP 回復 +${8*lv}%、SP 上限 +${4*lv}%、DEF +${R(2.5*lv)}`},
- aegis:{c:'mg',adv:1,r:'tank',n:'絕對庇護',pbuff:1,pabsorb:lv=>.6+.1*lv,sp:[45,2],cd:28,dur:[35,3.5],job:35,pre:{runeArmor:5,wall:5},eff:lv=>({taken:.08+.012*lv,reflect:.08+.018*lv,resAll:.015*lv}),desc:lv=>`全隊獲得 ${60+10*lv}% MATK 魔力護盾、減傷 ${R((8+1.2*lv)*10)/10}%、反彈傷害 +${R((8+1.8*lv)*10)/10}%、全抗 +${R(1.5*lv*10)/10}%`},
+ aegis:{c:'mg',adv:1,r:'tank',n:'絕對庇護',pbuff:1,pabsorb:lv=>.6+.1*lv,sp:[45,2],cd:28,dur:[35,3.5],job:35,pre:{runeArmor:5,wall:5},eff:lv=>({taken:.05+.008*lv,reflect:.08+.018*lv,resAll:.008*lv}),desc:lv=>`全隊獲得 ${60+10*lv}% MATK 魔力護盾、減傷 ${R((5+.8*lv)*10)/10}%、反彈傷害 +${R((8+1.8*lv)*10)/10}%、全抗 +${R(.8*lv*10)/10}%`},
 
  // 3. 迅影遊俠（極致閃避反擊＋獨家致盲煙幕與最高大招減傷）
  shadow:{c:'ar',adv:1,r:'tank',n:'殘影',buff:1,absorbHp:lv=>.1+.015*lv,sp:[18,1.5],cd:12,dur:[60,6],pre:{eye:10},eff:lv=>({flee:15+5*lv,hpP:.02*lv}),desc:lv=>`FLEE +${15+5*lv}、HP +${2*lv}%，並展開 ${R((10+1.5*lv)*10)/10}% 最大 HP 的幻影護盾`},
@@ -114,10 +115,10 @@ const SK={
 
  // ── 二轉輸出（各 9 招：強化自身增益＋取消單體外溢＋等級成長多段狂跳）──
  // 1. 狂刃戰士（純單體極致瞬傷＋多段狂斬，0 範圍技）
- fury:{c:'sw',adv:1,r:'dps',n:'血之狂怒',buff:1,sp:[24,1.8],dur:[60,6],pre:{might:10},eff:lv=>({atkP:.12+.035*lv,aspd:.05+.01*lv,taken:-.15}),desc:lv=>`ATK +${R((12+3.5*lv)*10)/10}%、攻擊間隔 -${5+lv}%，但受到傷害 +15%`},
+ fury:{c:'sw',adv:1,r:'dps',n:'血之狂怒',buff:1,sp:[24,1.8],dur:[60,6],pre:{might:10},eff:lv=>({atkP:.12+.035*lv,aspd:.04+.008*lv,taken:-.15}),desc:lv=>`ATK +${R((12+3.5*lv)*10)/10}%、攻擊間隔 -${R((4+.8*lv)*10)/10}%，但受到傷害 +15%`},
  blood:{c:'sw',adv:1,r:'dps',n:'嗜血',pas:1,pre:{swm:10},eff:lv=>({life:.005*lv,crit:lv*.8}),desc:lv=>`造成傷害的 ${R(lv*5)/10}% 轉為 HP、爆擊率 +${R(lv*8)/10}%`},
  blades:{c:'sw',adv:1,r:'dps',n:'千刃斬',el:'無',m:[3.4,.44],sp:[22,2],cast:[.35,0],range:1,hits:lv=>2+lv,pre:{flame:10}},
- bladeDance:{c:'sw',adv:1,r:'dps',n:'刃舞步法',buff:1,sp:[22,1.5],dur:[60,6],pre:{fury:3},eff:lv=>({flee:12+2*lv,aspd:.06+.012*lv,crit:3+.9*lv}),desc:lv=>`FLEE +${12+2*lv}、攻擊間隔 -${R((6+1.2*lv)*10)/10}%、爆擊率 +${R((3+.9*lv)*10)/10}%`},
+ bladeDance:{c:'sw',adv:1,r:'dps',n:'刃舞步法',buff:1,sp:[22,1.5],dur:[60,6],pre:{fury:3},eff:lv=>({flee:12+2*lv,aspd:.05+.009*lv,crit:3+lv}),desc:lv=>`FLEE +${12+2*lv}、攻擊間隔 -${R((5+.9*lv)*10)/10}%、爆擊率 +${3+lv}%`},
  rend:{c:'sw',adv:1,r:'dps',n:'破甲斬',el:'風',m:[2.8,.34],sp:[16,1.5],cast:[.3,0],range:1,hits:lv=>1+F(lv/3),pre:{blades:3},deb:lv=>({def:.2+.03*lv}),dDur:8},
  bloodlust:{c:'sw',adv:1,r:'dps',n:'血祭',el:'暗',m:[3.3,.4],sp:[22,2],cast:[.3,0],range:1,hits:1,pre:{blood:4},drain:lv=>.04+.006*lv},
  bloodOath:{c:'sw',adv:1,r:'dps',n:'殺意凝聚',buff:1,sp:[26,1.8],dur:[60,6],pre:{fury:5},eff:lv=>({dmg:.08+.018*lv,critDmg:.1+.025*lv}),desc:lv=>`傷害 +${R((8+1.8*lv)*10)/10}%、爆擊傷害 +${R((10+2.5*lv)*10)/10}%`},
@@ -125,14 +126,14 @@ const SK={
  ragnarok:{c:'sw',adv:1,r:'dps',n:'處刑斬',el:'無',m:[7.5,.95],sp:[48,3],cast:[.4,0],range:1,hits:1,cd:16,exec:2,job:35,pre:{blades:5,bloodlust:5}},
 
  // 2. 風行獵手（單體高攻速＋多段獵鷹＋2 招明確範圍箭雨）
- instinct:{c:'ar',adv:1,r:'dps',n:'狩獵本能',buff:1,sp:[24,1.8],dur:[60,6],pre:{eye:10},eff:lv=>({aspd:.08+.012*lv,dmg:.04+.008*lv}),desc:lv=>`攻擊間隔 -${R((8+1.2*lv)*10)/10}%、傷害 +${R((4+.8*lv)*10)/10}%`},
+ instinct:{c:'ar',adv:1,r:'dps',n:'狩獵本能',buff:1,sp:[24,1.8],dur:[60,6],pre:{eye:10},eff:lv=>({aspd:.06+.01*lv,dmg:.04+.01*lv}),desc:lv=>`攻擊間隔 -${6+lv}%、傷害 +${4+lv}%`},
  weak:{c:'ar',adv:1,r:'dps',n:'弱點洞悉',pas:1,pre:{arm:10},eff:lv=>({crit:1.5*lv,critDmg:.04*lv}),desc:lv=>`爆擊率 +${R(1.5*lv*10)/10}%、爆擊傷害 +${4*lv}%`},
  windStep:{c:'ar',adv:1,r:'dps',n:'疾風姿態',buff:1,sp:[22,1.5],dur:[60,6],pre:{dbl:10},eff:lv=>({atkP:.08+.02*lv,flee:10+2.5*lv,hit:5+2*lv}),desc:lv=>`ATK +${8+2*lv}%、FLEE +${R(10+2.5*lv)}、HIT +${5+2*lv}`},
  falcon:{c:'ar',adv:1,r:'dps',n:'獵鷹突擊',pas:1,pre:{instinct:3},eff:lv=>({falconP:.1+.025*lv,falconM:1.6+.2*lv,falconH:2+F(lv/2)}),desc:lv=>`普通攻擊時有 ${R((10+2.5*lv)*10)/10}% 機率喚出獵鷹追擊（${2+F(lv/2)} 段），造成 ${160+20*lv}% ATK 傷害（可會心）`},
  multiShot:{c:'ar',adv:1,r:'dps',n:'散射',el:'無',m:[2.3,.27],sp:[18,1.5],cast:[.2,0],range:9,hits:lv=>2+F(lv/2),aoe:lv=>.45+.03*lv,pre:{weak:3,storm:5}},
  headshot:{c:'ar',adv:1,r:'dps',n:'爆頭射擊',el:'無',m:[3.5,.4],sp:[24,2],cast:[.3,0],range:9,hits:1,cd:8,exec:1.8,pre:{weak:4}},
- rapidFire:{c:'ar',adv:1,r:'dps',n:'極速連矢',buff:1,sp:[26,1.8],dur:[60,6],pre:{windStep:4},eff:lv=>({dmg:.08+.016*lv,aspd:.03+.005*lv,spReg:.15+.03*lv}),desc:lv=>`傷害 +${R((8+1.6*lv)*10)/10}%、攻擊間隔 -${R((3+.5*lv)*10)/10}%、SP 回復 +${15+3*lv}%`},
- hawkeye:{c:'ar',adv:1,r:'dps',n:'鷹之心',pas:1,pre:{falcon:4},eff:lv=>({hit:3*lv,critDmg:.045*lv,eliteDmg:.025*lv,aspd:.005*lv}),desc:lv=>`HIT +${3*lv}、爆擊傷害 +${R(4.5*lv*10)/10}%、對菁英與首領傷害 +${R(2.5*lv*10)/10}%、攻擊間隔 -${R(.5*lv*10)/10}%`},
+ rapidFire:{c:'ar',adv:1,r:'dps',n:'極速連矢',buff:1,sp:[26,1.8],dur:[60,6],pre:{windStep:4},eff:lv=>({dmg:.08+.016*lv,aspd:.02+.004*lv,spReg:.15+.03*lv}),desc:lv=>`傷害 +${R((8+1.6*lv)*10)/10}%、攻擊間隔 -${R((2+.4*lv)*10)/10}%、SP 回復 +${15+3*lv}%`},
+ hawkeye:{c:'ar',adv:1,r:'dps',n:'鷹之心',pas:1,pre:{falcon:4},eff:lv=>({hit:3*lv,critDmg:.045*lv,eliteDmg:.025*lv,aspd:.004*lv}),desc:lv=>`HIT +${3*lv}、爆擊傷害 +${R(4.5*lv*10)/10}%、對菁英與首領傷害 +${R(2.5*lv*10)/10}%、攻擊間隔 -${R(.4*lv*10)/10}%`},
  tempest:{c:'ar',adv:1,r:'dps',n:'暴風箭雨',el:'風',m:[5.5,.7],sp:[50,3],cast:[.4,0],range:9,hits:lv=>3+lv,cd:18,aoe:()=>.6,job:35,pre:{multiShot:5,falcon:5}},
 
  // 3. 星咒術士（火／水／風／聖／暗五屬多段範圍＋魔傷與 SP 續戰增益）
@@ -142,7 +143,7 @@ const SK={
  blizz:{c:'mg',adv:1,r:'dps',n:'霜華風暴',el:'水',m:[2.5,.32],sp:[24,2],cast:[1.6,.08],range:5,hits:lv=>lv,magic:1,aoe:lv=>.45+.03*lv,pre:{meteor:3,frost:6},deb:lv=>({slow:.15+.015*lv}),dDur:5},
  chainLight:{c:'mg',adv:1,r:'dps',n:'連鎖閃電',el:'風',m:[2.5,.32],sp:[25,2],cast:[1.2,.05],range:5,hits:lv=>2+F(lv*.8),magic:1,aoe:lv=>.5+.03*lv,pre:{meteor:3,bolt:6}},
  arcBolt:{c:'mg',adv:1,r:'dps',n:'星輝射線',el:'聖',m:[2.4,.3],sp:[22,1.8],cast:[1.1,.04],range:5,hits:lv=>2+F(lv/2),magic:1,aoe:lv=>.45+.03*lv,pre:{reson:3}},
- overload:{c:'mg',adv:1,r:'dps',n:'魔力超載',buff:1,sp:[34,2],dur:[60,6],pre:{reson:4},eff:lv=>({matkP:.08+.02*lv,cast:.06+.01*lv}),desc:lv=>`MATK +${8+2*lv}%、詠唱時間 -${6+lv}%`},
+ overload:{c:'mg',adv:1,r:'dps',n:'魔力超載',buff:1,sp:[34,2],dur:[60,6],pre:{reson:4},eff:lv=>({matkP:.12+.024*lv,cast:.04+.006*lv}),desc:lv=>`MATK +${R((12+2.4*lv)*10)/10}%、詠唱時間 -${R((4+.6*lv)*10)/10}%`},
  manaFlow:{c:'mg',adv:1,r:'dps',n:'魔泉湧流',buff:1,sp:[28,1.5],dur:[60,6],pre:{star:4},eff:lv=>({spReg:.3+.06*lv,spCut:.05+.015*lv,crit:3+.9*lv}),desc:lv=>`SP 回復 +${30+6*lv}%、技能 SP 消耗 -${R((5+1.5*lv)*10)/10}%、爆擊率 +${R((3+.9*lv)*10)/10}%`},
  supernova:{c:'mg',adv:1,r:'dps',n:'星蝕崩落',el:'暗',m:[6.5,.8],sp:[65,4],cast:[2.4,.08],range:5,hits:lv=>4+lv,cd:22,magic:1,aoe:()=>.75,job:35,pre:{arcBolt:5,overload:5}},
 
@@ -356,7 +357,27 @@ const mEls=id=>{const M=MAPS[id];return[...new Set([...M.m,M.boss].filter(Boolea
 const mRange=id=>{const m=(MAPS[id].r.match(/(\d+)\D+(\d+)/)||[]);return[+m[1]||MAPS[id].lo||1,+m[2]||(MAPS[id].lo||1)+10]};
 // 這張獵場的魔物平均能拿到幾成經驗（等級差折扣後）
 const mGain=id=>{const m=MAPS[id].m;return m.reduce((a,k)=>a+lvMul(MON[k].lv),0)/(m.length||1)};
-function mDiff(id){const[lo,hi]=mRange(id),l=S.blv;
+// 打不打得過：照現在的裝備、點數和同行的隊友，估算在這張獵場打倒一隻平均要幾秒（t）、會掉自己幾成 HP（r，1 = 一整條血）
+// 只看主角設定要打的魔物；增益、藥水、範圍技能都不算（法師後期靠技能倍率，另外加成），是用來比較地圖的粗估值
+function mapRisk(id){const ft=mft(id),off=S.wl[id]||[],on=MAPS[id].m.filter(k=>!off.includes(k)),ms=on.length?on:MAPS[id].m;
+ const mem=allies().map(x=>{const ch=x===S?{...S,buffs:{},ail:null,set:null}:chOf(x);return[ch,der(ch)]}),n=mem.length,pt=!!S.pt,up=n>1&&!pt,[tc,td]=mem.reduce((a,b)=>b[1].threat>a[1].threat?b:a),tl=tc.blv||S.blv;let T=0,Rk=0;
+ for(const k of ms){const M=MON[k],lv=M.lv,g=lv-tl;let dps=0;
+  for(const[c,d]of mem){const mg=c.cls==='mg',hit=mg?1:clamp(.85+(d.hit-(lv*1.3+5))*.01,.3,.98),cr=Math.min(100,d.crit)/100,df=lv*(mg?.4:.6);
+   const raw=(mg?d.matk*d.mMul*(1+.6*clamp((lv-30)/30,0,1)):d.atk)*(60/(60+df))*d.dmgMul*d.hb*elm(d.el,M.el)*(1+(d.vs[M.sh]||0))*(1+(d.ve[M.el]||0));
+   dps+=(cr*raw*(d.critDmg+(mg?MCRIT:0))+(1-cr)*Math.max(raw*.15,raw-flatDef(lv,1)))*hit/(mg?Math.max(.6,d.aspd*.6)+d.castMul:d.aspd)}
+  const t=mHP(lv)*(ft.hp||1)*(1+(pt?PT_HP:mcHp(lv,n))*(n-1))/Math.max(.01,dps),hc=clamp(.8+(lv+mobAcc(lv)*HITK.v-td.flee)*.01+GAP_HIT(g)+(ft.hit||0)+(up?mcHit(lv):0),MOB_HITMIN,.97);
+  const a=mATK(lv)*MOB_ATK(lv)*(1+(pt?PT_ATK:mcAtk(lv))*(n-1))*GAP_ATK(g)*(ft.atk||1)*(1-td.def/(td.def+defK(lv)))*td.taken*(1-(td.res[M.el]||0))*(1-(td.block||0)*.6);
+  T+=t;Rk+=a*hc/(1.8*(up?mcAsp(lv):1))*t/td.maxhp}
+ return{t:T/ms.length,r:Rk/ms.length}}
+const RISK_NO=2,RISK_HARD=1;   // 每隻平均掉超過 2 條血的地圖會常倒下；超過 1 條血就要常常坐下休息
+// 練功效率：每隻的經驗 ÷ 每隻花的時間（找怪、打倒、回血）。三個係數照實測擊殺數校正，Lv 30 以前怪少又沒有範圍技能，Lv 50 後慢慢變成看回血
+const EFF_K={mg:[[1,.9,12],[2.5,.4,3]],x:[[1,.9,12],[3,.2,8]]};
+const mEff=id=>{const M=MAPS[id].m,k=mapRisk(id),[a,b]=EFF_K[S.cls]||EFF_K.x,u=clamp((S.blv-30)/20,0,1),w=a.map((v,i)=>v+(b[i]-v)*u);return M.reduce((q,m)=>q+mEXP(MON[m].lv)*lvMul(MON[m].lv),0)/M.length*(mft(id).exp||1)/(w[0]+w[1]*k.t+w[2]*k.r)*(k.r>=RISK_HARD?.55:1)};   // 打起來吃力的再打折，免得經驗高就排第一
+function mDiff(id){const o=mDiff0(id);if(o.n!=='適合'&&o.n!=='偏難')return o;const r=mapRisk(id).r;
+ if(r>=RISK_NO)return{n:'還太早',c:'ag',d:`等級差不多到了，但以現在的裝備和點數還打不太過，很容易倒下。${S.pts>0&&S.set.agStat==='off'?`先把剩下的 ${S.pts} 點屬性配完，`:'先換好一點的裝備、多升幾級，'}或找隊友一起來。`};
+ if(r>=RISK_HARD&&o.n==='適合')return{n:'偏難',c:'gd',d:'等級剛好，但以現在的裝備和點數打起來吃力，會常常要坐下休息，記得帶夠藥水。'};
+ return o}
+function mDiff0(id){const[lo,hi]=mRange(id),l=S.blv;
  if(l>hi+5)return{n:'太簡單',c:'',d:'這裡的怪物都比你低很多，經驗會打折，建議往更高等的地圖走。'};
  if(l>=lo&&mGain(id)<.55)return{n:'偏簡單',c:'',d:'這裡的怪物大多比你低不少，經驗會打折；想練等可以往更高等的獵場走。'};
  if(l>=lo)return{n:'適合',c:'tl',d:'等級剛好，打得動也有足夠的經驗。'};
@@ -380,7 +401,21 @@ const GAP_ATK=g=>g>2?Math.min(2.2,1+(g-2)*.06):Math.max(.6,1+Math.min(0,g)*.02),
 const DEATH_EXP=.01,CHG_WIND=1.2,CHG_MUL=2.5;
 const SPD={blob:.7,mush:.7,beast:.45,bug:.65,golem:.8,fly:.4,crab:.6,fish:.5,serpent:.55,plant:.9,ghost:.5,human:.55};
 const HOVER=new Set(['fly','ghost','fish']);   // 浮在半空中的體型
-const AFX={狂暴:{hp:2.5,atk:1.6},堅硬:{hp:4,def:1.6},迅捷:{hp:2.5,aspd:.6,spd:.6}};
+const lvT=T=>lv=>{if(lv<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(lv<=T[i][0]){const[a,x]=T[i-1],[b,y]=T[i];return x+(y-x)*(lv-a)/(b-a)}return T[T.length-1][1]};
+// 首腦：帶著 2～3 隻同種手下的菁英
+const AFX={狂暴:{hp:2.5,atk:1.6},堅硬:{hp:4,def:1.6},迅捷:{hp:2.5,aspd:.6,spd:.6},首腦:{hp:2.4,atk:1.2,lead:1}};
+// RO 風格的威脅度：chg 菁英開打後多久第一次蓄力；sv 手下的血量、經驗、掉落倍率；首領血量剩 call 時召喚、剩 ph2 時換招；resA 屬性抗性對全場大招的效果
+const lvR=(...a)=>v=>lvT(a)(v);
+const RO={chg:[.8,1.4],sv:{hp:.5,exp:.55,drop:.5},call:[.75,.5,.25],callN:[2,3],ph2:.5,resA:.9,cap:.4,ice:1,lead:1,hpK:lvR([45,1],[49,.6],[58,.44],[64,.76],[70,.8],[78,.58],[86,.54],[94,.68],[105,.66]),aoeK:lvR([1,.85]),atkK:1};
+// 法師的風險：cast 大範圍魔法的詠唱倍率；sense 主動怪會感應詠唱衝過來；brk 詠唱中被打到、整招中斷的機率；sp 中斷時損失的 SP 比例；flee 迴避倍率；wait 中斷後幾秒內改用短詠唱
+const MGK={cast:1,sense:0,brk:.4,sp:.5,flee:1,wait:4,guard:1,coatSp:.5};
+// 主動怪的視野：進到視野（sightOf）內、中間沒有障礙就立刻衝過來（rest：坐下休息時最多看這麼遠）
+// 魔物的命中：一般裝備都會帶一些迴避，魔物的命中隨等級跟上，沒點敏捷的人大約閃兩成，迴避要靠敏捷
+// 新手地圖的視野比較短：Lv 15 以下 5 格，Lv 40 起 9 格
+const AGG={s:lvT([[15,5],[40,9]]),rest:7},sightOf=e=>AGG.s(MON[e.id].lv),mobAcc=lvT([[20,0],[48,8],[70,17],[85,36],[95,43],[110,52]]),HITK={v:.8};
+const ALT_AIL={火:'poison',水:'slow',風:'weak',地:'brk',聖:'curse',暗:'curse',無:'brk'};
+// 半血後交替使用的第二招：全場型改成突襲後排，單體型改成全場衝擊
+const bossAlt=id=>{const k=bossSk(id).kind,a=ALT_AIL[MON[id].el]||'brk';return k==='aoe'||k==='multi'?{kind:'snipe',st:.62,m:.42,ail:a,ailP:.7,ailT:'st',n:'奇襲'}:{kind:'aoe',m:.72,ail:a,ailP:.5,ailT:'all',n:'怒濤'}};
 // 首領：血量、攻擊、防禦倍率；aspd 攻擊間隔；sk 大招間隔；pt 每多一名隊員的血量加成；rage 狂怒後攻擊倍率；crush 狂怒後破甲重擊間隔與倍率
 // 大招 aoe／aoeR：直接扣最大 HP 的比例（狂怒後用 aoeR）；split：隊伍人數越多，首領的一般攻擊略微分散（每多一人乘上這個倍率）
 const BOSS_LONG=120;   // 預設久戰狂暴基準秒數（依各首領機制而異）
@@ -437,6 +472,13 @@ const BOSS_SK={
  frostwolf:{kind:'aoe',m:.88,ail:'slow',ailP:.9,ailT:'all'},
  phoenix:{kind:'multi',hits:2,m:.9,ail:'poison',ailP:.75,ailT:'all',buf:{n:'熾焰之翼',ic:'🔥',dur:5,aspd:.2}}
 };
+// 首領戰準備：回傳 [條目, 是否達成, 說明]，全部只看現在同行的隊伍
+function bossPrep(id){const B=MON[id],L=allies().map(x=>{const c=chOf(x);return[x,c,der(c)]}),n=L.length,o=[],wk=ELS.filter(e=>elm(e,B.el)>1),lv=Math.min(...L.map(a=>a[1].blv||S.blv));
+ if(wk.length){const k=L.filter(a=>elm(a[2].el,B.el)>1).length;o.push(['剋制武器',k>=Math.ceil(n/2),`${k}／${n} 人帶${wk.join('、')}屬性`])}
+ if(B.el!=='無'){const r=L.reduce((a,b)=>a+(b[2].res[B.el]||0),0)/n;o.push([`${B.el}屬性抗性`,r>=.3,`全隊平均 ${R(r*100)}%，建議 30%`])}
+ o.push(['隊伍人數',n>=3,`${n} 人，建議 3～5 人`]);
+ if(B.lv>=45)o.push(['坦克與輔助',['tank','sup'].every(r=>L.some(a=>a[1].adv&&a[1].route===r)),'前排擋得住、後面有人補']);
+ o.push(['等級',lv>=B.lv-2,lv>=B.lv-2?'全隊等級夠了':`最低的隊員 Lv ${lv}，首領 Lv ${B.lv}`]);return o}
 const bossSk=id=>BOSS_SK[id]||{kind:'aoe',m:1};
 function bossSkDesc(id){
  const s=bossSk(id),p=[];
@@ -455,8 +497,8 @@ const bossHpF=lv=>{const T=BOSS_LV;if(lv<=T[0][0])return T[0][1];for(let i=1;i<T
 const BOSS_ATK_LV=[[40,.72],[49,3.5],[64,5.6],[76,7.2],[90,8.8],[105,10.8]];
 const bossAtkF=lv=>{const T=BOSS_ATK_LV;if(lv<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(lv<=T[i][0]){const[a,x]=T[i-1],[b,y]=T[i];return x+(y-x)*(lv-a)/(b-a)}return T[T.length-1][1]};
 // 個別首領的微調 [血量, 攻擊]
-const BOSS_F={capking:[1.25,1.1],treeking:[.9,.95],ratking:[.6,.9],queen:[.45,.85],millgolem:[.5,.8],lakelord:[.8,.9],ashboss:[.8,.9],abbot:[.85,.95],sandking:[.72,.92],wolfking:[1.0,1.1],
- galeeagle:[1.1,1.05],siren:[1.0,1.05],turtle:[.85,.92],keeper:[.9,1],bloomqueen:[.95,1],roc:[1.05,1.15],tombking:[1.1,1.05],duskload:[1.1,1.08],frostwolf:[.95,1.05],phoenix:[1.05,1.1]};
+const BOSS_F={capking:[1.55,1.15],treeking:[.9,.95],ratking:[.6,.9],queen:[.45,.85],millgolem:[.5,.8],lakelord:[.8,.9],ashboss:[.8,.9],abbot:[.85,.95],sandking:[.72,.92],wolfking:[1.0,1.1],
+ galeeagle:[1.1,1.05],siren:[.86,1],turtle:[.85,.92],keeper:[.9,1],bloomqueen:[.95,1],roc:[1.05,1.15],clawking:[.68,.9],forgelord:[.9,.97],crystcolos:[.7,.93],tombking:[.8,.96],duskload:[1.1,1.08],frostwolf:[.95,1.05],phoenix:[1.05,1.1]};
 const SP_KEEP=.3,MON_ATK=1,MON_DENS=40,MON_RT=[8,6],BOSS_CD=1800, ELITE=.06, BOSS_P=.08, PT_HP=.4, PT_ATK=.1, PT_EXP=.85;
 // 屬性相剋：四元素互相循環；聖、暗互相剋制，對四元素只有 0.9（泛用但上限較低）
 const ELS=['火','水','風','地','聖','暗'];
@@ -473,11 +515,11 @@ const MOM_T=[10,30,60,100];
 const MOM={gale:{n:'疾風',v:.15,who:'攻速流',t:f=>`攻擊間隔 −${pct1(.15*f)}%，超過攻速上限的部分轉成傷害`},
  break:{n:'破陣',v:.12,who:'力量流',t:f=>`造成傷害 +${pct1(.12*f)}%`},
  crit:{n:'會心',v:.3,who:'爆擊流',t:f=>`爆擊傷害 +${pct1(.3*f)}%`},
- chant:{n:'詠嘆',v:.2,sp:.15,who:'法師',t:f=>`詠唱時間 −${pct1(.2*f)}%、SP 消耗 −${pct1(.15*f)}%`},
+ chant:{n:'詠嘆',v:.1,sp:.15,who:'法師',t:f=>`詠唱倍率 −${pct1(.1*f)}%（超過無詠唱轉成魔傷）、SP 消耗 −${pct1(.15*f)}%`},
  guard:{n:'堅守',v:.12,hp:.01,who:'坦克',t:f=>`受到傷害 −${pct1(.12*f)}%，每擊倒一隻回復 ${pct1(.01*f)}% HP`},
  loot:{n:'尋寶',v:.12,who:'刷裝',t:f=>`掉寶率 +${pct1(.12*f)}%`}};
 const pct1=v=>Math.round(v*1000)/10,MOM_DEF={sw:'break',mg:'chant',ar:'gale'};
-const DEF_SET={hpPot:50,spPot:15,rest:15,restHp:40,autoBuff:true,autoSell:true,autoReturn:true,deathStop:3,fightBoss:true,bossParty:true,fx:true,eco:false,tidy:true,keepRef:true,autoLoad:true,useGuard:true,afOn:false,afOwn:true,afN:2,afMin:0,keepCraft:true,matCap:0,useIt:{},hpOrd:'smart'};
+const DEF_SET={hpPot:50,spPot:15,rest:5,restHp:40,autoBuff:true,autoSell:true,autoReturn:true,deathStop:3,fightBoss:true,bossParty:true,fx:true,smFx:2,dropFx:true,invList:true,eco:false,tidy:true,upKeep:true,storCl:false,cxKeep:3,keepRef:true,autoLoad:true,useGuard:true,afOn:false,afOwn:true,afN:2,afMin:0,keepCraft:true,matCap:0,useIt:{},hpOrd:'smart'};
 // 回復物品：useIt[物品代號]=false 代表不自動使用；hpOrd 決定 HP 物品的使用順序
 const POT_HP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].t==='use'&&ITEMS[k].hp),POT_SP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].t==='use'&&ITEMS[k].sp);
 const canPot=(k,s=S.set)=>has(k)&&s.useIt[k]!==false;
@@ -498,13 +540,20 @@ const refFee=(lv,r)=>Math.round(200*(r+1)*(1+Math.floor(lv/20))*(r<4?1:r<10?1.9*
 const cardFee=lv=>500+lv*50+lv*lv*6,upqFee=(lv,q)=>q>=3?lv*lv*50:lv*200*(q+1),rfgFee=lv=>Math.max(lv*80,lv*lv*3);
 const sCost=x=>2+F((x-1)/10);
 // 屬性點先暫存在 PEND，按「確定」才真正寫入，按「還原」放棄
-let ptTab='mine',ptMap=null,PEND={},eqSel='body',charTab='stat',SPEND={},skTab='base',invTab='bag',invF='all',invSort='rar',invSel=null,cleanArm=false;
-const ISORT={rar:'稀有度',lv:'等級',cnt:'數量',price:'賣價'};
+let ptTab='mine',ptMap=null,PEND={},eqSel='body',charTab='stat',SPEND={},skTab='base',invTab='bag',invF='all',invSort='rar',invSel=null,cleanArm='';
+const ISORT={gain:'比身上好',aff:'詞條品質',rar:'稀有度',lv:'等級',cnt:'數量',price:'賣價'};
 function itCmp(a,b,src){const A=IT(a),Bb=IT(b),o={eq:0,card:1,craft:2,buff:3,use:4,ref:5,mat:6},bag=src==='stor'?S.stor:S.inv;
+ if((invSort==='gain'||invSort==='aff')&&A.t==='eq'&&Bb.t==='eq'){const f=invSort==='gain'?gainS:affQ,d=f(b)-f(a);if(Math.abs(d)>1e-9)return d}
  if(invSort==='lv')return(Bb.lv||0)-(A.lv||0)||itSort(a,b);
  if(invSort==='cnt')return bag[b]-bag[a]||itSort(a,b);
  if(invSort==='price')return(Bb.price||0)-(A.price||0)||itSort(a,b);
  return(o[A.t]-o[Bb.t])||((Bb.lv||0)-(A.lv||0))||((Bb.price||0)-(A.price||0))||rf(b)-rf(a)}
+// 一次畫面裡同一件只算一次：和主角身上比的百分比（穿不了的排後面）、詞條品質總分（想要的詞條算 1.5 倍）
+const gnC=new Map();
+function gainV(k){let v=gnC.get(k);if(v==null){const it=IT(k);v=it.cls&&it.cls!==S.cls?-1e4:cmpNo(S,k)?-9e3:cmpBest(S,k)[1]-(S.blv<it.lv?1e3:0);gnC.set(k,v)}return v}
+// 排序用：主角穿了更好的最前面，其次是傭兵穿了更好的
+const gainS=k=>{const g=gainV(k);if(g>0)return 1e5+g;const w=S.mcs.length?upWho(k)[0]:null;return w?5e4+w[1]:g};
+const affQ=k=>{const L=afList(),it=IT(k);return gi(k).aff.reduce((a,[c,v])=>a+Math.min(1,v/affMax(c,it))*(L.includes(c)?1.5:1),0)};
 const invCat=t=>t==='eq'||t==='mat'||t==='card'?t:'use';
 const invPass=k=>invF==='all'||invCat(IT(k).t)===invF&&iflPass(k);
 // 裝備好壞：換上後主要能力值的總變化（≦0 視為比身上的差）；飾品要比兩格都差才算
@@ -517,30 +566,65 @@ function gearScore(ch){const d=der(ch),lv=ch.blv,mg=ch.cls==='mg',ln=v=>Math.log
  const ehp=d.maxhp*(1+d.def/(40+lv*2.2))/d.taken/dodge*(1+(d.block||0)*.6+(d.life||0)*1.5)/Math.max(.25,1-rs),tank=ch.adv&&ch.route==='tank',sup=ch.adv&&ch.route==='sup';
  return ln(dps)*(tank?.45:sup?.6:1)+ln(ehp)*(tank?.95:sup?.5:.22)+ln(d.maxsp)*.12+ln(d.spReg)*.08+ln(d.hpReg)*.04+ln(1+(d.healP||0))*(sup?.4:0)+ln(1+(d.exp||0))*.6+ln(1+(d.drop||0))*.4}
 // 從 list（行囊裡的裝備）和身上的裝備裡，找出分數最高的一整套。雙手武器和「單手加左手」各試一次，逐個部位換到不能再好為止
-function gearBest(list){const pool={},cur=S.eq,add=k=>{pool[k]=(pool[k]||0)+1};for(const s of EQS)if(cur[s])add(cur[s]);for(const k of list)if(IT(k).t==='eq'&&canEq(k))pool[k]=(pool[k]||0)+(S.inv[k]||0);
- const by={};for(const k in pool)(by[IT(k).slot]||(by[IT(k).slot]=[])).push(k);const sc=eq=>gearScore({...S,eq}),W=by.weapon||[];
- let best={...cur},bv=sc(cur);
- const climb=(eq,ws)=>{let v=sc(eq);for(let g=0;g<6;g++){let ch=false;
-   for(const s of EQS){const L=s==='rh'?ws:s==='lh'?(two(eq.rh)?[]:by.shield||[]):s==='acc1'||s==='acc2'?by.acc||[]:by[{head:'head',body:'armor',legs:'legs',foot:'foot'}[s]]||[];
-    for(const k of S.mc?[null,...L]:L){if(k===eq[s])continue;if(k&&(s==='acc1'&&eq.acc2===k||s==='acc2'&&eq.acc1===k)&&pool[k]<2)continue;const t={...eq,[s]:k};if(s==='rh'&&k&&two(k))t.lh=null;const x=sc(t);if(x>v+1e-6){eq=t;v=x;ch=true}}}
+// 先照「單獨換上變強多少」把每個部位篩到前幾名（套裝每個部位留最好的一件），再從好幾個起點往上找，取最好的；最後拿全部的裝備再確認一輪
+const GB_TOP=5;
+function* gearBestG(list,cnt=k=>S.inv[k]||0){const pool={},cur=S.eq,add=k=>{pool[k]=(pool[k]||0)+1};for(const s of EQS)if(cur[s])add(cur[s]);for(const k of list)if(IT(k).t==='eq'&&canEq(k))pool[k]=(pool[k]||0)+cnt(k);
+ const ks=Object.keys(pool).filter(k=>pool[k]>0),memo=new Map(),sc=eq=>{const id=EQS.map(s=>eq[s]||'').join();let v=memo.get(id);if(v==null)memo.set(id,v=gearScore({...S,eq}));return v};
+ const base=sc(cur),SO={head:'head',body:'armor',legs:'legs',foot:'foot'},on=(eq,s,k)=>{const t={...eq,[s]:k};if(s==='rh'&&k&&two(k))t.lh=null;return t};
+ const solo={},grp={};for(const k of ks){yield;const sl=IT(k).slot;solo[k]=sl==='acc'?Math.max(sc(on(cur,'acc1',k)),sc(on(cur,'acc2',k))):sl==='shield'?sc({...cur,lh:k,rh:two(cur.rh)?null:cur.rh}):sc(on(cur,SLOT_OF[sl],k));const g=sl==='weapon'?two(k)?'w2':'w1':sl;(grp[g]||(grp[g]=[])).push(k)}
+ const keep=new Set(EQS.map(s=>cur[s]).filter(Boolean)),setK={};for(const g in grp){grp[g].sort((a,b)=>solo[b]-solo[a]);grp[g].slice(0,GB_TOP).forEach(k=>keep.add(k))}
+ for(const k of ks){const n=SET_OF[bid(k)];if(n==null)continue;const o=setK[n]||(setK[n]={}),g=IT(k).slot;(o[g]||(o[g]=[])).push(k)}
+ for(const n in setK)for(const g in setK[n])setK[n][g].sort((a,b)=>solo[b]-solo[a]).slice(0,g==='acc'?2:1).forEach(k=>keep.add(k));
+ const by=(L)=>{const o={};for(const k of L)(o[IT(k).slot]||(o[IT(k).slot]=[])).push(k);return o},few=by(keep),all=by(ks);
+ let best={...cur},bv=base;
+ const climb=function*(eq,P_,ws=P_.weapon||[]){let v=sc(eq);for(let g=0;g<6;g++){let ch=false;
+   for(const s of EQS){yield;const L=s==='rh'?ws:s==='lh'?(two(eq.rh)?[]:P_.shield||[]):s==='acc1'||s==='acc2'?P_.acc||[]:P_[SO[s]]||[];
+    for(const k of S.mc?[null,...L]:L){if(k===eq[s])continue;if(k&&(s==='acc1'&&eq.acc2===k||s==='acc2'&&eq.acc1===k)&&pool[k]<2)continue;const t=on(eq,s,k),x=sc(t);if(x>v+1e-6){eq=t;v=x;ch=true}}}
    if(!ch)break}if(v>bv+1e-6){bv=v;best=eq}};
- climb({...cur},W);for(const ws of[W.filter(k=>two(k)),W.filter(k=>!two(k))])if(ws.length){const k=ws.reduce((a,b)=>sc({...cur,rh:b,lh:two(b)?null:cur.lh})>sc({...cur,rh:a,lh:two(a)?null:cur.lh})?b:a);climb({...cur,rh:k,lh:two(k)?null:cur.lh},ws)}
- // 套裝和卡片組合要湊齊才有效果，一件一件換會漏掉：每種湊得到兩件以上的套裝，都從穿滿那一套開始再試
- const st={};for(const k in pool){const i=SET_OF[bid(k)];if(i!=null)(st[i]||(st[i]=[])).push(k)}
- for(const i in st){if(st[i].length<2)continue;const t={...best};for(const k of st[i]){const it=IT(k);if(it.slot==='acc'){if(!t.acc1||SET_OF[bid(t.acc1)]!=i)t.acc1=k;else if(t.acc1!==k||pool[k]>1)t.acc2=k}else if(it.slot==='shield'&&two(t.rh))continue;else{t[SLOT_OF[it.slot]]=k;if(two(k))t.lh=null}}if(t.acc1&&t.acc1===t.acc2&&pool[t.acc1]<2)t.acc2=null;climb(t,W)}
- return{eq:best,up:bv-sc(cur)}}
+ const top=(g,i=0)=>(grp[g]||[])[i]||null,full=w=>{const t={...cur};for(const s in SO)if(top(SO[s]))t[s]=top(SO[s]);const a=grp.acc||[];if(a.length){t.acc1=a[0];t.acc2=pool[a[0]]>1?a[0]:a[1]||cur.acc2;if(t.acc1===t.acc2&&pool[t.acc1]<2)t.acc2=null}if(w)t.rh=w;t.lh=two(t.rh)?null:top('shield')||cur.lh;return t};
+ // 第一輪：用全部的裝備找（目前這套、最好的雙手／單手武器、每種套裝），第二輪再從更多起點找，結果只會更好
+ yield* climb({...cur},all);const W=all.weapon||[];
+ for(const ws of[W.filter(k=>two(k)),W.filter(k=>!two(k))])if(ws.length){const k=ws.reduce((a,b)=>sc({...cur,rh:b,lh:two(b)?null:cur.lh})>sc({...cur,rh:a,lh:two(a)?null:cur.lh})?b:a);yield* climb({...cur,rh:k,lh:two(k)?null:cur.lh},all,ws)}
+ {const st={};for(const k in pool){const i=SET_OF[bid(k)];if(i!=null)(st[i]||(st[i]=[])).push(k)}
+  for(const i in st){if(st[i].length<2)continue;const t={...best};for(const k of st[i]){const it=IT(k);if(it.slot==='acc'){if(!t.acc1||SET_OF[bid(t.acc1)]!=i)t.acc1=k;else if(t.acc1!==k||pool[k]>1)t.acc2=k}else if(it.slot==='shield'&&two(t.rh))continue;else{t[SLOT_OF[it.slot]]=k;if(two(k))t.lh=null}}if(t.acc1&&t.acc1===t.acc2&&pool[t.acc1]<2)t.acc2=null;yield* climb(t,all)}}
+ for(const g of['w2','w1']){const w=top(g);if(!w)continue;const ws=(few.weapon||[]).filter(k=>two(k)===(g==='w2'));yield* climb({...cur,rh:w,lh:two(w)?null:cur.lh},few,ws);yield* climb(full(w),few,ws)}
+ if(!grp.w1&&!grp.w2)yield* climb(full(null),few);
+ // 套裝要湊齊才有效果，一件一件換會漏掉：每種湊得到兩件以上的，從現在的裝備和目前最好的一套各試一次
+ const wearS=(eq,n,arm)=>{const t={...eq},o=setK[n];for(const g in o){const L=o[g];if(arm&&(g==='acc'||g==='weapon'))continue;if(g==='acc'){t.acc1=L[0];if(L[1])t.acc2=L[1];else if(pool[L[0]]>1)t.acc2=L[0];else if(t.acc2===L[0])t.acc2=null}else if(g==='weapon'){t.rh=L[0];if(two(L[0]))t.lh=null}else if(g==='shield'){if(!two(t.rh))t.lh=L[0]}else t[SLOT_OF[g]]=L[0]}return t};
+ for(const n in setK){let c=0;for(const g in setK[n])c+=setK[n][g].length;if(c<2)continue;yield* climb(wearS(best,n),few);yield* climb(wearS(cur,n),few);if(setK[n].acc||setK[n].weapon){yield* climb(wearS(best,n,1),few);yield* climb(wearS(cur,n,1),few)}}
+ // 只湊兩件就有效果的：同一套裝或同一獵場卡片的裝備，兩兩一起換上去看有沒有更好，有就從那裡再往上找
+ const P2={};for(const n in setK)P2['s'+n]=Object.values(setK[n]).flat();
+ for(const k of ks)for(const c of gi(k).cards){const m=monMaps(cardMon(c))[0];if(m)(P2['c'+m]||(P2['c'+m]=[])).push(k)}
+ const slotsOfK=k=>IT(k).slot==='acc'?['acc1','acc2']:[SLOT_OF[IT(k).slot]];
+ for(let r=0,go=true;r<4&&go;r++){go=false;yield* climb(best,all);for(const n in P2){const L=P2[n].slice(0,12);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)for(const a of slotsOfK(L[i]))for(const b of slotsOfK(L[j])){if(a===b)continue;const t=on(on(best,a,L[i]),b,L[j]);
+    if(two(t.rh)&&t.lh)continue;if(t.acc1&&t.acc1===t.acc2&&pool[t.acc1]<2)continue;if(t[a]!==L[i])continue;if(sc(t)>bv+1e-6){yield;go=true;yield* climb(t,all)}}}}
+ return{eq:best,up:bv-base}}
+// 一次算完；畫面上要分段算時直接用 gearBestG
+function gearBest(list,cnt){const g=gearBestG(list,cnt);let r;do r=g.next();while(!r.done);return r.value}
 // 換上找到的那一套，回傳 [部位, 新裝備] 清單；min 是至少要強多少才換
-function wearBest(list,min=1e-4){const b=gearBest(list);if(b.up<min)return[];const o=S.eq,n=b.eq,ch=[];
+// st：連倉庫裡的一起挑（在城裡才用）
+function wearBest(list,min=1e-4,st=false){const b=gearBest(list,st?ownN:undefined);return b.up<min?[]:wearPlan(b.eq,st)}
+const ownN=k=>(S.inv[k]||0)+(S.stor[k]||0),noTouch=k=>!!S.lock[k]||!!loIn(k);
+// 可以拿來換的裝備：行囊加倉庫，鎖定的和裝備組裡的不動
+const gearPool=()=>[...new Set([...Object.keys(S.inv),...Object.keys(S.stor)])].filter(k=>IT(k).t==='eq'&&!noTouch(k));
+function wearPlan(nw,st){const o=S.eq,n={...nw},ch=[],off=[];
  // 同一對飾品只是左右對調的不算
  if(n.acc1!==o.acc1&&n.acc2!==o.acc2&&(n.acc1===o.acc2||n.acc2===o.acc1))[n.acc1,n.acc2]=[n.acc2,n.acc1];
- for(const s of EQS)if(o[s]!==n[s]&&o[s])addItem(o[s]);for(const s of EQS)if(o[s]!==n[s]){if(n[s]){addItem(n[s],-1);delete S.newIt[n[s]]}ch.push([s,n[s]||null])}
- S.eq={...o,...n};return ch}
+ for(const s of EQS)if(o[s]!==n[s]&&o[s]){addItem(o[s]);off.push(o[s])}
+ for(const s of EQS)if(o[s]!==n[s]){const k=n[s];if(k){if(S.inv[k]>0||!st)addItem(k,-1);else if((S.stor[k]-=1)<=0)delete S.stor[k];delete S.newIt[k]}ch.push([s,k||null])}
+ S.eq={...o,...n};if(st)offBag(off);return ch}
+// 換下來的放回行囊；行囊太重（超過六成）就改放倉庫，免得一換完就背不動
+let OFF_HOLD=false;   // 全隊換裝時先不收，最後一起收
+function offBag(off){if(OFF_HOLD)return;const cap=(S.mc?null:der().cap)||OFF_CAP;OFF_CAP=cap;for(const k of off)if(has(k)&&wt()>cap*.6)deposit(k,1,true)}
+let OFF_CAP=9999;
 function eqGain(k){return eqGainOf(S,k)}
 function eqGainOf(ch,k){const it=IT(k);if(it.t!=='eq')return 0;if(it.cls&&it.cls!==ch.cls)return-1;
  const g=s=>{const eq={...ch.eq};eq[s]=k;if(it.slot==='weapon'&&it.hd===2)eq.lh=null;if(it.slot==='shield'&&two(ch.eq.rh))return-1;
   return(gearScore({...ch,eq})-gearScore(ch))*100};
  if(it.slot==='acc')return Math.max(ch.eq.acc1?g('acc1'):1,ch.eq.acc2?g('acc2'):1);return ch.eq[SLOT_OF[it.slot]]||ch.mc?g(SLOT_OF[it.slot]):1}
-const junk=()=>Object.keys(S.inv).filter(k=>IT(k).t==='eq'&&!IT(k).uniq&&!S.lock[k]&&!loIn(k)&&!gi(k).cards.length&&!(S.set.keepRef&&rf(k)>0)&&eqGain(k)<=0);
+// 傭兵穿了會更好的（含再升幾級就能穿的）不算用不到；junk0、salvList0 是還沒扣掉這些的清單
+const mcUse=k=>S.mcs.length>0&&upAny(k),junk=()=>junk0().filter(k=>!mcUse(k));
+const junk0=()=>Object.keys(S.inv).filter(k=>IT(k).t==='eq'&&!IT(k).uniq&&!S.lock[k]&&!loIn(k)&&!gi(k).cards.length&&!(S.set.keepRef&&rf(k)>0)&&eqGain(k)<=0);
 const CROWN='<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 18L2 7l5.5 4L12 4l4.5 7L22 7l-1 11z"/></svg>';
 const clsBadge=cls=>`<span class="cbd" style="--c:${CLS[cls].coat}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IG[{sw:'sword',mg:'staff',ar:'bow'}[cls]]}</svg></span>`;
 const LOCKI='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -589,8 +673,9 @@ function autoAlloc(){const pr=statPlan(S.cls,S.route,S.adv);let g=1;while(g){g=0
 const pv=k=>S.stats[k]+(PEND[k]||0),pendCost=()=>{let c=0;for(const k in PEND)for(let i=0;i<PEND[k];i++)c+=sCost(S.stats[k]+i);return c},pLeft=()=>S.pts-pendCost(),hasPend=()=>Object.keys(PEND).length>0;
 // mHP0：首領與試煉塔用的原始血量；mHP：獵場的一般怪與菁英，同等級的一般怪大多要打兩三下
 // KG：獵場魔物每隻的經驗與掉落倍率，補回血量變厚、打得比較少隻的部分；MOB_ATK：獵場魔物的攻擊（活得久，每下輕一點）；ELITE_HP：菁英血量
-const lvT=T=>lv=>{if(lv<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(lv<=T[i][0]){const[a,x]=T[i-1],[b,y]=T[i];return x+(y-x)*(lv-a)/(b-a)}return T[T.length-1][1]};
-const HPF=lvT([[1,.6],[8,.9],[14,.64],[28,.7],[40,.9],[46,1.1],[54,1.7],[60,1.75],[72,1.6],[85,1.85]]),KG=lvT([[1,1.3],[8,1.5],[14,1.6],[28,1.65],[45,1.6],[60,1.55],[72,1.5],[85,1.45]]),MOB_ATK=lvT([[9,.75],[14,.65],[26,.72],[38,.85],[46,1.05],[60,1.42],[75,1.82],[95,2.55]]),ELITE_HP=.75;
+const HPF=lvT([[1,.6],[8,.9],[14,.64],[28,.7],[40,.9],[46,1.1],[54,1.7],[60,1.75],[72,1.6],[85,1.85]]),KG=lvT([[1,1.3],[8,1.5],[14,1.6],[28,1.65],[45,1.6],[60,1.55],[72,1.5],[85,1.45]]),MOB_ATK=lvT([[9,.75],[14,.65],[26,.72],[38,.85],[46,1.05],[60,1.42],[75,1.82],[95,2.55]]),ELITE_HP=lvT([[12,.78],[30,1.05],[45,1.2],[58,1.25],[72,1.6],[85,2.2]]);
+// 菁英血變厚，經驗和掉落跟著加（比血量增加得少一點，因為同場還有手下可以拿）
+const eliteR=lv=>ELITE_HP(lv)/.75,eliteX=lv=>3*eliteR(lv)**ERX.x,eliteD=lv=>2*eliteR(lv)**ERX.d,ERX={x:.65,d:.8};
 const mobK=m=>m.kind==='boss'||m.tw?1:KG(MON[m.id].lv)*(S.pt?1:mcRw(MON[m.id].lv,m.n||1));
 // 獵場的一般怪與菁英走路多快（花的時間倍率）：新手區照舊，Lv 22 起快約四成，Lv 60 起再提速。貼身後 MOB_HIT 秒就打第一下（首領與試煉塔照舊等 1 秒）
 const MOB_SPD=lvT([[14,1],[22,.7],[60,.58],[90,.5]]),MOB_HIT=.2;
@@ -612,12 +697,12 @@ const EXP_J2=[9430000, 9770000, 10200000, 10500000, 10900000, 11400000, 11800000
 // 等級上限：補充包擴充時改 LV_CAP，並在 EXP_B 後面補上新等級的經驗值（還沒補的等級先用最後一級每級 ×1.06 暫代）
 const LV_CAP=99;
 // 版本：存檔格式改變時 SAVE_V +1，並在 ui.js 的 MIGR 加一段轉換；GAME_VER 只用來顯示
-const GAME_VER='0.89.2',SAVE_V=16;
+const GAME_VER='1.0.0',SAVE_V=16;
 const bNext=(lv,reb)=>{const base=lv<=EXP_B.length?EXP_B[Math.max(1,lv)-1]:R(EXP_B[EXP_B.length-1]*1.06**(lv-EXP_B.length));return base};
 const hitsOf=(sk,lv)=>typeof sk.hits==='function'?sk.hits(lv):(sk.hits||1);
 const skMul=(sk,lv)=>sk.m[0]+sk.m[1]*lv, skSP=(sk,lv)=>R(sk.sp[0]+sk.sp[1]*lv);
 const castOf=(sk,lv)=>sk.cast?sk.cast[0]+sk.cast[1]*lv:0;
-const skCast=(sk,lv,d)=>castOf(sk,lv)*d.castMul, bDur=(sk,lv)=>sk.dur[0]+sk.dur[1]*lv;
+const skCast=(sk,lv,d)=>castOf(sk,lv)*d.castMul*(sk.magic&&sk.aoe?MGK.cast:1), bDur=(sk,lv)=>sk.dur[0]+sk.dur[1]*lv;
 // 改過名稱、但圖檔仍用舊檔名的物品與技能：新名稱 → 圖檔名稱（之後把圖檔改成新名稱，就把那一項刪掉）
 const IMG_FILE={'草藥酊劑':'紅色藥水','修道院藥酒':'橙色藥水','薰衣草精露':'藍色藥水','淬火石':'精煉石','獸毛':'軟毛','霜鐵大劍':'寒鐵大劍','隕鐵巨劍':'墜星斬劍','雙重射擊':'二連矢','護佑：鐵壁':'結界：鐵壁','星輝射線':'星芒射線','星蝕崩落':'星辰崩落','聖光加護':'聖域祝福'};
 const imgFile=n=>IMG_FILE[n]||n;

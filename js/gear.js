@@ -15,7 +15,7 @@ const AFF={
  G:{k:'critDmg',p:1,base:8,on:['weapon'],pre:'殘暴的'},
  C:{k:'crit',base:3,on:['weapon','acc'],pre:'致命的'},
  S:{k:'aspd',p:1,base:4,on:['weapon','legs','foot','acc'],pre:'迅捷的'},
- K:{k:'cast',p:1,base:5,on:['weapon','head','acc'],pre:'詠唱的'},
+ K:{k:'cast',p:1,base:5,on:['weapon','shield','head','acc'],pre:'詠唱的'},
  H:{k:'hit',base:6,on:['weapon','head','acc'],pre:'精準的'},
  D:{k:'def',base:5,on:['armor','head','legs','shield','foot'],pre:'堅固的'},
  P:{k:'hpP',p:1,base:5,on:['armor','head','legs','shield','acc','foot'],pre:'強韌的'},
@@ -32,7 +32,7 @@ const AFF={
  d:{k:'dex',base:3,on:['weapon','armor','head','legs','shield','acc','foot'],pre:'靈巧的'},
  l:{k:'luk',base:3,on:['weapon','armor','head','legs','shield','acc','foot'],pre:'幸運星的',w:.6}};
 const affOK=(c,it)=>{const a=AFF[c];if(!a.on.includes(it.slot))return false;
- if(c==='A'||c==='G')return it.cls!=='mg';if(it.cls&&({sw:'i',ar:'i',mg:'sa'}[it.cls]||'').includes(c))return false;if(c==='M')return it.cls==='mg';if(c==='K')return it.slot!=='weapon'||it.cls==='mg';return true};
+ if(c==='A'||c==='G')return it.cls!=='mg';if(it.cls&&({sw:'i',ar:'i',mg:'sa'}[it.cls]||'').includes(c))return false;if(c==='M')return it.cls==='mg';if(c==='K')return it.slot!=='weapon'&&it.slot!=='shield'||it.cls==='mg';return true};
 // 效果顯示：[名稱, 數值倍率, 正負號]
 const FXL={atkP:['ATK',100],matkP:['MATK',100],critDmg:['爆擊傷害',100],crit:['爆擊率',1,'+','%'],aspd:['攻擊間隔',100,'−'],cast:['詠唱時間',100,'−'],hit:['HIT',1],def:['DEF',1],
  hpP:['HP',100],spP:['SP',100],flee:['FLEE',1],regen:['HP 回復',100],spReg:['SP 回復',100],taken:['受到傷害',100,'−'],aoeRed:['首領大招減傷',100],exp:['經驗值',100],drop:['掉寶率',100],dmg:['造成傷害',100],reflect:['反彈傷害',100],
@@ -81,19 +81,19 @@ const CARD_FX={},CARD_SLOT={},CARD_RATE=.0001,CARD_RATE_B=.005,MAP_CARDS={};
 {const cnt={},ctr={race:0,el:0},v=x=>R(x*1000)/1000,n=x=>Math.max(1,R(x));let mi=0,bi=0;
  const normal=(T,slot,k)=>{const t=1+T.lv/150,c=.15+T.lv/1000,st=SH_ST[T.sh]||'str',o={};
   switch(slot){
-  case'weapon':if(k===0)o['vs_'+SHAPES[ctr.race++%SHAPES.length]]=v(c);else if(k===1)o['ve_'+ELS[ctr.el++%ELS.length]]=v(c);else{o.atkP=v(.03*t);o.matkP=v(.03*t);o.aspd=v(.03*t);o.crit=n(1.5*t)}break;
+  case'weapon':if(k===0)o['vs_'+SHAPES[ctr.race++%SHAPES.length]]=v(c);else if(k===1)o['ve_'+ELS[ctr.el++%ELS.length]]=v(c);else{o.atkP=v(.03*t);o.matkP=v(.03*t);o.aspd=v(.03*t);o.cast=v(.03*t);o.crit=n(1.5*t)}break;
   case'armor':if(k===0){const e=T.el&&T.el!=='無'?T.el:ELS[ctr.el++%ELS.length];o['res'+e]=v(.15);o.hpP=v(.02*t)}else if(k===1){o.hpP=v(.05*t);o.def=n(2*t)}else{o.regen=v(.15*t);o.vit=n(2*t)}break;
   case'shield':if(k===0)o['rt_'+T.sh]=v(c);else if(k===1){o['res'+ELS[ctr.el++%ELS.length]]=v(.15);o.def=n(2*t)}else{o.def=n(3*t);o.hpP=v(.03*t)}break;
   case'head':if(k===0){o.hit=n(4*t);o.crit=n(1.5*t)}else if(k===1){o.int=n(2*t);o.dex=n(1*t);o.cast=v(.03*t)}else o.exp=v(.02+T.lv/5000);break;
   case'legs':if(k===0){o.flee=n(5*t);o.agi=n(1*t)}else if(k===1)o.aspd=v(.03*t);else o.drop=v(.03*t);break;
-  case'acc':if(k===0){o[st]=n(2*t);o.luk=(o.luk||0)+n(1*t);o.aspd=v(.025*t)}else if(k===1){o.spP=v(.04*t);o.healP=v(.04*t)}else{o.crit=n(2*t);o.critDmg=v(.05*t)}break}
+  case'acc':if(k===0){o[st]=n(2*t);o.luk=(o.luk||0)+n(1*t);o.aspd=v(.025*t)}else if(k===1){o.spP=v(.04*t);o.healP=v(.04*t);o.cast=v(.025*t)}else{o.crit=n(2*t);o.critDmg=v(.05*t)}break}
   return o};
  const boss=(T,slot,k)=>{const t=1+T.lv/150,o={};
   switch(slot){
   case'weapon':if(SH_ST[T.sh]==='agi'){o.aspd=v(.05*t);o.atkP=v(.05*t);o.life=v(.01*t)}else if(k%2){o.dmg=v(.04*t);o.eliteDmg=v(.08*t)}else{o.atkP=v(.05*t);o.matkP=v(.05*t);o.life=v(.01*t)}break;
   case'armor':if(k%2){o.hpP=v(.08*t);o.taken=v(.03*t)}else{o.hpP=v(.05*t);o.reflect=v(.04*t);o.regen=v(.2*t)}break;
   case'shield':if(k%2){o.taken=v(.04*t);o.def=n(4*t)}else{for(const e of ELS)o['res'+e]=v(.04*t)}break;
-  case'head':if(k%2){o.exp=v(.03*t);o.int=n(2*t);o.dex=n(2*t)}else{o.crit=n(3*t);o.hit=n(6*t)}break;
+  case'head':if(k%2){o.exp=v(.03*t);o.int=n(2*t);o.dex=n(2*t);o.cast=v(.05*t)}else{o.crit=n(3*t);o.hit=n(6*t)}break;
   case'legs':if(k%2){o.aspd=v(.05*t);o.flee=n(6*t)}else{o.drop=v(.05*t);o.agi=n(3*t)}break;
   case'acc':if(k%2){for(const s of STATS)o[s]=n(1.5*t)}else{o.critDmg=v(.1*t);o.crit=n(2*t)}break}
   return o};
@@ -138,15 +138,18 @@ function setFx(eq,b,e){const c=setCount(eq);for(const i in c)for(const n in SETS
 
 // ── 魔物圖鑑：擊殺數達到門檻、拿到卡片，都會給永久加成（卡片效果的一部分） ──
 const CX_T=[60,600,6000],CX_TB=[1,10,50],CX_PER=.15,CX_CARD=.1;
+// 門檻型功能詞條（攻速、詠唱、減傷、抗性）在圖鑑中衰減並設上限，避免滿圖鑑不用配裝就封頂
+const CX_FUN=new Set(['aspd','cast','taken','resAll','res火','res水','res風','res地','res聖','res暗']);
+const CX_CAP=k=>k.startsWith('res')&&k!=='resAll'?.12:.08;
 let CBX=null;
 const cxTier=id=>{const n=(S.codex&&S.codex[id])||0,t=MON[id].boss?CX_TB:CX_T;return t.filter(x=>n>=x).length};
 function codexFx(){if(CBX)return CBX;const o={};
- for(const id in MON){const m=cxTier(id)*CX_PER+(S.cards&&S.cards[id]?CX_CARD:0);if(!m)continue;for(const k in CARD_FX[id])o[k]=(o[k]||0)+CARD_FX[id][k]*m}
- for(const k in o)o[k]=STATS.includes(k)||k==='def'||k==='flee'||k==='hit'||k==='crit'?F(o[k]):R(o[k]*1000)/1000;
+ for(const id in MON){const m=cxTier(id)*CX_PER+(S.cards&&S.cards[id]?CX_CARD:0);if(!m)continue;for(const k in CARD_FX[id])o[k]=(o[k]||0)+CARD_FX[id][k]*m*(CX_FUN.has(k)?.35:1)}
+ for(const k in o){if(CX_FUN.has(k))o[k]=Math.min(CX_CAP(k),o[k]);o[k]=STATS.includes(k)||k==='def'||k==='flee'||k==='hit'||k==='crit'?F(o[k]):R(o[k]*1000)/1000}
  return CBX=o}
 function codexKill(id,n=1){if(!S.codex)S.codex={};const was=cxTier(id);S.codex[id]=(S.codex[id]||0)+n;const now=cxTier(id);
  if(now>was){CBX=null;const T=MON[id];log('sys',`✦ 魔物圖鑑：${T.n}達到第 ${now} 階（擊殺 ${S.codex[id].toLocaleString()}），永久加成提高了。`,1);notify('gain','魔物圖鑑',`${T.n}達到第 ${now} 階`,'cx'+id+now)}}
-function gotCard(c){const id=cardMon(c);if(!id)return;if(!S.cards)S.cards={};if(!S.cards[id]){S.cards[id]=1;CBX=null}}
+function gotCard(c){const id=cardMon(c);if(!id)return;if(!S.cards)S.cards={};if(!S.cards[id]){S.cards[id]=1;CBX=null;if(Q)(Q.nc||(Q.nc=[])).push(id)}}
 
 // 裝備的屬性：天生（物品本身）或掉落時隨機帶的
 const elOf=k=>k?(gi(k).el||IT(k).el||null):null;
