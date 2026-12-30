@@ -7,8 +7,21 @@ if(window.IntersectionObserver){const io=new IntersectionObserver(es=>{for(const
 const mapLiveOn=()=>typeof P!=='undefined'&&P==='map'&&typeof mapTop!=='undefined'&&mapTop==='live';
 // 視窗寬度記下來，讀 innerWidth 會逼瀏覽器重新排版，被一大群魔物圍毆時會卡
 let IW=innerWidth;addEventListener('resize',()=>{IW=innerWidth});
-// 單欄排版（手機）時，隊伍欄移到戰鬥畫面正下方；電腦版放回右邊
-{const q=matchMedia('(max-width:880px)'),mv=()=>{const p=$('pwin');if(q.matches)$('scene').after(p);else $('harv').before(p)};q.addEventListener('change',mv);mv()}
+// 放大戰鬥畫面（S.ui.scBig）：畫面變寬變高，角色、魔物和特效照比例放大；其他欄位都排到下面
+// 單欄排版或放大時，隊伍欄移到戰鬥畫面正下方；手機寬度或放大時用一人一列的精簡版
+const SC1=matchMedia('(max-width:880px)');let bigNow=null,figK=1;
+function scBig(){const b=!!(S&&S.ui&&S.ui.scBig),p=$('pwin'),sc=$('scene');bigNow=b;document.querySelector('main.grid').classList.toggle('big',b);sc.classList.toggle('big',b);p.classList.toggle('cpt',b||IW<=700);
+ if(SC1.matches||b){if(sc.nextElementSibling!==p)sc.after(p)}else if(p.parentElement===sc.parentElement)$('harv').before(p);
+ if(b)$('ptFootIn').after($('scCb'));else $('scMap').after($('scCb'));scLogDraw();   // 放大時連殺放到隊伍欄，右下角改放手記
+ const z=$('scZ');z.setAttribute('aria-pressed',b);z.textContent=b?'⤡ 縮小':'⛶ 放大';z.title=b?'戰鬥畫面恢復原本大小':'放大戰鬥畫面，其他欄位排到下面';
+ for(const v of PKV.values())v.el.remove();PKV.clear();bgDirty=true;if(S)render()}
+addEventListener('resize',()=>scBig());
+// 放大時，戰鬥畫面右下角疊上最近幾行簡潔手記（底色透明）；不管下面的手記是簡潔或詳細都一樣
+let scLogT=0;
+function scLogDraw(){clearTimeout(scLogT);scLogT=0;const e=$('scLog');if(!bigNow){e.textContent='';return}
+ e.innerHTML=SL.slice(IW<=700?-4:-6).map(r=>r.m?`<div class="${r.m==='normal'?'':'sk'}">${esc(r.x)}<i>經驗 +${r.b.toLocaleString()}</i>${r.it.map(([t,n,big])=>`<${big?'b':'span'}>${esc(t)}${n>1?' ×'+n:''}</${big?'b':'span'}>`).join('')}</div>`
+  :`<div class="${r.r?r.c==='warn'?'bad':r.c==='drop'?'loot':'sk':''}">${esc(r.x.replace(/^[✦✧⚠⚙]+\s*/,''))}</div>`).join('')}
+const scLogAdd=()=>{if(bigNow&&!scLogT)scLogT=setTimeout(scLogDraw,120)};
 const eco=()=>!!(S&&S.set&&S.set.eco),covered=()=>IW<=700&&!$('ov').hidden,seen=k=>k==='mapvp'?(mapLiveOn()&&!document.hidden):VIS[k]&&!document.hidden&&!covered();
 let frT=null,frIdle=false,frLast=0;
 function frame(fn,need){FR.push([fn,need])}
@@ -145,6 +158,7 @@ function compSwing(c,asp){const s=animSpd(),b=(layT(cpKey(c))||SWING_T)/s,a=asp&
 const compOf=id=>squad().find(c=>c.id===id&&!c.dead);
 function compCast(id,sid,ts){if(!seen('scene'))return;const me=id==='me';skSay(id,sid);const c=!me&&compOf(id),D=c?compSwing(c):0;
  if(SK[sid]&&SK[sid].debuff&&SKFX[sid]&&c){fxSkill(sid,true,c,D,0);return}
+ if(ULTS[sid]&&bigOn()){fxUlt(sid,.35/animSpd(),animSpd(),null,true);return}
  for(const t of ts)if(compOf(t)&&FX.length<20)fxAdd({k:BUFFX[sid]||'buff',type:'b',dur:.9/animSpd(),src:t})}
 function compTick(){const now=performance.now(),off=A.ph==='dead'||A.ph==='travel';
  for(const[id,a]of[...CPA]){const c=compOf(id),e=(now-a.t)/1000,o=c&&ATK_C[cpKey(c)];
@@ -307,15 +321,15 @@ frame(monTick,()=>CORPSE.length||shownMon&&seen('scene'));
 /* ---------- 同場的其他魔物 ----------
  圍上來的（A.pk），加上目標旁邊會被波及的，一起畫在目標後方，遠近依實際距離。
  畫布是正面那隻的一半大，每次只重畫其中一半，手機才不會太吃力 */
+// 圍攻的魔物平常用一半解析度畫，放大時用全解析度才不會糊
+const pkR=()=>bigNow?1:.5;
 const PKV=new Map(),PK_LANE=[[17,.86,5],[31,.76,-5],[9,.93,10],[25,.81,-10]];let pkN=0;
 function pkList(){if(!A||pkOff()||!S||A.ph==='dead'||A.ph==='travel'||A.ph==='rest'||A.ph==='idle')return[];const an=A.mon||(A.ph==='loot'||A.ph==='search'?A.lastMon:null),pk=(A.pk||[]).filter(e=>!e.dead&&e!==A.mon),mx=innerWidth<=700?3:4;
  if(pk.length<mx&&an&&!pkBoss()&&(A.mon?A.mon.dist<=10:true))for(const e of A.mons)if(e!==an&&e!==A.mon&&!e.dead&&e.kind!=='boss'&&!pk.includes(e)&&cheb(e.x,e.y,an.x,an.y)<=2&&eligible(e)){pk.push(e);if(pk.length>=mx)break}
  return pk.slice(0,mx)}
 // 造型往左伸出多少（像素）：走路和攻擊裡最寬的那一格
-// 戰鬥畫面上角色圖的寬度，要和 index.html 的 --hw／--cw 一致
-const figW=p5=>IW<=700?(p5?84:116):p5?122:134;
-function lookReach(c,W=92){const L=c&&LOOKS[lookId(c)];if(!L)return W*.42;if(L.lx)return L.lx*W/PW+3;let m=0;for(const[k,H]of[['walk',L.Hw],['atk',L.Ha]])for(const f of L[k])m=Math.max(m,f[4]*L.pm.H/H-L.pm.cx+PW/2);L.lx=m;return m*W/PW+3}
-// 角色放大後魔物跟著往右讓（figOff：佔畫面寬度的百分比）
+function lookReach(c){const L=c&&LOOKS[lookId(c)];if(!L)return 39;if(L.lx)return L.lx;let m=0;for(const[k,H]of[['walk',L.Hw],['atk',L.Ha]])for(const f of L[k])m=Math.max(m,f[4]*L.pm.H/H-L.pm.cx+PW/2);return L.lx=m*92/PW+3}
+// 放大時魔物跟著往右讓（figOff：佔畫面寬度的百分比）
 let figOff=0;
 const monLeft=(base,dist)=>base+13+figOff+Math.min(dist||1,9)/9*Math.max(4,(miniSc&&S.ui.mini?72:84)-base-13-figOff);
 // 10 格以外的魔物畫在遠方：越遠越小、越靠近地平線、顏色越淡，走近時逐格放大到原本的大小（9 格以內射得到，照原本的樣子）
@@ -323,8 +337,8 @@ const monLeft=(base,dist)=>base+13+figOff+Math.min(dist||1,9)/9*Math.max(4,(mini
 const farOf=dist=>{const t=clamp((dist-9)/9,0,1);return{t,k:1-.62*t**.75,up:Math.round(($('scene').clientHeight||200)*.2*t**.7),x:9*t,a:1-.4*t}};
 function pkRender(base){const now=performance.now(),want=seen('scene')&&S.speed<=5?pkList():[],on=new Set();
  for(const e of want){on.add(e.uid);let v=PKV.get(e.uid);if(!v){const used=new Set([...PKV.values()].map(q=>q.lane)),lane=[0,1,2,3].find(i=>!used.has(i));if(lane===undefined)continue;
-   const el=document.createElement('div'),L=PK_LANE[lane];el.className='mon pk'+(e.kind!=='normal'?' '+e.kind:'');el.setAttribute('aria-hidden','true');el.style.bottom=20+L[0]+'px';el.style.zIndex=String(40-L[0]);el.style.transform=`translateX(-50%) scale(${L[1]})`;
-   el.innerHTML=`<div class="mhp"><i></i></div><canvas class="mimg" width="${MCW/2}" height="${MCH/2}"></canvas>`;$('pkL').append(el);v={e,el,lane,x:el.lastChild.getContext('2d'),bar:el.firstChild,a:-1e9,h:-1e9,H:{a:.8}};v.x.scale(.5,.5);PKV.set(e.uid,v);frWake()}
+   const el=document.createElement('div'),L=PK_LANE[lane];el.className='mon pk'+(e.kind!=='normal'?' '+e.kind:'');el.setAttribute('aria-hidden','true');el.style.bottom=20+L[0]*figK+'px';el.style.zIndex=String(40-L[0]);el.style.transform=`translateX(-50%) scale(${L[1]})`;
+   el.innerHTML=`<div class="mhp"><i></i></div><canvas class="mimg" width="${MCW*pkR()}" height="${MCH*pkR()}"></canvas>`;$('pkL').append(el);v={e,el,lane,x:el.lastChild.getContext('2d'),bar:el.firstChild,a:-1e9,h:-1e9,H:{a:.8}};v.x.scale(pkR(),pkR());PKV.set(e.uid,v);frWake()}
   v.e=e;v.last=now;v.el.classList.remove('out');v.el.classList.toggle('foe',!!(A.pk&&A.pk.includes(e)));
   const d=cheb(e.x,e.y,S.px,S.py),fa=farOf(d),l=(clamp(monLeft(base,Math.max(d,1.6))+PK_LANE[v.lane][2],base+9,innerWidth<=700?86:92)-fa.x).toFixed(1)+'%';if(v.el.style.left!==l)v.el.style.left=l;
   if(v.fd!==d){v.fd=d;v.el.style.transform=`translate(-50%,${-fa.up}px) scale(${(PK_LANE[v.lane][1]*fa.k).toFixed(3)})`;v.el.lastChild.style.opacity=fa.a;v.el.style.zIndex=String(40-PK_LANE[v.lane][0]-R(fa.t*20))}
@@ -333,8 +347,8 @@ function pkRender(base){const now=performance.now(),want=seen('scene')&&S.speed<
 function pkTick(now){pkN++;let i=0;for(const v of PKV.values()){if(i++%2!==pkN%2)continue;monPaint(v.x,v.e,now/1000+v.lane*.37,(now-v.a)/1000,(now-v.h)/1000,v.H,-1)}}
 frame(pkTick,()=>PKV.size>0&&seen('scene'));
 // 波及或打到旁邊的魔物：數字和扣血等出手的人揮到才顯示
-function pkHit(e,dmg){if(S.speed>5)return;bigSplash(e);const v0=PKV.get(e.uid);if(v0)v0.hold=(v0.hold||0)+1;hurtLater(e,dmg,()=>{if(v0)v0.hold--;if(e===shownMon)return pop(dmg,'mon','ally');const v=PKV.get(e.uid);if(!v)return;v.h=performance.now();v.bar.style.visibility='';v.bar.firstChild.style.width=hpShow(e)*100+'%';
-  const el=document.createElement('span');el.className='pop ally';el.textContent=dmg;el.style.left=v.el.style.left;el.style.top=88-PK_LANE[v.lane][0]+rnd(-6,6)+'px';$('scene').append(el);el.addEventListener('animationend',()=>el.remove())})}
+function pkHit(e,dmg){if(S.speed>5)return;bigSplash(e);const v0=PKV.get(e.uid);if(v0)v0.hold=(v0.hold||0)+1;hurtLater(e,dmg,()=>{if(v0)v0.hold--;if(e===shownMon)return pop(dmg,'mon','ally');const v=PKV.get(e.uid);if(!v)return;v.h=performance.now();v.bar.style.visibility='';v.bar.firstChild.style.width=hpShow(e)*100+'%';if(popMerge('p'+e.uid,dmg))return;
+  popPut(dmg.toLocaleString(),'pk','ally sp',popX(v.el.style.left,rnd(-14,14)),(66-PK_LANE[v.lane][0]*1.3)*figK+rnd(-5,5),'p'+e.uid,dmg)})}
 function pkDie(e){const v=PKV.get(e.uid);if(!v)return;v.hold=(v.hold||0)+1;later(()=>{v.hold--;if(PKV.get(e.uid)!==v)return;PKV.delete(e.uid);if(seen('scene')&&S.speed<=5){corpseAdd({id:e.id,kind:v.el.classList.contains('elite')?'elite':'normal'},v.el,true);frWake()}v.el.remove()},e.uid)}
 /* ---------- 戰鬥背景捲動 ----------
  有「戰鬥背景/<地圖名>.webp」就用那張圖（須左右無縫，高 304 點）；沒有就用程式畫的水彩背景，左右鏡像接成無縫。
@@ -360,42 +374,47 @@ function bgTick(now){const dt=Math.min(.1,(now-(bgLast||now))/1000);bgLast=now;
  st.style.transform=`translate3d(${-bgOff.toFixed(1)}px,0,0)`;$('hero').classList.toggle('walking',bgV>8);walkTick(dt,bgV);compWalk(dt,bgV)}
 frame(bgTick,()=>seen('scene')&&(bgDirty||bgV>0||wkOn||cwOn||bgMove()));
 /* ---------- 技能特效 ----------
- 技能特效/特效表01～06.png、07～09.webp：每張 4 排 × 6 格，每排是一個特效。
+ 技能特效/特效表01～06.png、07～20.webp：每張 4 排 × 6 格，每排是一個特效（第三個數字是 12 的接續下一排，共 12 格）。
+ 01～09 是舊版，只剩 08 的星石墜落（首領大招）還在用；大招01～09.webp 見 bigfx.js 的 ULTS。
  飛行物從角色手上飛到魔物身上；命中特效在魔物身上爆開；範圍特效落在魔物腳下；輔助特效出現在角色身上。 */
-const FXS={arrow:[1,0],farrow:[1,1],mbolt:[1,2],fireball:[1,3],ice:[2,0],warrow:[2,1],parrow:[2,2],falcon:[2,3],
- slash:[3,0],hit:[3,1],boom:[3,2],shatter:[3,3],bolt:[4,0],meteor:[4,1],quake:[4,2],blizz:[4,3],
- rain:[5,0],gravity:[5,1],smoke:[5,2],heal:[5,3],buff:[6,0],shield:[6,1],rage:[6,2],song:[6,3],note:[6,3],
- holycut:[7,0],bloodcut:[7,1],whirl:[7,2],lance:[7,3],rune:[8,0],icecage:[8,1],starfall:[8,2],holyray:[8,3],shadow:[9,0],star:[9,1],sound:[9,2],bell:[9,3]};
+const FXS={slash:[10,0],bash:[10,1],flame:[10,2],blades:[10,3],holycut:[11,0],rend:[11,1],bloodcut:[11,2],quake:[11,3],
+ arrow:[12,0],farrow:[12,1],shadow:[12,2],snipe:[12,3],mbolt:[13,0],fireball:[13,1],ice:[13,2],star:[13,3],hit:[14,0],boom:[14,1],shatter:[14,2],shpin:[14,3],
+ bolt:[15,0],chain:[15,1],rain:[15,2,12],icecage:[16,0],gravity:[16,1],trap:[16,2],penance:[16,3],falcon:[17,0],sound:[17,1],roar:[17,2],smoke:[17,3],
+ buff:[18,0],shield:[18,1],rage:[18,2],song:[18,3],note:[18,3],heal:[19,0],revive:[19,1],sanct:[19,2],bell:[19,3],
+ meteor:[20,0,12],blizz:[20,2,12],starfall:[8,2]};
 // 個別特效的大小（佔戰鬥畫面高度）和對準點（格子裡的比例），沒寫的照種類的預設
-const FXO={holycut:{dy:.08},bloodcut:{dy:.05},whirl:{sz:.8,dy:.14},lance:{sz:.7,ax:.62,dy:.12},rune:{ay:.86},icecage:{sz:.85,ay:.86},holyray:{ay:.86},shadow:{sz:.4,ax:.93},star:{sz:.44,ax:.84},sound:{sz:.42,ax:.8},bell:{sz:.62,ay:.95}};
+// gy：圖裡「落點」（地面光圈中心）的高度比例，對準魔物腳底；沒寫的用 .82
+const FXO={bash:{gy:.8},boom:{gy:.8,sz:.74},quake:{gy:.76},bolt:{gy:.84},penance:{gy:.77},blizz:{gy:.78},starfall:{gy:.87},holycut:{dy:.04},rend:{sz:.7},bloodcut:{sz:.72},blades:{sz:.78},chain:{sz:.95},
+ arrow:{sz:.34,ax:.93},farrow:{sz:.4,ax:.93},shadow:{sz:.42,ax:.93},snipe:{sz:.5,ax:.93},ice:{sz:.46,ax:.9},star:{sz:.5,ax:.84},mbolt:{sz:.4,ax:.78},fireball:{sz:.52,ax:.78},sound:{sz:.5,ax:.86},bell:{sz:.9,ay:.95}};
 // 技能 → 特效：p 飛行物、i 命中、a 範圍、n 連發次數
-const SKFX={bash:{i:'slash'},blades:{i:'slash',n:3},rend:{i:'slash'},flame:{i:'slash',i2:'boom'},quake:{a:'quake'},charge:{a:'quake'},
- fire:{p:'fireball',i:'boom'},frost:{p:'ice',i:'shatter'},bolt:{a:'bolt'},meteor:{a:'meteor'},blizz:{a:'blizz'},gravity:{a:'gravity'},
- dbl:{p:'arrow',i:'hit',n:2},farrow:{p:'farrow',i:'boom'},storm:{a:'rain'},pierce:{p:'parrow',i:'hit'},falcon:{p:'falcon',i:'hit',slow:1},
- lure:{p:'arrow',i:'hit'},weakshot:{p:'warrow',i:'smoke'},
- holyStrike:{i:'holycut'},judgment:{i:'holycut',n:2},whirl:{i:'whirl',n:2},bloodlust:{i:'bloodcut'},ragnarok:{i:'bloodcut',n:3},spearFlag:{i:'lance',n:2},
- runeBlast:{a:'rune'},frostPrison:{a:'icecage'},arcBolt:{p:'star',i:'hit',n:3},chainLight:{a:'bolt'},supernova:{a:'starfall'},holyLight:{a:'holyray'},
- shadowShot:{p:'shadow',i:'smoke',n:2},phantom:{p:'shadow',i:'hit',n:4},multiShot:{p:'arrow',i:'hit',n:3},headshot:{p:'parrow',i:'hit'},tempest:{a:'rain'},dissonance:{p:'sound',i:'smoke',n:2},finale:{a:'rain',b:'bell'},
- gravityLock:{a:'gravity'},penance:{a:'holyray'},shadowTrap:{a:'smoke'},lullaby:{p:'sound',i:'smoke'}};   // b：同時出現在施放者身上
-const BUFFX={shield:'shield',oath:'shield',mshield:'shield',wall:'shield',fury:'rage',taunt:'rage',song1:'song',song2:'song',song3:'song',smoke:'smoke',
- heal1:'heal',heal2:'heal',mass:'heal',revive:'heal',rally:'heal',bulwark:'shield',aegis:'shield',overload:'rage',rallyAura:'song',battleHymn:'song',sanctuary:'heal',mirage:'smoke',victory:'heal',miracle:'bell',echo:'bell',
- mcoat:'shield',intimidate:'rage',holyBarrier:'shield',devotion:'shield',runeArmor:'shield',gravityLock:'gravity',manaSiphon:'buff',shadowTrap:'smoke',shadowArmor:'shield',decoyGuard:'smoke',
- bladeDance:'rage',bloodOath:'rage',windStep:'buff',rapidFire:'rage',manaFlow:'buff',warCry:'rage',ironOrder:'shield',holyWard:'shield',penance:'holyray',serenade:'song',lullaby:'smoke',dissonance:'sound',finale:'bell'};
+const SKFX={bash:{i:'bash'},blades:{i:'blades'},rend:{i:'rend'},flame:{i:'flame'},quake:{a:'quake'},
+ fire:{p:'fireball',i:'boom'},frost:{p:'ice',i:'shatter'},bolt:{a:'bolt'},meteor:{a:'meteor'},blizz:{a:'blizz'},
+ dbl:{p:'arrow',i:'hit',n:2},farrow:{p:'farrow',i:'boom'},storm:{a:'rain'},falcon:{p:'falcon',i:'hit',slow:1},
+ holyStrike:{i:'holycut'},bloodlust:{i:'bloodcut'},ragnarok:{i:'bloodcut',n:2},
+ frostPrison:{a:'icecage'},arcBolt:{p:'star',i:'hit',n:3},chainLight:{i:'chain'},supernova:{a:'starfall'},
+ shadowShot:{p:'shadow',i:'shpin'},multiShot:{p:'arrow',i:'hit',n:3},headshot:{p:'snipe',i:'hit'},tempest:{a:'rain'},dissonance:{p:'sound',i:'smoke'},finale:{p:'sound',i:'smoke',b:'bell'},
+ gravityLock:{a:'gravity'},penance:{a:'penance'},shadowTrap:{a:'trap'},lullaby:{p:'sound',i:'smoke'}};   // b：同時出現在施放者身上
+const BUFFX={shield:'shield',oath:'shield',mshield:'shield',wall:'shield',fury:'rage',taunt:'roar',song1:'song',song2:'song',song3:'song',smoke:'smoke',
+ heal1:'heal',heal2:'heal',mass:'heal',revive:'revive',rally:'heal',bulwark:'shield',aegis:'shield',overload:'rage',rallyAura:'buff',battleHymn:'song',bless:'sanct',sanctuary:'sanct',mirage:'smoke',victory:'heal',miracle:'revive',bell:'bell',echo:'bell',
+ mcoat:'shield',intimidate:'roar',holyBarrier:'shield',devotion:'shield',runeArmor:'shield',gravityLock:'gravity',manaSiphon:'buff',shadowTrap:'trap',shadowArmor:'shield',decoyGuard:'smoke',
+ bladeDance:'rage',bloodOath:'rage',windStep:'buff',rapidFire:'rage',manaFlow:'buff',warCry:'roar',ironOrder:'shield',holyWard:'shield',penance:'penance',serenade:'song',lullaby:'smoke',dissonance:'sound',finale:'bell'};
 const FXI={},FX=[];
-function fxImg(n){let o=FXI[n];if(o)return o;o=FXI[n]={im:new Image(),ok:false};o.im.onload=()=>o.ok=true;o.im.src=`技能特效/特效表0${n}.webp`;return o}
+function fxImg(n){let o=FXI[n];if(o)return o;o=FXI[n]={im:new Image(),ok:false};o.im.onload=()=>o.ok=true;o.im.src=typeof n==='string'?`技能特效/大招0${n[1]}.webp`:`技能特效/特效表${String(n).padStart(2,'0')}.webp`;return o}
 function fxPreload(){if(!S||S.set&&S.set.fx===false)return;const ks=new Set(['slash','hit','arrow','mbolt']);
- for(const x of[S,...squad()]){const ch=chOf(x);for(const id in ch.skills)if(ch.skills[id]>0){const e=SKFX[id];if(e){if(e.p)ks.add(e.p);if(e.i)ks.add(e.i);if(e.i2)ks.add(e.i2);if(e.a)ks.add(e.a);if(e.b)ks.add(e.b)}if(BUFFX[id])ks.add(BUFFX[id]);if(id==='supernova')ks.add('meteor');if(id==='tempest')ks.add('blizz');if(id==='echo')ks.add('bell')}}
+ for(const x of[S,...squad()]){const ch=chOf(x);for(const id in ch.skills)if(ch.skills[id]>0){const e=SKFX[id];if(e){if(e.p)ks.add(e.p);if(e.i)ks.add(e.i);if(e.i2)ks.add(e.i2);if(e.a)ks.add(e.a);if(e.b)ks.add(e.b)}if(BUFFX[id])ks.add(BUFFX[id]);if(ULTS[id])fxImg('u'+ULTS[id][0]);if(id==='echo')ks.add('bell')}}
  for(const k of ks)if(FXS[k])fxImg(FXS[k][0])}
 const fxOn=()=>S&&S.set&&S.set.fx!==false&&seen('scene')&&!RMQ.matches;
 // 角色與魔物在畫面上的位置（相對於戰鬥畫面）
 function fxPos(){const sc=$('scene').getBoundingClientRect(),h=$('heroSvg').getBoundingClientRect(),mn=$('mon'),ms=$('monSvg').getBoundingClientRect();
  const hero={x:h.left-sc.left+h.width*.5,y:h.top-sc.top+h.height*.5,feet:h.bottom-sc.top,hand:{x:h.left-sc.left+h.width*.72,y:h.top-sc.top+h.height*.42}};
- const mon=!mn.hidden&&ms.width?{x:ms.left-sc.left+ms.width*.5,y:ms.top-sc.top+ms.height*.6,feet:ms.bottom-sc.top-ms.height*.06}:null;return{hero,mon,W:sc.width,H:sc.height}}
-function monFallback(m,W,H){if(!m||!W||!H)return null;const fa=farOf(m.dist||1),l=monLeft(lastBase,m.dist||1)-fa.x,feet=H-20-fa.up,h=88*fa.k;return{x:W*l/100,y:feet-h*.45,feet}}
-const pkPos=id=>{const v=PKV.get(id);if(!v)return null;const r=v.el.lastChild.getBoundingClientRect(),s=$('scene').getBoundingClientRect();return{x:r.left-s.left+r.width*.5,y:r.top-s.top+r.height*.66,feet:r.bottom-s.top-r.height*.06}};
-function fxAdd(o){if(!fxOn())return;if(FX.length>60)FX.shift();o.t0=performance.now()+(o.delay||0)*1000;FX.push(o);if(FXS[o.k])fxImg(FXS[o.k][0]);frWake()}
+ const mon=!mn.hidden&&ms.width?{x:ms.left-sc.left+ms.width*.5,y:ms.top-sc.top+ms.height*.6,feet:ms.bottom-sc.top}:null;return{hero,mon,W:sc.width,H:sc.height}}
+function monFallback(m,W,H){if(!m||!W||!H)return null;const fa=farOf(m.dist||1),l=monLeft(lastBase,m.dist||1)-fa.x,feet=H-20-fa.up,h=88*fa.k*figK;return{x:W*l/100,y:feet-h*.45,feet}}
+const pkPos=id=>{const v=PKV.get(id);if(!v)return null;const r=v.el.lastChild.getBoundingClientRect(),s=$('scene').getBoundingClientRect();return{x:r.left-s.left+r.width*.5,y:r.top-s.top+r.height*.66,feet:r.bottom-s.top}};
+function fxAdd(o){if(!fxOn())return;if(FX.length>60)FX.shift();o.t0=performance.now()+(o.delay||0)*1000;FX.push(o);if(o.k&&FXS[o.k])fxImg(FXS[o.k][0]);frWake()}
 // 角色出手：依技能放特效（預先記住目標位置與 uid，魔物被擊殺後爆炸與連擊仍會完整播完，也不會跳到下一隻怪身上）
 function fxSkill(sid,hit,c,D,tg){if(!fxOn()||c&&FX.length>18)return;
+ // 大招有自己的大圖：傷害型由 bigUlt 播，削弱型（終曲・晨鐘）在這裡播
+ if(ULTS[sid]&&bigOn()){if(SK[sid].debuff)fxUlt(sid,(D||swDur())*.48,animSpd(),fxPos().mon||monFallback(A.mon,fxPos().W,fxPos().H),!!c);return}
  const P=fxPos(),uid=tg||(A.mon&&A.mon.uid)||0,last=tg?pkPos(tg):(P.mon||monFallback(A.mon,P.W,P.H));
  if(!last)return;
  const s=animSpd(),sw=D||swDur(),cls=c?c.cls:S.cls,src=c?c.id:null;
@@ -405,10 +424,10 @@ function fxSkill(sid,hit,c,D,tg){if(!fxOn()||c&&FX.length>18)return;
  for(let j=0;j<n;j++){const lag=j*.10/s;
   if(e.p){const fl=(e.slow?.40:cls==='ar'?.24:.26)/s,rel=Math.max(0,sw*.48-(e.pre?fl:0))+lag;
    fxAdd({k:e.p,type:'p',delay:rel,dur:fl,src,tg,uid,last});
-   if(hit&&e.i)fxAdd({k:e.i,type:'i',delay:rel+fl,dur:.40/s,tg,uid,last})}
-  else if(e.a)fxAdd({k:e.a,type:'a',delay:sw*.42+lag,dur:.72/s,tg,uid,last});
-  else if(hit&&e.i){fxAdd({k:e.i,type:'i',delay:sw*.44+lag,dur:.36/s,tg,uid,last});if(e.i2)fxAdd({k:e.i2,type:'i',delay:sw*.49+lag,dur:.42/s,tg,uid,last})}}}
-function fxBuff(id){if(id==='echo'||!fxOn())return;const s=animSpd(),k=BUFFX[id]||'buff';fxAdd({k,type:'b',dur:(k==='shield'?.8:.9)/s});if(id==='shadow'||id==='echo'){const h=$('hero');h.classList.remove('ghost');void h.offsetWidth;h.classList.add('ghost');setTimeout(()=>h.classList.remove('ghost'),1200)}}
+   if(hit&&e.i)fxAdd({k:e.i,type:'i',delay:Math.max(0,rel+fl-.06/s),dur:.46/s,tg,uid,last})}
+  else if(e.a){const L12=FXS[e.a][2];fxAdd({k:e.a,type:'a',delay:Math.max(0,sw*.42+lag-(L12?.34/s:0)),dur:(L12?1.15:.72)/s,tg,uid,last})}
+  else if(hit&&e.i){fxAdd({k:e.i,type:'i',delay:Math.max(0,sw*.44+lag-.08/s),dur:.48/s,tg,uid,last});if(e.i2)fxAdd({k:e.i2,type:'i',delay:sw*.49+lag,dur:.42/s,tg,uid,last})}}}
+function fxBuff(id){if(id==='echo'||!fxOn())return;if(ULTS[id]&&bigOn()){fxUlt(id,.35/animSpd(),animSpd(),null,false);return}const s=animSpd(),k=BUFFX[id]||'buff';fxAdd({k,type:'b',dur:(k==='shield'?.8:.9)/s});if(id==='shadow'||id==='echo'){const h=$('hero');h.classList.remove('ghost');void h.offsetWidth;h.classList.add('ghost');setTimeout(()=>h.classList.remove('ghost'),1200)}}
 // 音符：三個金色音符順著五線譜的波浪飛向魔物（直接畫，不用圖）
 function fxNote(x,p,a,b,h){const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,s=h*.085,at=q=>{const w=Math.sin(q*8)*s*.55;return[a.x+dx*q+nx*w,a.y+dy*q+ny*w]};
  x.save();x.lineCap='round';x.lineJoin='round';const q0=Math.max(0,p-.45);
@@ -455,7 +474,8 @@ function fxTick(now){const cv=$('fxL');if(!cv)return;
   if(t<0)continue;if(t>o.dur){FX.splice(i,1);continue}
   const p=t/o.dur;
   if(o.proc){if(!o.big||!bigDraw(x,o,p,P,now0||o.last))fxProc(x,o,p,P,of);continue}
-  const [sn,row]=FXS[o.k],img=fxImg(sn);if(!img.ok&&o.k!=='note')continue;const cw=img.im.naturalWidth/6,ch=img.im.naturalHeight/4;
+  if(o.type==='u'){ultDraw(x,o,t,P);continue}
+  let [sn,row,N6]=FXS[o.k];N6=N6||6;const img=fxImg(sn);if(!img.ok&&o.k!=='note')continue;const cw=img.im.naturalWidth/6,ch=img.im.naturalHeight/4;
   const tgt=o.at||now0||o.last;
   if(o.k==='note'){if(tgt)fxNote(x,p,of(o.src).hand,tgt,sH);continue}
   let fr,cx,cy,sz,ax=.5,ay=.5;
@@ -464,11 +484,11 @@ function fxTick(now){const cv=$('fxL');if(!cv)return;
    const e=p<1?p*(.84+.16*p):1,arc=o.k==='falcon'?-Math.sin(Math.PI*e)*sH*.14:0;
    cx=a.x+(b.x-a.x)*e;cy=a.y+(b.y-a.y)*e+arc;ax=isA?.85:.62;
    o.ang=Math.atan2(b.y-a.y+(o.k==='falcon'?-Math.cos(Math.PI*e)*Math.PI*sH*.14:0),b.x-a.x)}
-  else if(o.type==='i'){if(!tgt)continue;fr=Math.min(5,Math.floor(p*6));sz=sH*.62;cx=tgt.x;cy=tgt.y}
-  else if(o.type==='a'){if(!tgt)continue;fr=Math.min(5,Math.floor(p*6));sz=sH*1.05;cx=tgt.x;cy=tgt.feet+sz*.06;ay=.92}
-  else{fr=Math.min(5,Math.floor(p*6));sz=sH*(o.k==='shield'?.7:.8);const h=of(o.src);if(o.src)sz*=.8;cx=h.x;cy=o.k==='shield'?h.y+sz*.08:h.feet+sz*.06;ay=o.k==='shield'?.55:.9}
-  const O=FXO[o.k];if(O){const s0=sz;sz=O.sz?sH*O.sz*(o.type==='b'&&o.src?.8:1):sz;if(o.type==='a')cy=tgt.feet+sz*.02;else if(o.type==='b')cy+=(sz-s0)*.06;if(O.dy)cy+=sz*O.dy;ax=O.ax||ax;ay=O.ay||ay}
-  if(o.sc)sz*=o.sc;
+  else if(o.type==='i'){if(!tgt)continue;fr=Math.min(N6-1,Math.floor(p*N6));sz=sH*.62;cx=tgt.x;cy=tgt.y}
+  else if(o.type==='a'){if(!tgt)continue;fr=Math.min(N6-1,Math.floor(p*N6));sz=sH*.98;cx=tgt.x;cy=tgt.feet-sH*.02;ay=.84}
+  else{fr=Math.min(N6-1,Math.floor(p*N6));sz=sH*(o.k==='shield'?.7:.8);const h=of(o.src);if(o.src)sz*=.8;cx=h.x;cy=o.k==='shield'?h.y+sz*.08:h.feet+sz*.06;ay=o.k==='shield'?.55:.9}
+  const O=FXO[o.k];if(O){const s0=sz;sz=O.sz?sH*O.sz*(o.type==='b'&&o.src?.8:1):sz;if(o.type==='b')cy+=(sz-s0)*.06;else if(O.gy&&o.type!=='p'){cy=tgt.feet-sH*.02;ay=O.gy}if(O.dy)cy+=sz*O.dy;ax=O.ax||ax;ay=O.ay||ay}
+  if(o.sc)sz*=o.sc;if(fr>5){fr-=6;row++}
   x.globalAlpha=o.type==='p'?Math.min(1,p*6,(1-p)*8+.4):1;
   if(o.type==='p'&&o.ang){x.save();x.translate(cx,cy);x.rotate(o.ang);x.drawImage(img.im,fr*cw,row*ch,cw,ch,-sz*ax,-sz*ay,sz,sz);x.restore()}
   else x.drawImage(img.im,fr*cw,row*ch,cw,ch,cx-sz*ax,cy-sz*ay,sz,sz)}
@@ -507,14 +527,14 @@ $('harv').addEventListener('click',e=>{const b=e.target.closest('[data-hvm]');if
 // ── 戰績：每個腳色的傷害、治療與施放次數 ──
 const ST_SRC={atk:['普','普通攻擊'],splash:['濺','元素濺射'],ctr:['反','反擊'],refl:['彈','反彈傷害'],life:['吸','吸血'],guard:['氣','氣勢「堅守」'],pot:['藥','喝藥水']},ST_SELF=new Set(['life','guard','pot']);
 const stNum=v=>v>=1e8?(v/1e8).toFixed(2)+' 億':v>=1e5?(v/1e4).toLocaleString(undefined,{minimumFractionDigits:v>=1e7?0:1,maximumFractionDigits:v>=1e7?0:1})+' 萬':R(v).toLocaleString();
-const stHead=id=>ST_SRC[id]?`<span class="bfm">${ST_SRC[id][0]}</span><span>${ST_SRC[id][1]}</span>`:`${skIcon(id,22)}<span>${SK[id].n}</span>`;
+const stHead=id=>ST_SRC[id]?`${JIC[id]!=null?jIc(id):`<span class="bfm">${ST_SRC[id][0]}</span>`}<span>${ST_SRC[id][1]}</span>`:`${skIcon(id,22)}<span>${SK[id].n}</span>`;
 function renderStat(){const now=performance.now();if(!seen('stWin')||renderStat.s===S.st&&now-(renderStat.t||0)<900)return;renderStat.s=S.st;renderStat.t=now;
  const W=S.st.who||{},box=$('stC'),M=box._m||(box._m=new Map()),ids=[...new Set(['me',...S.mcs.filter(c=>W[c.id]||S.party.includes(c)).map(c=>c.id),...Object.keys(W)])];
  if(!box.firstChild)box.innerHTML='<p class="sub">每個角色的表現，點名字看明細。傷害只算實際打掉的血量，超出的不算。</p>';
  const own=id=>Object.entries((W[id]||{sk:{}}).sk).filter(([k])=>ST_SRC[k]||SK[k]),sum=(L,i)=>L.reduce((a,[,v])=>a+v[i],0),all=ids.reduce((a,id)=>a+sum(own(id),1),0);
  ids.forEach((id,i)=>{const x=id==='me'?S:mcById(id)||S.party.find(c=>c.id===id),w=W[id]||newWho(),L=own(id),dm=sum(L,1);let e=M.get(id);
   if(!e){e=document.createElement('details');e.className='hvs wide stp';e.dataset.st=id;e.open=!!(S.ui.st||{})[id];
-   e.innerHTML=`<summary>${clsBadge((x||w).cls||w.c)}<span data-q="n"></span><small data-q="s"></small><span class="stb"><i></i></span></summary><div class="hvg">${[['d','傷害'],['dps','每秒傷害'],['h','技能補血'],['tk','承受傷害'],['k','最後一擊'],['hit','命中率'],['cr','會心率'],['dn','倒下']].map(([k,n])=>`<div><small>${n}</small><b data-q="${k}"></b></div>`).join('')}</div>
+   e.innerHTML=`<summary>${clsBadge((x||w).cls||w.c,x)}<span data-q="n"></span><small data-q="s"></small><span class="stb"><i></i></span></summary><div class="hvg">${[['d','傷害'],['dps','每秒傷害'],['h','技能補血'],['tk','承受傷害'],['k','最後一擊'],['hit','命中率'],['cr','會心率'],['dn','倒下']].map(([k,n])=>`<div><small>${n}</small><b data-q="${k}"></b></div>`).join('')}</div>
     ${[['D','傷害來源'],['H','回復 HP'],['B','增益與輔助']].map(([k,n])=>`<section data-q="${k}w"><h4>${n}<small data-q="${k}t"></small></h4><div class="hvl" data-q="${k}"></div></section>`).join('')}`;
    e._q={};e.querySelectorAll('[data-q]').forEach(n=>e._q[n.dataset.q]=n);e._b=e.querySelector('.stb i');M.set(id,e)}
   const q=e._q,put=(k,t)=>{if(q[k].textContent!==t)q[k].textContent=t},pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
@@ -589,16 +609,45 @@ function monSVG(T,kind){const c=T.c,k=shade(c,.68),e='#1b1b1b';
  const aura=kind==='elite'?`<ellipse cx="32" cy="42" rx="30" ry="24" fill="none" stroke="#ffd84a" stroke-width="2" stroke-dasharray="4 4" opacity=".85"/>`:'';
  return`<svg viewBox="0 -12 64 76" aria-hidden="true">${aura}${g}${crown}</svg>`}
 
+// ── 跳出來的數字：先找空位再放，不互相疊住；同時最多電腦 8 個、手機 5 個 ──
+// 重要度 3：主角打的、爆擊、合計、重擊、倒下（一定顯示）；2：主角受傷、復活等；1：連段的每一段、隊友受傷、補血、閃避；0：隊友打的
+// 位置和字寬都用算的，不去量畫面，數字再多也不會拖慢
+let popN=0,POPS=[],scWid=800;
+const popPr=(txt,who,c)=>/\bsp\b|\bally\b/.test(c)&&!/crit/.test(c)?0:/heavy|crit|tot/.test(c)&&!/part/.test(c)?3:/復活|warn/.test(txt+c)?2:/part|miss|heal|ally-hurt/.test(c)?1:who==='mon'?3:2;
+const popFs=c=>{const b=!!bigNow;return/\bsp\b/.test(c)?12:/tot/.test(c)?(b?31:/ally/.test(c)?19:/crit/.test(c)?28:24):/part/.test(c)?(b?21:15):/crit|heavy/.test(c)?(b?27:22):/ally/.test(c)?(b?17:14):b?21:17};
+const popW=(t,fs)=>{let w=0;for(const ch of String(t))w+=/[,.]/.test(ch)?.3:ch.charCodeAt(0)>255?1:.6;return w*fs+6};
+const popX=(left,ox)=>{const v=parseFloat(left)||0;return(/px/.test(left)?v:v/100*scWid)+ox};
+// 隊友打同一隻：0.5 秒內加在同一個數字上
+function popMerge(key,v){const t=performance.now();for(const r of POPS)if(r.key===key&&t-r.t0<500&&r.el.isConnected){r.v+=v;r.el.textContent=r.v.toLocaleString();r.w=popW(r.el.textContent,r.fs);return r.el}return null}
+function popPut(txt,who,cls,x,y,key,v){
+ const t=performance.now(),pr=popPr(txt,who,cls),fs=popFs(cls),w=popW(txt,fs),h=fs*1.15;
+ POPS=POPS.filter(r=>t<r.end&&r.el.isConnected);
+ if(POPS.length>=(IW<=700?5:8)){   // 滿了：先拿掉比較不重要的；都一樣重要時，只有主角的數字還會放
+  let k=-1;POPS.forEach((r,i)=>{if(r.pr<pr&&(k<0||r.pr<POPS[k].pr))k=i});
+  if(k>=0){POPS[k].el.remove();POPS.splice(k,1)}else if(pr<3)return}
+ const half=w/2+4,fx=v=>Math.max(half,Math.min(scWid-half,v)),fy=v=>Math.max(IW<=700?46:30,v);
+ let best=null;
+ for(const[i,j]of[[0,0],[0,-1],[-1,0],[1,0],[0,1],[-1,-1],[1,-1],[0,-2],[-1,1],[1,1],[-2,0],[2,0]]){
+  const X=fx(x+i*(w*.75+16)),Y=fy(y+j*(h+1));let o=0;
+  for(const r of POPS){const ry=r.y-40*Math.min(1,(t-r.t0)/900),a=Math.min(X+w/2,r.x+r.w/2)-Math.max(X-w/2,r.x-r.w/2),b=Math.min(Y+h,ry+r.h)-Math.max(Y,ry);if(a>0&&b>0)o+=a*b}
+  if(!best||o<best.o)best={o,X,Y};if(!o)break}
+ if(pr<2&&best.o>w*h*.2)return;   // 沒有空位：不重要的就不放了
+ const el=document.createElement('span');el.className='pop '+cls;el.textContent=txt;el.style.left=best.X.toFixed(1)+'px';el.style.top=best.Y.toFixed(1)+'px';
+ POPS.push({el,x:best.X,y:best.Y,w,h,fs,pr,key,v,t0:t,end:t+(/part/.test(cls)?420:/tot/.test(cls)?1000:820)});
+ $('scene').append(el);el.addEventListener('animationend',()=>el.remove());return el}
 function pop(txt,who,cls,ox=0,oy=0){
  if(Q||S.speed>5||!seen('scene'))return;
  if(who==='mon'){if(typeof txt==='number')monHurt(/crit/.test(cls||''));else if(txt==='Miss')monDodge()}
- const sc=$('scene'),el=document.createElement('span');
+ if(/ally/.test(cls||'')&&who==='mon'&&!ox){const n=popN++%6;ox=[-46,40,-18,58,-62,18][n];oy-=[0,14,26][n%3]}   // 同伴打的小數字輪流放在兩側不同高度，讓主角的傷害留在中間
+ const mk=who==='mon'&&typeof txt==='number'&&/ally/.test(cls||'')?'m'+(shownMon?shownMon.uid:''):null;
+ if(mk){const m=popMerge(mk,txt);if(m)return m}
+ const num=typeof txt==='number'?txt:0;if(num)txt=num.toLocaleString();
  const tgt=who==='mon'?$('mon'):who==='hero'||who==='me'?$('hero'):cpEl(who)||$('hero');
+ // 同一個人身上的「閃避」「護盾」這類字，0.7 秒內只跳一次
+ if(/miss/.test(cls||'')){const L=tgt._lb||(tgt._lb={}),t=performance.now();if(t-(L[txt]||0)<700||t-(L.$||0)<260)return;L[txt]=L.$=t;if(who!=='mon')oy-=10}
+ else if(who!=='mon'&&/hurt|heavy/.test(cls||''))oy+=12;
  const isHeroSide=who!=='mon',isComp=isHeroSide&&who!=='hero'&&who!=='me';
- el.className='pop '+(cls||'')+(isComp&&cls==='hurt'?' ally-hurt':'');el.textContent=txt;
- el.style.left=ox?`calc(${tgt.style.left||'11%'} + ${ox}px)`:(tgt.style.left||'11%');
- el.style.top=(isHeroSide?46:72)+rnd(-8,8)+oy+'px';
- sc.append(el);el.addEventListener('animationend',()=>el.remove());
+ return popPut(txt,who,(cls||'')+(isComp&&cls==='hurt'?' ally-hurt':''),popX(tgt.style.left||'11%',ox),(isHeroSide?42:54)*figK+rnd(-8,8)+oy,mk,num);
 }
 // ── 高張力演出：鏡頭震動、閃光、全隊受擊震退；文字訊息一律寫在冒險手記 ──
 let shkT=0,flT=0;
@@ -617,13 +666,15 @@ function scFlash(cls='fl-hit'){
 function allyHitFx(o){
  if(Q||S.speed>5||!seen('scene'))return;
  const isMe=o.who==='hero'||o.who==='me',el=isMe?$('hero'):cpEl(o.who);
- const lbl=o.dead?'倒下！':o.blk?`格擋 ${o.dmg}`:o.dmg===0&&o.ab>0?'護盾吸收':`-${o.dmg}`;
- const pCls=o.dead?'heavy':o.heavy?'heavy':o.dmg===0&&o.ab>0?'miss':isMe?'hurt':'ally-hurt';
- // 同一個人連續挨打時，數字和震動各自隔一小段時間，免得疊成一團
- const t=performance.now(),big=o.dead||o.heavy;if(!big&&el&&t-(el._hp||0)<70)return;if(el)el._hp=t;
- pop(lbl,o.who,pCls,R(rnd(-10,10)),o.heavy?-6:0);
- if(el&&!RMQ.matches&&(big||t-(el._hs||0)>200)){el._hs=t;const c=o.heavy?'hit-h':'hit';el.classList.remove('hit','hit-h');void el.offsetWidth;el.classList.add(c);
-  clearTimeout(el._ht);el._ht=setTimeout(()=>el.classList.remove('hit','hit-h'),360)}
+ // 0.4 秒內連續挨打：加總在同一個數字上，不另外跳新的
+ const t=performance.now(),big=o.dead||o.heavy,side=isMe?'hurt':'ally-hurt';
+ if(o.dead)pop('倒下！',o.who,'heavy',0,-6);
+ else if(o.dmg>0){const p=el&&el._pp;if(p&&t-p.t<400&&p.n.isConnected){p.v+=o.dmg;p.n.textContent='-'+p.v.toLocaleString();if(o.heavy)p.n.classList.add('heavy')}
+  else{const n=pop('-'+o.dmg.toLocaleString(),o.who,o.heavy?'heavy':side,0,o.heavy?-6:0);if(el&&n)el._pp={v:o.dmg,t,n}}}
+ if(!o.dead&&(o.blk||o.dmg===0))pop(o.blk?'格擋':o.ab>0?'護盾吸收':'擋下',o.who,'miss');
+ // 重擊、大招、倒下：整身染紅；一般攻擊只輕輕閃白，同一個人 0.8 秒最多一次，也不會蓋掉染紅
+ if(el&&!RMQ.matches){const hv=o.dead||o.heavy&&o.dmg>0;if(hv||t>(el._hs||0)){const c=hv?'hit-h':'hit',ms=hv?360:180;el._hs=t+800;el.classList.remove('hit','hit-h');void el.offsetWidth;el.classList.add(c);
+  clearTimeout(el._ht);el._ht=setTimeout(()=>el.classList.remove('hit','hit-h'),ms)}}
  if(o.dead){scShake('m');scFlash('fl-hit')}
  else if(o.heavy&&o.dmg>0){if(isMe||o.hpPct<.35)scFlash('fl-hit');if(o.spT==='crush'||o.spT==='charge')scShake('m')}
 }
@@ -668,7 +719,7 @@ let riotN=0;
 function riotFx(pn){if(pn<5){riotN=0;return}const k=RIOT.filter(v=>pn>=v).length;if(k<=riotN)return;riotN=k;if(Q||S.speed>5||!seen('scene'))return;scShake('s');scFlash('fl-riot')}
 // 多段連擊瀑布演出：總傷害依段數自然拆分並快速連跳（每段間隔 45–85ms）
 function popMulti(v,cls,h){
- if(h<=1||Q||S.speed>5||!seen('scene'))return pop(v,'mon',cls);
+ if(h<=1||/ally/.test(cls||'')||Q||S.speed>5||!seen('scene'))return pop(v,'mon',cls);
  return popSpray(v,cls,h);
 }
 const bar=(id,f,t)=>{$(id).style.width=clamp(f,0,1)*100+'%';$(id+'t').textContent=t};
@@ -686,7 +737,7 @@ function bufsOf(x){const o=[];if(x.dead||x.hp<=0)return o;
  if(r&&r.potHK&&(r.potH||0)>S.gt&&ITEMS[r.potHK])o.push({id:'@h'+r.potHK,pot:1,i:itIcon(r.potHK,22),n:ITEMS[r.potHK].n+'（冷卻中）',d:'HP 藥水冷卻中',t:r.potH-S.gt});
  if(r&&r.potSK&&(r.potS||0)>S.gt&&ITEMS[r.potSK])o.push({id:'@s'+r.potSK,pot:1,i:itIcon(r.potSK,22),n:ITEMS[r.potSK].n+'（冷卻中）',d:'SP 藥水冷卻中',t:r.potS-S.gt});
  const ch=chOf(x),k=momK(ch),f=momF(k,ch);
- if(f)o.push({id:'~'+k,i:`<span class="bfm">氣</span>`,n:`氣勢「${MOM[k].n}」`,d:MOM[k].t(f),t:0,tag:momTier(comboN())+'階'});
+ if(f)o.push({id:'~'+k,i:jIc(k),n:`氣勢「${MOM[k].n}」`,d:MOM[k].t(f),t:0,tag:momTier(comboN())+'階'});
  for(const id in x.buffs){const sk=SK[id];if(sk&&x.buffs[id]>0)o.push({id,i:skIcon(id,22),n:sk.n,d:sk.desc(ch.skills[id]||1)+((sk.absorb||sk.absorbHp)&&r&&r.absorb?`・護盾剩 ${R(r.absorb)}`:''),t:x.buffs[id]})}
  for(const id in S.pbuffs){const sk=SK[id];if(sk)o.push({id,i:skIcon(id,22),n:sk.n+'（全隊）',d:sk.desc(S.pbuffs[id].lv)+((sk.pabsorb||sk.pabsorbHp)&&r&&r.absorb?`・護盾剩 ${R(r.absorb)}`:''),t:S.pbuffs[id].t})}
  if(x===S)for(const id in S.ibuf)if(S.ibuf[id]>0)o.push({id,i:itIcon(id,22),n:ITEMS[id].n,d:fxText(ITEMS[id].fx),t:S.ibuf[id]});
@@ -715,16 +766,15 @@ function render(){
  const whoTxt=`${S.name}・${cn()}${S.reb?`・轉生 ${S.reb}`:''}・Lv.${S.blv} / 職業 Lv.${S.jlv}`;
  set('who',whoTxt);set('whoDesk',whoTxt);
  const mp0=MAPS[S.map];
- const cityNow=inCity();
+ const cityNow=inCity();npcSync();
  if($('railField'))$('railField').hidden=cityNow;
  if($('railTown'))$('railTown').hidden=!cityNow;
  if($('railReturn'))$('railReturn').disabled=busy();
  if($('mobTownGo')){$('mobTownGo').hidden=cityNow;$('mobTownGo').disabled=busy()}
  if($('mobTownBar'))$('mobTownBar').hidden=!cityNow;
  if(cityNow){set('railCityNm',mp0.n);set('mobCityNm',mp0.n)}
- {const bm=S.blv>=LV_CAP;bar('bB',bm?1:S.bexp/bNext(S.blv),bm?'經驗 MAX':'經驗 '+pc(S.bexp,bNext(S.blv))+'%')}
- const jm=S.jlv>=jMax();bar('jB',jm?1:S.jexp/jNext(S.jlv),jm?'職業 MAX':'職業 '+pc(S.jexp,jNext(S.jlv))+'%');
- bar('hB',S.hp/d.maxhp,`HP ${R(S.hp)} / ${d.maxhp}`);bar('sB',S.sp/d.maxsp,`SP ${R(S.sp)} / ${d.maxsp}`);
+ {const bm=S.blv>=LV_CAP;bar('bB',bm?1:S.bexp/bNext(S.blv),(IW<=700?`Lv ${S.blv}・`:'')+(bm?'經驗 MAX':'經驗 '+pc(S.bexp,bNext(S.blv))+'%'))}
+ const jm=S.jlv>=jMax();bar('jB',jm?1:S.jexp/jNext(S.jlv),(IW<=700?`職業 Lv ${S.jlv}・`:'職業 ')+(jm?'MAX':pc(S.jexp,jNext(S.jlv))+'%'));
  const w=wt();set('wt',`${A&&A.ovw?'超重 ':'負重 '}${R(w/d.cap*100)}%`);$('wt').title=`負重 ${w} / ${d.cap}${A&&A.ovw?'・移動變慢、不能放技能、不會自然回復':''}`;$('wt').classList.toggle('hot',w>=d.cap*.9);set('zeny',`銀鐘幣 ${S.zeny.toLocaleString()}`);{const hs=$('hSit'),on=!S.running&&A.ph==='idle';hs.hidden=!on;if(on){const t=S.sitIdle?'起身':'坐下';if(hs.textContent!==t){hs.textContent=t;hs.title=S.sitIdle?'站起來':'坐下休息，HP／SP 回復加倍'}}}renderHarv();
  const av=advOK(),mcTot=S.mcs.reduce((a,c)=>a+mcPts(c)+mcSkp(c),0);
  const totPts=S.pts+S.skp+mcTot,mcNeed=S.mcs.some(mcTodo),charBdg=av||S.mcs.some(mcAdvOK)?'!':totPts?String(totPts):mcNeed?'!':'';
@@ -736,8 +786,8 @@ function render(){
  const m=A.mon,ph=A.ph,pc0=rt(S).cast;
  const act={idle:S.sitIdle?'坐下休息':'待命',search:'搜尋獵物',fight:'交戰中',loot:'拾取中',rest:'歇腳中',travel:`趕路中 → ${A.to?MAPS[A.to].n:''}`,dead:`倒地（${Math.ceil(A.t)} 秒後回城）`,town:A.fromDead?`城裡休養（${Math.ceil(A.t)} 秒）`:'城裡補給',twNext:A.tw?`前往第 ${A.tw.floor} 層`:'準備中'}[ph]||ph;
  // 名單結構沒變就只改血條和文字，不重建：否則戰鬥中一直重畫，名字會點不到
- {const L=[...S.party.map(m=>({x:m,k:m.id,n:m.name,cls:m.cls,sub:`Lv ${m.lv}・${m.adv&&m.route?rName(m.cls,m.route):CLS[m.cls].n}`,dead:m.dead,bdg:mcAdvOK(m)?'!':(mcPts(m)+mcSkp(m))?String(mcPts(m)+mcSkp(m)):'',st:m.dead?`<span class="warnt">倒地・${Math.ceil(m.rt)} 秒後歸隊</span>`:`<span class="onl"></span>同行中`,hp:m.hp,sp:m.sp,d:der(chOf(m))})),{x:S,k:'',n:S.name,cls:S.cls,sub:`Lv ${S.blv}・${cn()}`,dead:S.hp<=0,bdg:av?'!':(S.pts+S.skp)?String(S.pts+S.skp):'',st:A.ph==='dead'?`<span class="warnt">倒地・${Math.ceil(A.t)} 秒後回城</span>`:A.ph==='town'&&A.fromDead?`<span class="warnt">城裡休養・${Math.ceil(A.t)} 秒</span>`:S.hp<=0?'<span class="warnt">倒地</span>':act,hp:S.hp,sp:S.sp,d}],p=S.party.length>0;
-  setH0('pmini',L.map(x=>`<li class="pm">${clsBadge(x.cls)}<div class="pmb"><div class="pmt"><button type="button" class="pmn" data-a="mcopen" data-k="${x.k}" data-m="char">${esc(x.n)}</button><button type="button" class="pmbdg" data-a="mcopen" data-k="${x.k}" data-m="char" title="有未分配點數或可轉職，點擊前往"></button><small>${x.sub}</small></div><div class="pmr"><div class="pmc" id="sk-${x.k||'me'}"></div><div class="pml"></div><div class="pmf"></div></div><div class="tb"><span><i style="background:var(--hp)"></i><b></b></span><span><i style="background:var(--sp)"></i><b></b></span></div><div class="pmbuf" hidden></div></div></li>`).join(''));
+ {const L=[{x:S,k:'',n:S.name,cls:S.cls,sub:`Lv ${S.blv}・${cn()}`,dead:S.hp<=0,bdg:av?'!':(S.pts+S.skp)?String(S.pts+S.skp):'',st:A.ph==='dead'?`<span class="warnt">倒地・${Math.ceil(A.t)} 秒後回城</span>`:A.ph==='town'&&A.fromDead?`<span class="warnt">城裡休養・${Math.ceil(A.t)} 秒</span>`:S.hp<=0?'<span class="warnt">倒地</span>':act,hp:S.hp,sp:S.sp,d},...S.party.map(m=>({x:m,k:m.id,n:m.name,cls:m.cls,sub:`Lv ${m.lv}・${m.adv&&m.route?rName(m.cls,m.route):CLS[m.cls].n}`,dead:m.dead,bdg:mcAdvOK(m)?'!':(mcPts(m)+mcSkp(m))?String(mcPts(m)+mcSkp(m)):'',st:m.dead?`<span class="warnt">倒地・${Math.ceil(m.rt)} 秒後歸隊</span>`:`<span class="onl"></span>同行中`,hp:m.hp,sp:m.sp,d:der(chOf(m))}))],p=S.party.length>0;if(p)formSort(L,x=>x.x);
+  setH0('pmini',L.map(x=>`<li class="pm${x.k?'':' me'}">${clsBadge(x.cls,x.x)}<div class="pmb"><div class="pmt"><button type="button" class="pmn" data-a="mcopen" data-k="${x.k}" data-m="char">${esc(x.n)}</button><button type="button" class="pmbdg" data-a="mcopen" data-k="${x.k}" data-m="char" title="有未分配點數或可轉職，點擊前往"></button><small>${x.sub}</small></div><div class="pmr"><div class="pmc" id="sk-${x.k||'me'}"></div><div class="pml"></div><div class="pmf"></div></div><div class="tb"><span><i style="background:var(--hp)"></i><b></b></span><span><i style="background:var(--sp)"></i><b></b></span></div><div class="pmbuf" hidden></div></div></li>`).join(''));
   const lockId=m&&m.bChg&&m.bChg.tg?aid(m.bChg.tg):((A.pk||[]).find(e=>!e.dead&&e.ambush&&e.ini)?.ini?aid((A.pk||[]).find(e=>!e.dead&&e.ambush&&e.ini).ini):'');
   [...$('pmini').children].forEach((e,i)=>{const x=L[i],q=e.querySelector('.pml'),b=e.querySelectorAll('.tb i'),bt=e.querySelectorAll('.tb b'),bg=e.querySelector('.pmbdg');const hpP=clamp(x.hp/x.d.maxhp,0,1)*100,spP=clamp(x.sp/x.d.maxsp,0,1)*100;e.classList.toggle('dead',!!x.dead);e.classList.toggle('low',!x.dead&&hpP<30);e.classList.toggle('locked',!!lockId&&lockId===(x.k||'me'));if(bg&&bg.textContent!==x.bdg)bg.textContent=x.bdg;if(q._t!==x.st){q._t=x.st;q.innerHTML=x.st}bufDraw(e.querySelector('.pmf'),x.x,x.k,e.querySelector('.pmbuf'));b[0].style.width=hpP+'%';b[1].style.width=spP+'%';const hpT=`HP ${R(x.hp)}/${x.d.maxhp} (${R(hpP)}%)`,spT=`SP ${R(x.sp)}/${x.d.maxsp} (${R(spP)}%)`;if(bt[0]&&bt[0].textContent!==hpT)bt[0].textContent=hpT;if(bt[1]&&bt[1].textContent!==spT)bt[1].textContent=spT});
   set('ptNm',p?`${S.party.length} / ${mcSlots()}`:'');
@@ -765,15 +815,16 @@ function render(){
   vig.classList.toggle('danger',dangerOn&&!warnOn&&!rageOn);
  }}
  {const c=comboN(),e=$('scCb'),t=momTier(c);e.hidden=c<2;if(c>=2)set('scCm',t?`${MOM[momK()].n} ${t} 階`:`再 ${MOM_T[0]-c} 連殺`);if(c>=2&&$('scCn').textContent!==String(c)){set('scCn',String(c));e.classList.toggle('hi',t>=4);e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit')}}
- const n=1+squad().length,p5=n>=5,scW=$('scene').clientWidth||800,GAP=p5?7.4:10;
+ const n=1+squad().length,p5=n>=5,sc0=$('scene'),scW=scWid=sc0.clientWidth||800,ph7=IW<=700;if(bigNow!==!!S.ui.scBig)scBig();
+ figK=bigNow?Math.max(1,(sc0.clientHeight||210)/(ph7?200:210)):1;const kx=!bigNow?1:ph7?1.2:Math.max(1,figK*860/scW),GAP=(p5?6.8:8.5)*kx;if(sc0._k!==figK){sc0._k=figK;sc0.style.setProperty('--k',figK.toFixed(3))}
  const order=formOrder(),
-  base=lastBase=11+Math.max(0,lookReach(order[n-1],figW(p5))/scW*100-11)+(n-1)*GAP,posX=x=>base-GAP*order.indexOf(x);   // 畫面窄時整隊往右讓，最後一位的披風、旗子才不會被切掉
- figOff=24/scW*100;$('scene').classList.toggle('p5',p5);
+  base=lastBase=11+Math.max(0,lookReach(order[n-1])*figK/scW*100-11)+(n-1)*GAP,posX=x=>base-GAP*order.indexOf(x);   // 畫面窄時整隊往右讓，最後一位的披風、旗子才不會被切掉
+ figOff=13*((bigNow&&ph7?(n<3?2:1.45):kx)-1);$('scene').classList.toggle('p5',p5);
  $('hero').style.left=posX(S)+'%';$('hero').classList.toggle('bk',p5&&order.indexOf(S)%2===1);
  const ck=squad().map(c=>c.id+c.g+c.route+c.adv+lookKey(c)).join()+sit;if(shownComps!==ck){shownComps=ck;for(const c of squad())if(POSE[c.cls+'|'+c.g])atkSrc(cpKey(c));$('comps').innerHTML=squad().map(c=>`<div class="comp" id="cp-${c.id}" style="left:${posX(c)}%"><div class="cpic">${heroPic(c.cls,c.g,c.adv,c.route,sit,c)}</div><canvas class="cswing" width="650" height="500" hidden aria-hidden="true"></canvas></div>`).join('');}
  const lockId2=m&&m.bChg&&m.bChg.tg?aid(m.bChg.tg):((A.pk||[]).find(e=>!e.dead&&e.ambush&&e.ini)?.ini?aid((A.pk||[]).find(e=>!e.dead&&e.ambush&&e.ini).ini):'');
- $('hero').classList.toggle('locked',lockId2==='me');
- squad().forEach(c=>{const e=$('cp-'+c.id);if(!e)return;const l=posX(c)+'%';if(e.style.left!==l)e.style.left=l;e.classList.toggle('bk',p5&&order.indexOf(c)%2===1);skCastDraw(c.id,!c.dead&&rt(c).cast);e.classList.toggle('dead',c.dead);e.classList.toggle('locked',lockId2===c.id)});
+ $('hero').classList.toggle('locked',lockId2==='me');$('hero').classList.toggle('lowhp',ph!=='dead'&&S.hp>0&&S.hp<d.maxhp*.3);
+ squad().forEach(c=>{const e=$('cp-'+c.id);if(!e)return;const l=posX(c)+'%';if(e.style.left!==l)e.style.left=l;e.classList.toggle('bk',p5&&order.indexOf(c)%2===1);skCastDraw(c.id,!c.dead&&rt(c).cast);e.classList.toggle('dead',c.dead);e.classList.toggle('locked',lockId2===c.id);e.classList.toggle('lowhp',!c.dead&&c.hp<der(chOf(c)).maxhp*.3)});
  hitSettle();skCastDraw('me',pc0);
  syncMon(base);
  pkRender(base);
@@ -788,7 +839,7 @@ function bossNote(m){if(m.kind!=='boss'||!m.angry)return'';const lim=m.tw?300:bo
 function syncMon(base){
  const m=A&&A.mon,ph=A&&A.ph;
  if(m&&A.gone===m)A.gone=null;const mo=$('mon'),v0=dyMon||m||(ph==='loot'||ph==='dead'?A.lastMon:null),vm=v0&&v0===A.gone?null:v0;
- if(vm){mo.hidden=false;if(shownMon!==vm){shownMon=vm;const T=MON[vm.id];$('monSvg').innerHTML=`<canvas class="mimg" width="${MCW}" height="${MCH}" aria-hidden="true"></canvas>`;mo.className='mon'+(T.sh==='fly'?' fly':'')+(vm.kind!=='normal'?' '+vm.kind:'');set('mName',`${mName(vm)} Lv.${T.lv}`)}
+ if(vm){mo.hidden=false;if(shownMon!==vm){shownMon=vm;const T=MON[vm.id];$('monSvg').innerHTML=`<canvas class="mimg" width="${MCW}" height="${MCH}" aria-hidden="true"></canvas>`;mo.className='mon'+(T.sh==='fly'?' fly':'')+(vm.kind!=='normal'?' '+vm.kind:'');}
   mo.classList.toggle('chg',!!vm.chg);
   mo.classList.toggle('bchg',!!vm.bChg);
   mo.classList.toggle('rage',!!(vm.rage||vm.fl>0));
@@ -804,7 +855,7 @@ function syncMon(base){
      sw.classList.toggle('urg',vm.bshT<=3);st.textContent=`🛡 ${R(vm.bsh).toLocaleString()} (${Math.ceil(vm.bshT)}s)`}}}
   mo.classList.toggle('dying',!m&&!dyMon);{const fa=farOf(vm.dist||1),fresh=mo._u!==vm.uid;if(fresh){mo._u=vm.uid;mo.style.transition='none'}   // 換了一隻：直接出現在牠的位置，不要從上一隻那裡滑過去
    mo.style.left=monLeft(base,vm.dist)-fa.x+'%';mo.style.transform=`translate(-50%,${-fa.up}px) scale(${fa.k.toFixed(3)})`;mo.style.setProperty('--tk',(1/fa.k).toFixed(3));$('monSvg').style.opacity=fa.a;mo.classList.toggle('far',fa.t>0);
-   if(fresh){void mo.offsetWidth;mo.style.transition='';mo.animate&&mo.animate([{opacity:0},{opacity:1}],{duration:fa.t>0?280:140})}}$('mhp').style.width=hpShow(vm)*100+'%';
+   if(fresh){void mo.offsetWidth;mo.style.transition='';mo.animate&&mo.animate([{opacity:0},{opacity:1}],{duration:fa.t>0?280:140})}}{const f=hpShow(vm);$('mhp').style.width=f*100+'%';set('mName',`${mName(vm)} Lv.${MON[vm.id].lv}${f<1?`・${Math.ceil(f*100)}%`:''}`)}
   const pn=m&&!pkOff()?(A.pk||[]).filter(e=>!e.dead&&e!==m).length:0;set('scDs',m?`${m.kind==='boss'&&!m.angry?'前往首領巢穴・':''}距離 ${m.dist} 格${pn?`・另有 ${pn} 隻圍攻`:''}${bossNote(m)}`:'')}
  else{mo.hidden=true;shownMon=null;set('scDs','')}
 }
@@ -936,7 +987,7 @@ function flushLog(){clearTimeout(lqT);lqT=0;if(!lq.length)return;const lg=$('log
   if(x>0){const h=fo?0:lg.scrollHeight;for(let i=0;i<x;i++)lg.firstChild.remove();if(!fo)lg.scrollTop-=h-lg.scrollHeight}
   if(fo)lg.scrollTop=lg.scrollHeight;
  }}
-function redrawLog(){const lg=$('log'),fu=logFull();lg.textContent='';lgMin='';lg.classList.toggle('simp',!fu);lq=fu?L.filter(show).slice(-800):SL.slice();flushLog()}
+function redrawLog(){scLogAdd();const lg=$('log'),fu=logFull();lg.textContent='';lgMin='';lg.classList.toggle('simp',!fu);lq=fu?L.filter(show).slice(-800):SL.slice();flushLog()}
 const NT_K={};
 function showCard(kind,title,text,k,gap,card){if(!S)return;const now=Date.now();if(NT_K[k]&&now-NT_K[k]<gap)return;NT_K[k]=now;
  const box=$('toasts');if(!box)return;const el=document.createElement('div');el.className='nt '+kind;el.setAttribute('role',kind==='warn'?'alert':'status');
@@ -951,7 +1002,7 @@ function openSvc(k){openP(SVC[k].p)}
 const bigAt=o=>{if(!fxOn())return null;if(!o.main)return pkPos(o.tg);const P=fxPos();return P.mon||monFallback(A.mon,P.W,P.H)};
 Object.assign(SHOW,{
  warp:k=>warpFx(k),
- log:e=>{if(logFull()&&show(e))addLog(e)},slog:e=>{if(!logFull())addLog(e)},
+ log:e=>{if(logFull()&&show(e))addLog(e)},slog:e=>{if(!logFull())addLog(e);scLogAdd()},
  logEdit:e=>{const el=LEL.get(e);if(el){el.lastChild.textContent=e.x;el.classList.toggle('hit',!!e.k)}},
  card:showCard,treasure:o=>dropShow(o),toast,pop,num:vpop,allyHit:allyHitFx,bossWarn:bossWarnFx,bossFx:bossReleaseFx,buff:id=>{const sk=SK[id];if(id==='taunt'||id==='echo'||(sk&&sk.debuff))skSay('me',id);if(sk&&sk.debuff){const D=swingStart(id);if(SKFX[id])fxSkill(id,true,null,D,0);else fxBuff(id)}else fxBuff(id)},monAtk:m=>{if(m===A.mon)return monAnimStart(m);const v=PKV.get(m.uid);if(v)v.a=performance.now()},splash:pkHit,pkDie,
  move:()=>{A.mvT=performance.now()},

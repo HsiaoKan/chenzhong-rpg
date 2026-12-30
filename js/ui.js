@@ -184,6 +184,19 @@ let ibArm='';   // 批次賣出／分解要按兩次才執行
 const pickClr=()=>{invPick.clear();stPick.clear();ibArm=''};
 // 「全選」不會選到的：鎖定、裝備組、插了卡片、特有秘寶、傳說品質
 const pickSafe=k=>{const it=IT(k);return!S.lock[k]&&!loIn(k)&&!it.uniq&&!(it.t==='eq'&&(gi(k).cards.length||qOf(k)>=4||refKeep(k)))};
+// 指南最上面的「最近更新」：[標題, 說明, 按鈕文字, 按鈕屬性]。新的加在前面，舊的刪掉，維持十條以內
+const NEWS=[
+ ['城裡的四位鎮民','倉庫管理員、市集老闆、鍛造師和傭兵招募官會站在城裡，點一下就打開對應的功能。','',''],
+ ['新的技能特效','九個大招都有自己的大型演出，斬擊、箭矢、魔法、增益和治療也換成新圖。鍛造坊的五種動作、製作、分解與掉寶演出一起更新。','試播掉寶','data-a="dfxtry"'],
+ ['獵場推薦更準','「適合我」在 Lv 30 以前照實際練功速度重新排過。','看獵場','data-p="map"'],
+ ['傷害數字','數字會自己找空位，不再疊在一起；隊友打同一隻的傷害每半秒加成一個。角色腳下出現淡紅光圈代表血量低於 30%。','',''],
+ ['放大戰鬥畫面','預設就是放大的，左上角可以切換。放大後右下角會疊上最近的手記，連殺移到隊伍欄。','',''],
+ ['隊伍欄','每個人正在詠唱或剛放的技能會顯示在自己那一列，詠唱時有進度條和剩餘秒數。由上到下照站位排列，最前面的在最上面；站位在「管理」裡調整。','看隊伍狀態','data-p="status"'],
+ ['主目標','正在打的那隻站在最前面，名字旁邊有剩餘血量，腳下有光環。','',''],
+ ['補給品存倉','回復品和增益道具可以設定回城時存倉或賣出，也能設定身上留幾個；補貨會先拿倉庫裡的。','去設定','data-p="set" data-tidy="1"'],
+ ['一次強化到 +4','+4 以內一定成功，在鍛造坊的「強化」按一次就到。','去鍛造坊','data-p="smith"'],
+ ['全選的規則','行囊和倉庫的「全選」會略過鎖定、插卡、強化過、秘寶、傳說，以及隊伍穿了會更好的裝備。','看行囊','data-p="inv"']];
+const newsHTML=()=>`<details class="hfold news" open><summary>最近更新<small>${NEWS.length} 項</small></summary><ul>${NEWS.map(([t,d,b,a])=>`<li><span><b>${t}</b>：${d}</span>${b?`<button type="button" class="btn sm" ${a}>${b}</button>`:''}</li>`).join('')}</ul></details>`;
 // 按下「全選」後跳出的說明：選了什麼、哪些沒選到、為什麼。做任何其他動作就收起來
 let allNote=null;
 const ALL_WHY=[['lock','已鎖定'],['lo','裝備組正在用'],['uniq','首領特有秘寶'],['crd','插了卡片'],['leg','傳說品質'],['ref','強化過（+1 以上）'],['up','主角或傭兵穿了會更好的裝備']];
@@ -624,7 +637,7 @@ const PANELS={
   return h},
  party(){if(!ONLINE)return mcPanel();const tabs=[['mine','我的隊伍'],['find','尋找隊伍']];if(!tabs.some(t=>t[0]===ptTab))ptTab='mine';
   let h=`<div class="ctabs" role="tablist">${tabs.map(([k,n])=>`<button class="chip" role="tab" data-a="pttab" data-k="${k}" aria-pressed="${ptTab===k}" aria-selected="${ptTab===k}">${n}</button>`).join('')}</div>`;
-  const mrow=(m,me,ldr)=>`<div class="row">${clsBadge(m.cls)}<div class="g">${ldr?`<span class="ldr">${CROWN}</span> `:''}<b>${esc(m.name)}</b>${me?'（你）':''} <small>Lv ${m.lv}・${m.adv&&m.route?rName(m.cls,m.route):CLS[m.cls].n}</small> ${rolePill(ptRole(m))}</div><small class="sub">${me?MAPS[S.map].n:m.dead?'<span class="warnt">倒地</span>':`HP ${R(m.hp)} / ${der(compChar(m)).maxhp}`}</small></div>`;
+  const mrow=(m,me,ldr)=>`<div class="row">${clsBadge(m.cls,m)}<div class="g">${ldr?`<span class="ldr">${CROWN}</span> `:''}<b>${esc(m.name)}</b>${me?'（你）':''} <small>Lv ${m.lv}・${m.adv&&m.route?rName(m.cls,m.route):CLS[m.cls].n}</small> ${rolePill(ptRole(m))}</div><small class="sub">${me?MAPS[S.map].n:m.dead?'<span class="warnt">倒地</span>':`HP ${R(m.hp)} / ${der(compChar(m)).maxhp}`}</small></div>`;
   const meM={name:S.name,cls:S.cls,lv:S.blv,adv:S.adv,route:S.route};
   if(ptTab==='mine'){
    if(!S.pt){h+=`<p class="sub">你目前沒有隊伍。到「尋找隊伍」看看每張獵場有哪些隊伍在招人，申請後由隊長決定要不要讓你加入。</p>`;
@@ -643,7 +656,7 @@ const PANELS={
   h+=`<div class="ifl">${ids.map(k=>`<button class="chip" data-a="ptmap" data-k="${k}" aria-pressed="${ptMap===k}">${MAPS[k].n} ${b[k].length}</button>`).join('')}<span style="flex:1"></span>${B('ptrefresh','重新整理')}</div>`;
   h+=`<div class="ptlist">${b[ptMap].map(p=>{const why=ptCheck(p),pend=S.ptApp&&S.ptApp.id===p.id;
    return`<div class="ptc"><div class="pth"><b>${esc(p.name)}</b><small class="sub">隊長 ${esc(p.leader)}</small><span style="flex:1"></span><span class="pill">${p.members.length} / ${p.max} 人</span></div>
-    <div class="ptm">${p.members.map(m=>`<span title="${esc(m.name)}・Lv ${m.lv}・${CLS[m.cls].n}">${clsBadge(m.cls)}<small>${esc(m.name)}<br>Lv ${m.lv}</small></span>`).join('')}${Array.from({length:Math.max(0,Math.min(3,p.max-p.members.length))},()=>'<span class="emp"><i></i><small>空位</small></span>').join('')}</div>
+    <div class="ptm">${p.members.map(m=>`<span title="${esc(m.name)}・Lv ${m.lv}・${CLS[m.cls].n}">${clsBadge(m.cls,m)}<small>${esc(m.name)}<br>Lv ${m.lv}</small></span>`).join('')}${Array.from({length:Math.max(0,Math.min(3,p.max-p.members.length))},()=>'<span class="emp"><i></i><small>空位</small></span>').join('')}</div>
     <div class="ptf"><small class="sub">Lv ${p.lv[0]}–${p.lv[1]}・經驗${p.exp==='each'?'各自取得':'均分'}${p.need.length?`・徵${p.need.map(r=>ROLE[r].n).join('、')}`:''}</small><span style="flex:1"></span>${pend?'<small class="pend">申請中…</small>':B('ptapply','申請加入',`data-k="${p.id}"`,!!why||!!S.ptApp,'btn sm pri')}</div>
     ${why&&!S.pt?`<small class="dn">${why}</small>`:''}</div>`}).join('')}</div>`;
   h+=`<p class="sub demo">目前是單機版，列表上是遊戲裡的冒險者，約每 10 分鐘（遊戲時間）換一批；加入後隊員會實際參戰。之後接上伺服器就會換成真人玩家的隊伍。</p>`;
@@ -800,13 +813,14 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
   return auProfBar()+setTabs()+`<div class="sgrid">${body}</div>`},
  status(){
   const mems=[{x:S,k:'',n:S.name,cls:S.cls,sub:`Lv ${S.blv}・${cn()}`,dead:S.hp<=0,d:der()},...S.party.map(m=>({x:m,k:m.id,n:m.name,cls:m.cls,sub:`Lv ${m.lv}・${m.adv&&m.route?rName(m.cls,m.route):CLS[m.cls].n}`,dead:m.dead,d:der(chOf(m))}))];
+  if(S.party.length)formSort(mems,m=>m.x);
   const c=comboN(),ti=momTier(c),pbN=Object.keys(S.pbuffs||{}).length,ailN=mems.reduce((a,m)=>a+Object.keys(m.x.ail||{}).length,0);
   let h=`<div class="stov-sum"><span>隊伍人數 <b>${mems.length}</b></span><span>連殺 <b>${c}</b>${ti?`（氣勢 ${ti} 階）`:''}</span><span>全隊增益 <b>${pbN}</b></span><span>減益狀態 <b class="${ailN?'warnt':''}">${ailN}</b></span><span style="flex:1"></span><button type="button" class="btn sm" data-p="party">管理隊伍</button></div>`;
   h+=`<div class="stov-grid">`+mems.map(m=>{
    const L=bufsOf(m.x),r=A&&A.rt?rt(m.x):null,sh=r&&r.absorb?R(r.absorb):0;
    const hpP=clamp(m.x.hp/m.d.maxhp,0,1)*100,spP=clamp(m.x.sp/m.d.maxsp,0,1)*100;
    const rows=L.length?`<div class="pmbuf-l">${L.map(b=>`<div class="pmbuf-r${b.bad?' bad':''}${b.t>0&&b.t<=10?' low':''}">${b.i}<div class="bft"><b>${esc(b.n)}</b><small>${esc(b.d)}</small></div><span class="bfcd">${b.t>0?bufT(b.t,1):b.tag||''}</span></div>`).join('')}</div>`:'<p class="sub" style="margin:2px 0 0">目前沒有生效中的增益或減益。</p>';
-   return`<section class="stov-c"><div class="stov-hd">${clsBadge(m.cls)}<div class="g"><button type="button" class="pmn" data-a="mcopen" data-k="${m.k}" data-m="char">${esc(m.n)}</button>${m.k?'':' <span class="pill tl">主角</span>'}${m.dead?' <span class="pill ag">倒地</span>':''}<br><small class="sub">${m.sub}${sh?`・護盾剩 ${sh.toLocaleString()}`:''}</small></div><span class="pill">${L.length} 項</span></div>
+   return`<section class="stov-c"><div class="stov-hd">${clsBadge(m.cls,m.x)}<div class="g"><button type="button" class="pmn" data-a="mcopen" data-k="${m.k}" data-m="char">${esc(m.n)}</button>${m.k?'':' <span class="pill tl">主角</span>'}${m.dead?' <span class="pill ag">倒地</span>':''}<br><small class="sub">${m.sub}${sh?`・護盾剩 ${sh.toLocaleString()}`:''}</small></div><span class="pill">${L.length} 項</span></div>
     <div class="stov-bars"><div class="bar hp" style="--c:var(--hp)"><i style="width:${hpP}%"></i><span>HP ${R(m.x.hp)}/${m.d.maxhp} (${R(hpP)}%)</span></div><div class="bar sp" style="--c:var(--sp)"><i style="width:${spP}%"></i><span>SP ${R(m.x.sp)}/${m.d.maxsp} (${R(spP)}%)</span></div></div>
     ${rows}</section>`}).join('')+`</div>`;
   return h},
@@ -835,9 +849,9 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
     <div class="row" style="border-bottom:0;padding-bottom:0"><div class="g"><b>重新開始</b><br><small>刪除這個瀏覽器裡的角色與進度。</small></div>${B('wipe',resetArm?'再按一次就會刪除':'刪掉角色、從頭來過','',false,'btn')}</div>
    </section>
   </div>`},
- help(){return`<a class="btn pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:10px" href="https://claude.ai/artifact/P6bonLoP7ze4c1bvt3vf87" target="_blank" rel="noopener">開啟晨鐘地誌，查魔物、掉落與裝備資料</a><p class="sub">單機原型（版本 ${GAME_VER}）：世界觀、怪物與數值皆為原創範例，進度只存在這個瀏覽器裡。</p><h3>怎麼玩</h3><p>按「出發冒險」（或在「獵場」挑好地方後按「出發並開始冒險」）後，角色和隊友會自動找怪、施放技能、撿東西。你要做的是：分配屬性點、學技能、換裝備、強化、雇用傭兵、挑獵場。沒有每日任務，也沒有非做不可的事，想掛多久、掛在哪裡都由你決定。關掉網頁再回來，會依離開的時間補算最多 24 小時的離線收益，一進遊戲就會列出這段時間的稀有物、經驗值和銀鐘幣收入。</p>
+ help(){return`<a class="btn pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:10px" href="https://claude.ai/artifact/P6bonLoP7ze4c1bvt3vf87" target="_blank" rel="noopener">開啟晨鐘地誌，查魔物、掉落與裝備資料</a><p class="sub">單機原型（版本 ${GAME_VER}）：世界觀、怪物與數值皆為原創範例，進度只存在這個瀏覽器裡。</p>${newsHTML()}<h3>怎麼玩</h3><p>按「出發冒險」（或在「獵場」挑好地方後按「出發並開始冒險」）後，角色和隊友會自動找怪、施放技能、撿東西。你要做的是：分配屬性點、學技能、換裝備、強化、雇用傭兵、挑獵場。沒有每日任務，也沒有非做不可的事，想掛多久、掛在哪裡都由你決定。關掉網頁再回來，會依離開的時間補算最多 24 小時的離線收益，一進遊戲就會列出這段時間的稀有物、經驗值和銀鐘幣收入。</p>
   <h3>獵場與移動</h3><p class="sub">每張獵場都是你和隊友專屬的，不會有其他冒險者來搶怪；只有城市是大家共用的。怪物被打倒後約 8～14 秒會在遠一點的地方重生，新怪常生在別隻怪旁邊。角色在地圖上移動：冒險時自動走向最近的怪物（「獵場」裡設成不打的會略過），主動怪看到隊伍就會衝過來（新手地圖 5 格，Lv 40 起 9 格，中間有障礙就看不到）。暫停冒險時，左鍵點地圖或小地圖移動，點怪物上前攻擊，走到地圖邊緣的傳送點（綠色菱形）換地圖，方向鍵可以逐格移動。只要人在城裡，隨時都能使用市集、鍛造和倉庫，點地圖上的 NPC（金色圓點）也能打開。小地圖可以放大或收合。</p>
-  <h3>成群的魔物</h3><p class="sub">被波及卻沒倒下的魔物、附近的主動魔物（包含被打鬥驚動的主動魔物），都會圍上來一起攻擊；非主動魔物若沒受到波及或攻擊不會主動出手。圍攻的數量<b>沒有上限</b>，動靜越大引來越多，${PK_RIOT} 隻以上就是<b>魔物爆走</b>：畫面最多畫出 4 隻，實際數量看上方的文字。圍上來的每一隻，攻擊只有正面那隻的 ${R(PK_ATK*100)}%（帶傭兵時 ${R(PK_ATKM*100)}%）。圍上來的擠在一起，比較容易被範圍技能波及；打倒眼前這隻後，會先對付牠們。受了傷的會一直追打，要全部打完隊伍才會坐下休息；首領戰只會有牠召來的手下，試煉塔不會有。後排被普通攻擊盯上時，站在 1 號位的劍士有機會搶上前擋下。隊伍陣型（1～5 號位）中前排與近戰會主動上前接敵，後排遠程則在進入射程後留在後方輸出。</p>
+  <h3>成群的魔物</h3><p class="sub">被波及卻沒倒下的魔物、附近的主動魔物（包含被打鬥驚動的主動魔物），都會圍上來一起攻擊；非主動魔物若沒受到波及或攻擊不會主動出手。圍攻的數量<b>沒有上限</b>，動靜越大引來越多，${PK_RIOT} 隻以上就是<b>魔物爆走</b>：畫面最多畫出 4 隻，實際數量看戰鬥畫面上的「另有幾隻圍攻」。圍上來的每一隻，攻擊只有正面那隻的 ${R(PK_ATK*100)}%（帶傭兵時 ${R(PK_ATKM*100)}%）。圍上來的擠在一起，比較容易被範圍技能波及；打倒眼前這隻後，會先對付牠們。受了傷的會一直追打，要全部打完隊伍才會坐下休息；首領戰只會有牠召來的手下，試煉塔不會有。後排被普通攻擊盯上時，站在 1 號位的劍士有機會搶上前擋下。隊伍陣型（1～5 號位）中前排與近戰會主動上前接敵，後排遠程則在進入射程後留在後方輸出。</p>
   <h3>減益</h3><p class="sub">Lv ${AIL_LV} 以上的一般魔物和菁英，打中時有 ${R(AIL_P*100)}%（菁英 ${R(AIL_PE*100)}%）的機率附帶減益：${Object.values(AIL).map(a=>`<b>${a.n}</b>（${a.d}，${a.t} 秒）`).join('、')}。蛇、菇、植物和有毒的蟲會讓人中毒；甲殼類、石像和甲蟲會破甲；其他水屬性魔物會緩速。首領的專屬招式也會施加各種減益與抽魔；試煉塔守衛不會放。重複中同一種只會延長時間；回城治療或輔助淨化後解除。身上有哪些增益和減益，看「隊伍」欄每個人的圖示，紅框的是減益。</p>
   <h3>範圍攻擊與連殺</h3><p class="sub">各職業都有各自的範圍技能（說明裡寫著「波及 2 格內其他怪物」），其中星咒術士專精五屬性範圍魔法（射程 5 格，單體魔法射程 6 格且不再外溢）。攻擊魔法在吟唱中被打到，有 ${R(MGK.brk*100)}% 機率<b>整招中斷</b>並損失一半 SP，接下來 ${MGK.wait} 秒不會再用範圍魔法；其餘情況會延後詠唱進度。護盾完全擋下時不受影響，達成無詠唱就不會被打斷，所以法師適合搭配前排、護盾，或施放<b>「法力護體」</b>用 SP 抵掉一部分傷害。周圍的怪物血量被打光就會<b>直接掃倒</b>，經驗、掉落和圖鑑都照算。${CB_GAP} 秒內接著打倒下一隻會累積<b>連殺</b>，數字顯示在戰鬥畫面右下角，最高紀錄在「戰績」。連殺還會累積<b>氣勢</b>：在「技能 → 連殺氣勢」從六種加成選一種（疾風、破陣、會心、詠嘆、堅守、尋寶），連殺到 ${MOM_T.join('、')} 各升一階，中斷就重新累積。連殺次數全隊一起算，每個人各選一種氣勢、只加在自己身上；傭兵沒有尋寶，因為掉落都算主角的。想多吃範圍傷害，可以到「獵場」把「先找哪一隻」改成「怪堆優先」。</p>
   <h3>獵場特色與等級差</h3><p class="sub">部分獵場有特色：<b>群聚</b>（怪多、血少，單隻經驗較低，適合範圍攻擊）、<b>菁英巢穴</b>（菁英多，適合單體爆發）、<b>險地</b>（怪物更兇，但經驗與掉寶更多，適合耐打的角色）。打比自己高級的怪，經驗最多 1.75 倍、掉寶最多 1.45 倍，但怪物命中更高、傷害最多 2.2 倍；打比自己低 6 級以上的怪，經驗會打折。</p>
@@ -874,7 +888,7 @@ function openP(p,opts){allNote=null;cxRes=null;cleanArm='';salvArm='';if(p==='in
  eqMsg='';P=p;CMP=null;cmpDraw();openN++;resetArm=false;impArm=false;
  parkMap();
  $('dt').textContent=p==='shop'&&inCity()?mkName(S.map):PN[p];
- $('db').innerHTML=PANELS[p]();$('ov').hidden=false;syncMapHost();syncNavActive();$('dx').focus();
+ $('db').innerHTML=PANELS[p]();$('ov').hidden=false;npcTalk(p);syncMapHost();syncNavActive();$('dx').focus();
 }
 // 重畫視窗內容時，讓正在按的按鈕（或畫面上第一張卡片）停在原來的位置，不要滑動
 const PT_BTN=new Set(['hair','skinc','skdec','stat','statDec']),PT_BAR=new Set(['skUndo','skAuto','skOK','statUndo','statAuto','statOK','refresh']);
@@ -967,6 +981,7 @@ function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(
  case'oldgo':{const sv=k==='salv',L=storOld(),sg=(sv?'salv':'sell')+oldSig(L);if(!L.length||!svcOK(sv?'smith':'shop'))break;if(cleanArm!==sg){cleanArm=sg;break}cleanArm='';if(IFV['eq.st']==='old')delete IFV['eq.st'];
   if(sv){const o=salvage(L.map(x=>[x,S.stor[x]]),S.stor);log('sys',`分解了倉庫裡 ${o.n} 件過時的裝備，得到 ${gotTxt(o.got)}。`);break}
   let c=0,zz=0;for(const x of L){const q=S.stor[x];c+=q;zz+=IT(x).price*q;sold(x,q,IT(x).price*q);delete S.stor[x]}log('sys',`賣掉倉庫裡 ${c} 件過時的裝備，進帳 ${zz.toLocaleString()} 銀鐘幣。`);break}
+case'npc':npcOpen(k);return;
  case'dfxtry':dropTry();break;
  case'recgo':recSet();log('sys','整理規則改成：精工看詞條，極品以上存倉。',1);toast('已套用建議規則，下次回城生效');break;
  case'recno':S.recNo=1;break;
@@ -1024,6 +1039,7 @@ function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(
  case'buy':{if(!svcOK('shop'))break;const it=ITEMS[k];{const rm=buyRoom(it.w,1);if(rm<n){n=rm;toast(rm?`背不動那麼多，只買了 ${rm} 個`:'背不動了，先整理行囊再買')}}n=Math.min(n,F(S.zeny/it.buy));if(n>0){bought(k,n,n*it.buy);addItem(k,n);log('sys',`買進 ${it.n} ×${n}，付了 ${(n*it.buy).toLocaleString()} 銀鐘幣。`)}break}
  case'sellmats':{if(!svcOK('shop'))break;let c=0,zz=0;for(const i in S.inv)if(IT(i).t==='mat'&&!IT(i).rare&&!S.lock[i]){const q=Math.max(0,S.inv[i]-irKeep(i));if(q){c+=q;zz+=ITEMS[i].price*q;sold(i,q,ITEMS[i].price*q);addItem(i,-q)}}if(c)log('sys',`把 ${c} 件材料賣給商人，進帳 ${zz.toLocaleString()} 銀鐘幣。`);break}
  case'sell':if(has(k)&&!S.lock[k]&&svcOK('shop')){const c=Math.min(n||1,S.inv[k]);addItem(k,-c);sold(k,c,IT(k).price*c);log('sys',`${nm(k)}${c>1?` ×${c}`:''}賣了 ${(IT(k).price*c).toLocaleString()} 銀鐘幣。`)}break;
+ case'bigsc':S.ui.scBig=!S.ui.scBig;scBig();break;
  case'sit':if(S.running||A.ph!=='idle')break;S.sitIdle=!S.sitIdle;if(S.sitIdle){A.walk=[];A.walkPortal=null;A.mvG=null}log('sys',S.sitIdle?`${S.name}席地而坐，慢慢恢復體力。`:`${S.name}站了起來。`);break;
  case'town':if(!inCity()&&!busy()){if(S.running)stopRun('收手不打了，準備回城。');travel(retCity())}break;
  case'city':if(!CITY(k)||busy()||S.map===k)break;if(S.running)stopRun(`前往${MAPS[k].n}。`);travel(k);break;
@@ -1050,12 +1066,12 @@ function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(
  case'smcsub':if(k==='salv'||k==='craft')smCraftSub=k;break;
  case'smckind':if(['all','item','eq'].includes(k))smCraftKind=k;break;
  case'smeqclr':smEqCls='';smEqSlot='';smEqLv='';break;
- case'salvqgo':{if(!svcOK('smith'))break;const pk=salvPick(),sg=salvSig(pk);if(!pk.length)break;if(salvArm!==sg){salvArm=sg;break}salvArm='';const l=pk.map(x=>[x,S.inv[x]]),o=salvage(l);if(o.n){log('sys',`批次分解了 ${o.n} 件裝備，得到 ${gotTxt(o.got)}，已存進倉庫。`);if(invSel&&!S.inv[invSel.k])invSel=null}break}
+ case'salvqgo':{if(!svcOK('smith'))break;const pk=salvPick(),sg=salvSig(pk);if(!pk.length)break;if(salvArm!==sg){salvArm=sg;break}salvArm='';const l=pk.map(x=>[x,S.inv[x]]),o=salvage(l);if(o.n){smFxSalv(l[0][0],o);log('sys',`批次分解了 ${o.n} 件裝備，得到 ${gotTxt(o.got)}，已存進倉庫。`);if(invSel&&!S.inv[invSel.k])invSel=null}break}
  case'craft':doCraft(k,n);break;
  case'enchant':doEnchant(k,n);break;
  case'reforge':doReforge(k);break;
  case'rflock':rfToggle(k,n);break;
- case'salv':case'salvall':{if(!svcOK('smith'))break;const l=a==='salv'?(S.inv[k]&&!S.lock[k]?[[k,S.inv[k]]]:[]):salvList().filter(x=>qOf(x)<=1&&!refKeep(x)).map(x=>[x,S.inv[x]]),o=salvage(l);if(o.n){log('sys',`分解了 ${o.n} 件裝備，得到 ${gotTxt(o.got)}，已存進倉庫。`);if(invSel&&!S.inv[invSel.k])invSel=null}break}
+ case'salv':case'salvall':{if(!svcOK('smith'))break;const l=a==='salv'?(S.inv[k]&&!S.lock[k]?[[k,S.inv[k]]]:[]):salvList().filter(x=>qOf(x)<=1&&!refKeep(x)).map(x=>[x,S.inv[x]]),o=salvage(l);if(o.n){smFxSalv(l[0][0],o);log('sys',`分解了 ${o.n} 件裝備，得到 ${gotTxt(o.got)}，已存進倉庫。`);if(invSel&&!S.inv[invSel.k])invSel=null}break}
  case'afw':{const L=[...afList()],i=L.indexOf(k);if(i>=0){if(L.length>1)L.splice(i,1)}else if(AFF[k])L.push(k);S.set.afW=L;S.curP=null;break}
  case'afrec':S.set.afW=[];S.curP=null;break;
  case'upq':doUpQ(k);break;

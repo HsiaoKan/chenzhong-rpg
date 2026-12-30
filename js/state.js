@@ -71,7 +71,7 @@ function migrate(){
  if(!S.pt)S.party=mcActive();
  S.form=Array.isArray(S.form)?S.form:['me'];
  S.pt=S.pt||null;S.ibuf=S.ibuf||{};S.reb=S.reb||0;S.tw=S.tw||{best:0};S.loadout=S.loadout||{};S.builds=S.builds||[null,null,null];S.bbk=S.bbk||null;S.codex=S.codex||{};S.cards=S.cards||{};CBX=null;S.ptApp=S.ptApp||null;S.stor=S.stor||{};delete S.lvw;S.lock=S.lock||{};S.newIt=S.newIt||{};S.set=cleanSet({...DEF_SET,...S.set});S.prof=S.prof||[];for(let i=0;i<PROF_N;i++){const p=S.prof[i];S.prof[i]=p&&p.set?{...p,n:String(p.n||`設定檔 ${i+1}`).slice(0,12),set:cleanSet(p.set)}:null}S.mst=S.mst||{};S.snap=S.snap&&typeof S.snap==='object'&&!Array.isArray(S.snap)?S.snap:{};S.irule=S.irule||{};S.ikeep=S.ikeep||{};S.st={...newSt(),...S.st};delete S.st.sk;S.buffs=S.buffs||{};S.adv=!!S.adv;S.gt=S.gt||0;S.bossT=S.bossT||{};
- S.party=S.party||[];S.pbuffs=S.pbuffs||{};S.ui={mini:true,big:false,names:true,mapOpen:false,...S.ui};for(const c of S.party){c.buffs=c.buffs||{};if(!SEX[c.g])c.g=NAMES_M.includes(c.name)?'m':'f'}
+ S.party=S.party||[];S.pbuffs=S.pbuffs||{};S.ui={mini:true,big:false,scBig:true,names:true,mapOpen:false,...S.ui};for(const c of S.party){c.buffs=c.buffs||{};if(!SEX[c.g])c.g=NAMES_M.includes(c.name)?'m':'f'}
  if(!SEX[S.g])S.g='f';syncParty();formSync();
  if(S.adv&&!S.route){S.route=DEF_ROUTE[S.cls];S.freeRespec=true}
  for(const k in S.buffs)if(!SK[k])delete S.buffs[k];

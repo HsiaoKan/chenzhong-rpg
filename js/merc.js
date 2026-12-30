@@ -14,6 +14,8 @@ function formSync(){if(!S)return[];const act=['me',...squad().map(c=>c.id)],set=
 const formOrder=()=>formSync().map(byId).filter(Boolean);
 const formSlot=x=>{if(!S||allies().length<=1)return 0;const id=x&&(x.mc||x.comp)?x.id:'me';const f=Array.isArray(S.form)&&S.form.length===allies().length?S.form:formSync();const i=f.indexOf(id);return i>=0?i:0};
 const formThr=ch=>!S||allies().length<=1?1:FORM_THR[clamp(formSlot(ch),0,FORM_THR.length-1)];
+// 照站位排序：1 號位（最前面）在最上面
+const formSort=(L,f)=>{const o=formOrder();return L.sort((a,b)=>o.indexOf(f(a))-o.indexOf(f(b)))};
 function formMove(id,d){const f=formSync(),i=f.indexOf(id),j=i+d;if(i<0||j<0||j>=f.length)return false;[f[i],f[j]]=[f[j],f[i]];S.form=f;return true}
 const MC_KEYS=['name','g','hair','helm','cls','adv','route','blv','bexp','jlv','jexp','hp','sp','stats','pts','skp','skills','eq','buffs','set','freeRespec','advT','comp','mc','tg','curP','rf','prof','ail'],MC_SET=new Set(MC_KEYS);
 // 帶傭兵時：每多一人，總經驗 +100%（所以均分時每個人都拿到和單人一樣多）；怪物每多一人多的血量（mcHp），低等 +10%，Lv 34 起約 +72%；Lv 40 以上人越多加得越重；傭兵造成的傷害倍率（Lv 50 起和一般隊員一樣是 85%）

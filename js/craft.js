@@ -58,8 +58,8 @@ const smBare=()=>{const c=whoC();return c&&!Object.values(c.eq).some(Boolean)?`<
 // 強化保護、附魔、重鑄、升品質的實際動作（由 act 呼叫）
 function doCraft(k,n){const r=rcpOf(k);if(!r||!svcOK('smith'))return;n=Math.max(1,Math.min(n||1,r.eq?1:99));if(!canCraft(r,n))return;
  pay('製作物品',r.z*n,n);for(const m in r.m)takeMat(m,r.m[m]*n);
- if(r.eq){const key=rollEq(r.id,'e');addItem(key);S.newIt[key]=1;log('sys',`✦ 鍛造師敲敲打打，做出了${qTag(key)}${nm(key)}！`,1)}
- else{const q=n*(r.qty||1);addItem(r.id,q);log('sys',`做出了 ${ITEMS[r.id].n} ×${q}。`)}}
+ if(r.eq){const key=rollEq(r.id,'e');addItem(key);S.newIt[key]=1;smFxMake(k,key,1);log('sys',`✦ 鍛造師敲敲打打，做出了${qTag(key)}${nm(key)}！`,1)}
+ else{const q=n*(r.qty||1);addItem(r.id,q);smFxMake(k,r.id,q);log('sys',`做出了 ${ITEMS[r.id].n} ×${q}。`)}}
 function doEnchant(slot,st){const k=S.eq[slot],I=ITEMS[st];if(!k||!I||!I.en||!(own(st)>0)||!svcOK('smith'))return;const fee=(IT(k).lv||1)*100;if(S.zeny<fee)return;
  const g=gclone(k);g.el=I.en;pay('附魔',fee);takeMat(st,1);S.eq[slot]=buildKey(g,rf(k));log('sys',`✦ 附魔石化成一道光沒入${whoT()}${IT(k).n}，它現在帶有${I.en}屬性了。`,1)}
 // 重鑄時鎖定的詞條：每鎖一條，重鑄粉加倍、手續費多一份；至少要留一條沒鎖
@@ -128,7 +128,7 @@ function eqMatchFilter(it,cls,slot,lv){
 }
 const matLk=(k,label)=>`<button type="button" class="matlk" data-drop="${k}" title="點擊查看「${ITEMS[k]?ITEMS[k].n:label}」掉落與取得來源">${label||ITEMS[k].n}</button>`;
 const matTxt=r=>Object.entries(r.m).map(([k,v])=>`<span class="${own(k)>=v?'':'warnt'}">${matLk(k)} ${own(k)}/${v}</span>`).join('、')+`・${r.z.toLocaleString()} 銀鐘幣`;
-function smithTabs(){return`<div class="ctabs wrapt" role="tablist">${SM_TABS.map(([k,t])=>`<button type="button" class="chip" aria-pressed="${smTab===k}" data-a="stab" data-k="${k}">${t}</button>`).join('')}</div>`}
+function smithTabs(){sfPre();return`<div class="ctabs wrapt" role="tablist">${SM_TABS.map(([k,t])=>`<button type="button" class="chip" aria-pressed="${smTab===k}" data-a="stab" data-k="${k}">${t}</button>`).join('')}</div>`}
 
 function smithGearHTML(ok){
  if(!S.eq[smSlot])smSlot=SM_SLOTS.find(s=>S.eq[s])||'rh';

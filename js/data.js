@@ -372,7 +372,10 @@ function mapRisk(id){const ft=mft(id),off=S.wl[id]||[],on=MAPS[id].m.filter(k=>!
 const RISK_NO=2,RISK_HARD=1;   // 每隻平均掉超過 2 條血的地圖會常倒下；超過 1 條血就要常常坐下休息
 // 練功效率：每隻的經驗 ÷ 每隻花的時間（找怪、打倒、回血）。三個係數照實測擊殺數校正，Lv 30 以前怪少又沒有範圍技能，Lv 50 後慢慢變成看回血
 const EFF_K={mg:[[1,.9,12],[2.5,.4,3]],x:[[1,.9,12],[3,.2,8]]};
-const mEff=id=>{const M=MAPS[id].m,k=mapRisk(id),[a,b]=EFF_K[S.cls]||EFF_K.x,u=clamp((S.blv-30)/20,0,1),w=a.map((v,i)=>v+(b[i]-v)*u);return M.reduce((q,m)=>q+mEXP(MON[m].lv)*lvMul(MON[m].lv),0)/M.length*(mft(id).exp||1)/(w[0]+w[1]*k.t+w[2]*k.r)*(k.r>=RISK_HARD?.55:1)};   // 打起來吃力的再打折，免得經驗高就排第一
+// Lv 25 以前另外照實跑結果校正（三個職業、12 個等級、每張獵場都跑過）：回血的時間比打倒的時間重要；法師 Lv 16 前被打斷要停很久，Lv 20 後好很多。Lv 25～30 慢慢接回上面的係數
+const effW=()=>{const L=S.blv,[a,b]=EFF_K[S.cls]||EFF_K.x,u=clamp((L-30)/20,0,1),w=a.map((v,i)=>v+(b[i]-v)*u),z=clamp((L-25)/5,0,1);if(z>=1)return[...w,.55];
+ const q=clamp((L-16)/4,0,1),lo=S.cls==='mg'?[1,.1+.1*q,20-18*q]:[1,.1,12];return[...w.map((v,i)=>lo[i]+(v-lo[i])*z),1-.45*z]};
+const mEff=id=>{const M=MAPS[id].m,k=mapRisk(id),w=effW();return M.reduce((q,m)=>q+mEXP(MON[m].lv)*lvMul(MON[m].lv),0)/M.length*(mft(id).exp||1)/(w[0]+w[1]*k.t+w[2]*k.r)*(k.r>=RISK_HARD?w[3]:1)};   // 打起來吃力的再打折，免得經驗高就排第一
 function mDiff(id){const o=mDiff0(id);if(o.n!=='適合'&&o.n!=='偏難')return o;const r=mapRisk(id).r;
  if(r>=RISK_NO)return{n:'還太早',c:'ag',d:`等級差不多到了，但以現在的裝備和點數還打不太過，很容易倒下。${S.pts>0&&S.set.agStat==='off'?`先把剩下的 ${S.pts} 點屬性配完，`:'先換好一點的裝備、多升幾級，'}或找隊友一起來。`};
  if(r>=RISK_HARD&&o.n==='適合')return{n:'偏難',c:'gd',d:'等級剛好，但以現在的裝備和點數打起來吃力，會常常要坐下休息，記得帶夠藥水。'};
@@ -626,7 +629,10 @@ function eqGainOf(ch,k){const it=IT(k);if(it.t!=='eq')return 0;if(it.cls&&it.cls
 const mcUse=k=>S.mcs.length>0&&upAny(k),junk=()=>junk0().filter(k=>!mcUse(k));
 const junk0=()=>Object.keys(S.inv).filter(k=>IT(k).t==='eq'&&!IT(k).uniq&&!S.lock[k]&&!loIn(k)&&!gi(k).cards.length&&!(S.set.keepRef&&rf(k)>0)&&eqGain(k)<=0);
 const CROWN='<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 18L2 7l5.5 4L12 4l4.5 7L22 7l-1 11z"/></svg>';
-const clsBadge=cls=>`<span class="cbd" style="--c:${CLS[cls].coat}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IG[{sw:'sword',mg:'staff',ar:'bow'}[cls]]}</svg></span>`;
+// 職業徽章與狀態圖示：技能圖示/職業狀態.webp，每排 6 格。0～2 一轉、3～11 二轉（坦克、輸出、輔助）、12 起是狀態與六種氣勢
+const JIC={mom:12,life:13,splash:14,atk:15,ctr:16,refl:17,gale:18,break:19,crit:20,chant:21,guard:22,loot:23};
+const jPos=i=>`background-position:${i%6*20}% ${F(i/6)/3*100}%`,jIc=(k,c='bfm')=>`<span class="${c} jic" style="${jPos(JIC[k])}" aria-hidden="true"></span>`;
+const clsBadge=(cls,x)=>{const c={sw:0,mg:1,ar:2}[cls],r=x&&x.adv?{tank:0,dps:1,sup:2}[x.route]:null;return`<span class="cbd jic" style="${jPos(r==null?c:3+c*3+r)}" title="${r==null?CLS[cls].n:rName(cls,x.route)}" aria-hidden="true"></span>`};
 const LOCKI='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // 倉庫：每座城市都能存取（各城共用同一個倉庫）；不佔負重、不會被自動賣掉；每種物品占一格
 const STOR_CAP=300,storUsed=()=>Object.keys(S.stor).length;
@@ -697,7 +703,7 @@ const EXP_J2=[9430000, 9770000, 10200000, 10500000, 10900000, 11400000, 11800000
 // 等級上限：補充包擴充時改 LV_CAP，並在 EXP_B 後面補上新等級的經驗值（還沒補的等級先用最後一級每級 ×1.06 暫代）
 const LV_CAP=99;
 // 版本：存檔格式改變時 SAVE_V +1，並在 ui.js 的 MIGR 加一段轉換；GAME_VER 只用來顯示
-const GAME_VER='1.0.3',SAVE_V=16;
+const GAME_VER='1.1.2',SAVE_V=16;
 const bNext=(lv,reb)=>{const base=lv<=EXP_B.length?EXP_B[Math.max(1,lv)-1]:R(EXP_B[EXP_B.length-1]*1.06**(lv-EXP_B.length));return base};
 const hitsOf=(sk,lv)=>typeof sk.hits==='function'?sk.hits(lv):(sk.hits||1);
 const skMul=(sk,lv)=>sk.m[0]+sk.m[1]*lv, skSP=(sk,lv)=>R(sk.sp[0]+sk.sp[1]*lv);

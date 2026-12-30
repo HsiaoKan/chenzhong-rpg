@@ -424,7 +424,7 @@ function auSkillHTML(ck){const s=S.set,on=s.skMode==='list',my=Object.keys(SK).f
  return h}
 // 連殺氣勢的選擇卡
 function momHTML(){const k=momK();return`<section class="scard wide momc"><h3><span aria-hidden="true">✦</span>連殺氣勢</h3><p class="sub">${CB_GAP} 秒內接著打倒下一隻就會累積連殺。連殺到 ${MOM_T.join('、')} 各升一階，每階給四分之一的效果；坐下休息或回城太久會中斷。隨時可以換。${S.mc?'連殺次數全隊一起算，這裡選的氣勢只加在他自己身上。':S.mcs.length?'連殺次數全隊一起算，氣勢只加在自己身上；傭兵的氣勢在上面切換成他之後選。':''}</p>
-  <div class="htgt" role="group" aria-label="連殺氣勢">${Object.entries(MOM).filter(([id])=>momOK(S,id)).map(([id,m])=>`<button type="button" data-a="au" data-k="set" data-m="mom=${id}" aria-pressed="${k===id}"><b>${m.n}<i>${m.who}</i></b><small>滿階：${m.t(1)}</small></button>`).join('')}</div></section>`}
+  <div class="htgt" role="group" aria-label="連殺氣勢">${Object.entries(MOM).filter(([id])=>momOK(S,id)).map(([id,m])=>`<button type="button" data-a="au" data-k="set" data-m="mom=${id}" aria-pressed="${k===id}">${jIc(id,'mic2')}<b>${m.n}<i>${m.who}</i></b><small>滿階：${m.t(1)}</small></button>`).join('')}</div></section>`}
 function auSupHTML(ck){const s=S.set,L=s.sup,city=svcCity(),add=Object.keys(ITEMS).filter(k=>supOK(k)&&!L.some(r=>r.k===k)),w=R(L.reduce((a,r)=>a+(supOn(r.k)?r.to*ITEMS[r.k].w:0),0)/der().cap*100);
  const note=k=>!supOn(k)?'▲ 上面取消了自動使用，所以不會補':!supSold(k,city)?`▲ ${MAPS[city].n}沒有賣，只有${Object.values(REGIONS).filter(r=>r.shop.includes(k)).map(r=>MAPS[r.city].n).join('、')}買得到`:'';
  return`<section class="scard"><h3><span aria-hidden="true">✚</span>補給</h3>${ck('supBack','物品不夠時自動回城補給','關掉後不會為了補給專程回城；因為其他原因回到城裡時，還是會順便補貨')}
