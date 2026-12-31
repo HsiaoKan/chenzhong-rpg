@@ -65,7 +65,7 @@ let rebArm=false;
 function rebGear(eq){for(const s in eq){const k=eq[s];if(!k||needLv(k)<=1)continue;if(storUsed()<storCap()||S.stor[k])S.stor[k]=(S.stor[k]||0)+1;else{addItem(k);S.lock[k]=1}eq[s]=null}}
 function doRebirth(){if(!rebOK())return;
  if(A&&A.tw)towerEnd('轉生中斷挑戰');
- S.bbk=null;if(S.loadout)delete S.loadout['#bk'];S.curB=null;S.running=false;
+ dspStop('主角轉生');S.bbk=null;if(S.loadout)delete S.loadout['#bk'];S.curB=null;S.running=false;
  S.reb=(S.reb||0)+1;const c=CLS[S.cls];
  rebGear(S.eq);for(const m of S.mcs)mcRebirth(m);
  S.snap={};S.bossH={};if(typeof snapReset==='function')snapReset();

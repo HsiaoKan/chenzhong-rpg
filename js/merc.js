@@ -17,7 +17,7 @@ const formThr=ch=>!S||allies().length<=1?1:FORM_THR[clamp(formSlot(ch),0,FORM_TH
 // 照站位排序：1 號位（最前面）在最上面
 const formSort=(L,f)=>{const o=formOrder();return L.sort((a,b)=>o.indexOf(f(a))-o.indexOf(f(b)))};
 function formMove(id,d){const f=formSync(),i=f.indexOf(id),j=i+d;if(i<0||j<0||j>=f.length)return false;[f[i],f[j]]=[f[j],f[i]];S.form=f;return true}
-const MC_KEYS=['name','g','hair','helm','cls','adv','route','blv','bexp','jlv','jexp','hp','sp','stats','pts','skp','skills','eq','buffs','set','freeRespec','advT','comp','mc','tg','curP','rf','prof','ail'],MC_SET=new Set(MC_KEYS);
+const MC_KEYS=['name','g','hair','helm','cls','adv','route','blv','bexp','jlv','jexp','hp','sp','stats','pts','skp','skills','eq','buffs','set','freeRespec','advT','comp','mc','tg','curP','rf','prof','ail','goal'],MC_SET=new Set(MC_KEYS);
 // 帶傭兵時：每多一人，總經驗 +100%（所以均分時每個人都拿到和單人一樣多）；怪物每多一人多的血量（mcHp），低等 +10%，Lv 34 起約 +72%；Lv 40 以上人越多加得越重；傭兵造成的傷害倍率（Lv 50 起和一般隊員一樣是 85%）
 const MC_EXP=1,mcHp=(lv,n)=>{const r=clamp((lv-40)/35,0,1);return MC_HPL(lv)*(1+.3*r*(n-2))};
 const MC_HPL=lvT([[18,.1],[34,.72],[55,.78],[75,1.05],[95,1.35]]);
@@ -41,7 +41,7 @@ const whoC=()=>WHO&&WHO!=='_merc'?mcById(WHO)||(WHO='',null):null,WHO_P=new Set(
 const mcView=()=>WHO_P.has(P)?whoC():null;
 let pendId=null;   // 畫面上暫配的點數屬於哪位傭兵；null 是主角
 // 可以出戰的人：等級不能比主角高（主角轉生後，等級高的先待命），再依名冊順序取到名額滿為止
-const mcActive=()=>(S.mcs||[]).filter(c=>c.on&&c.blv<=S.blv).slice(0,mcSlots());
+const mcActive=()=>(S.mcs||[]).filter(c=>c.on&&c.blv<=S.blv&&!dspIn(c)).slice(0,mcSlots());
 const setOf=x=>x===S?S.set:x.mc?x.set:null;
 const mcJMax=c=>c.adv?70:50,mcJNext=c=>{const t=c.adv?EXP_J2:EXP_J1;return t[clamp(c.jlv,1,t.length)-1]};
 // ── 裝備：玩家給的裝備優先；沒給的部位，傭兵穿自己的基本裝備（隨等級換新，解雇時帶走） ──
@@ -52,8 +52,8 @@ function mcBase(cls,route,lv,oneHand){const key=`${cls}|${route}|${lv}|${oneHand
 function mcEq(c){const g=c.eq,e={...mcBase(c.cls,c.route,c.blv,!!g.lh&&!g.rh)};for(const s in g)if(g[s])e[s]=g[s];if(two(e.rh))e.lh=null;return e}
 const eqOf=ch=>ch.mc?mcEq(ch):ch.eq;
 // ── 暫時以傭兵的身分執行 f ──
-function asMerc(c,f){const S0=S,O={...S0};for(const k of MC_KEYS)if(k in c)O[k]=c[k];else delete O[k];O.id=c.id;O.bbk=null;O.st={who:{me:((S0.st||{}).who||{})[c.id]||newWho()},dmg:0};S=O;
- try{return f()}finally{S=S0;for(const k in O)if(MC_SET.has(k))c[k]=O[k];else if(k!=='bbk'&&k!=='st'&&k!=='id')S0[k]=O[k];for(const k of MC_KEYS)if(!(k in O))delete c[k];c.lv=c.blv}}
+function asMerc(c,f){const S0=S,O={...S0};for(const k of MC_KEYS)if(k in c)O[k]=c[k];else delete O[k];O.id=c.id;O.bbk=null;O.st={who:{me:((S0.st||{}).who||{})[c.id]||newWho()},dmg:0};const g0=S0g;S0g=S0g||S0;S=O;
+ try{return f()}finally{S=S0;S0g=g0;for(const k in O)if(MC_SET.has(k))c[k]=O[k];else if(k!=='bbk'&&k!=='st'&&k!=='id')S0[k]=O[k];for(const k of MC_KEYS)if(!(k in O))delete c[k];c.lv=c.blv}}
 // 引擎替傭兵自動配點、學技能：不動到玩家正在畫面上暫配的點數
 function mcGrow(c){if(mcView()===c&&(hasPend()||spSum()))return;const p=PEND,s=SPEND,P0=P;P=null;PEND={};SPEND={};try{asMerc(c,auGrow0)}finally{PEND=p;SPEND=s;P=P0}}
 // 新傭兵：屬性點和技能點都留著給玩家自己分配。auto=true 時直接照派系配好（只有測試用）
@@ -69,9 +69,9 @@ function mcHire(cls,g,route,lv,name){lv=clamp(F(+lv)||1,1,LV_CAP);if(!CLS[cls]||
  const c=mcNew(cls,g,route,lv,(name||'').trim().slice(0,8)||mcNames(g)[0]||'傭兵');c.on=mcActive().length<mcSlots();mcCopySet(c.set);S.mcs.push(c);syncParty();
  log('party',`${c.name}（Lv ${c.blv} ${mcCn(c)}）簽下契約，${c.on?'成了隊伍的一員':'先在城裡待命'}。雇用費 ${z.toLocaleString()} 銀鐘幣。`,1);return c}
 const mcCn=c=>c.adv?rName(c.cls,c.route):CLS[c.cls].n;
-function mcFire(id){const c=mcById(id);if(!c)return;{const w=(S.st.who||{})[id];if(w)w.n=c.name}const back=[];for(const s in c.eq)if(c.eq[s]){addItem(c.eq[s]);back.push(nm(c.eq[s]));c.eq[s]=null}
+function mcFire(id){const c=mcById(id);if(!c)return;dspLeave(id);{const w=(S.st.who||{})[id];if(w)w.n=c.name}const back=[];for(const s in c.eq)if(c.eq[s]){addItem(c.eq[s]);back.push(nm(c.eq[s]));c.eq[s]=null}
  S.mcs=S.mcs.filter(x=>x!==c);syncParty();log('party',`${c.name}揮手道別，契約到此為止。${back.length?`借給${c.name}的裝備都還回來了：${back.join('、')}。`:''}`,1)}
-function mcToggle(id){const c=mcById(id);if(!c)return;if(c.on)c.on=false;else{if(mcActive().length>=mcSlots()&&c.blv<=S.blv){emit('toast',`現在最多同時帶 ${mcSlots()} 名傭兵，先讓一位待命`);return}c.on=true}
+function mcToggle(id){const c=mcById(id);if(!c)return;if(dspIn(c)){emit('toast',`${c.name}正在派遣中，先召回派遣隊`);return}if(c.on)c.on=false;else{if(mcActive().length>=mcSlots()&&c.blv<=S.blv){emit('toast',`現在最多同時帶 ${mcSlots()} 名傭兵，先讓一位待命`);return}c.on=true}
  syncParty();log('party',c.on?`${c.name}${S.party.includes(c)?'加入了隊伍。':`等級比主角高，先待命，等主角到 Lv ${c.blv} 就會歸隊。`}`:`${c.name}留在城裡待命。`)}
 // 跟著主角轉生：回到 Lv 1、屬性重配，技能、職業等級和設定都保留（S.reb 要先加好）
 function mcRebirth(c){rebGear(c.eq);Object.assign(c,{blv:1,lv:1,bexp:0,stats:{...CLS[c.cls].stats},pts:12+REB_PTS*S.reb,buffs:{},ail:null,dead:false,rt:0})}
@@ -102,7 +102,7 @@ const mcPts=c=>c.pts>0&&Object.keys(c.stats).some(k=>c.stats[k]<99&&sCost(c.stat
 const mcTodo=c=>mcAdvOK(c)||mcPts(c)>0||mcSkp(c)>0;
 const mcAdvOK=c=>!c.adv&&c.blv>=ADV.blv&&c.jlv>=ADV.jlv;
 // ── 自動換裝：主角用不到、傭兵穿了會變強的裝備（可傳入新掉落候選清單 cand，避免重掃整個行囊） ──
-function mcEquip(cand,st){if(!A||A.ph==='fight')return;const src=cand||Object.keys(S.inv);if(!src.length&&!st)return;if(st)OFF_CAP=der().cap;const hm=S.set.agEquip?.5:0,hb=st?upBox(S):null,sg=st?Object.keys(S.stor).filter(k=>IT(k).t==='eq'&&!noTouch(k)&&!(canEq(k)&&upG(S,hb,k)>hm)):[];for(const c of S.party){if(!c.mc||!c.set.agEquip)continue;
+function mcEquip(cand,st){if(!A||A.ph==='fight')return;const src=cand||Object.keys(S.inv);if(!src.length&&!st)return;if(st)OFF_CAP=der().cap;const hm=S.set.agEquip?.5:0,hb=st?upBox(S):null,sg=st?Object.keys(S.stor).filter(k=>IT(k).t==='eq'&&!noTouch(k)&&!(canEq(k)&&upG(S,hb,k)>hm)):[];for(const c of[...S.party,...dspMcs()]){if(!c.mc||!c.set.agEquip)continue;
   const L=src.filter(k=>S.inv[k]>0&&IT(k).t==='eq'&&!S.lock[k]&&!loIn(k)&&(!IT(k).cls||IT(k).cls===c.cls)&&c.blv>=needLv(k)&&!(eqGain(k)>(S.set.agEquip?.5:0))&&eqGainOf(c,k)>.5),cb=sg.length?upBox(c):null,x0=sg.filter(k=>S.stor[k]&&(!IT(k).cls||IT(k).cls===c.cls)&&c.blv>=needLv(k)),x=x0.some(k=>upG(c,cb,k)>.5)?x0:[];
   if(L.length||x.length)asMerc(c,()=>auEquip([...new Set([...L,...x])],x.length?2:0))}}
 // ── 打誰：選「先清旁邊的怪」時，找主角目標 2 格內的另一隻 ──

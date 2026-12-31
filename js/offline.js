@@ -628,7 +628,7 @@ function _fastEqGain(ch,k,baseSc){
 function _canQualUpgrade(baseId,q,buyers,upCache){
  const ck=baseId+'|'+q;
  if(upCache&&ck in upCache)return upCache[ck];
- const it=ITEMS[baseId];if(!it||it.t!=='eq'||!buyers.length)return false;
+ const it=ITEMS[baseId];if(it&&it.t==='eq'&&sgOwners(baseId).length)return true;if(!it||it.t!=='eq'||!buyers.length)return false;
  let ok=false;
  for(const[ch,baseSc]of buyers){
   if(ch.blv+(S.set.upKeep?UP_AHEAD:0)<needLv(baseId)||(it.cls&&it.cls!==ch.cls))continue;
@@ -688,7 +688,7 @@ function _resolveDropsLazy(dropSpec,qOut){
   for(let qi=0;qi<5;qi++){
    const cnt=qCnts[qi];if(cnt<=0)continue;
    const ru=_eqQualityRule(id,qi);
-   const canUp=buyers.length?_canQualUpgrade(id,qi,buyers,upCache):false;
+   const canUp=_canQualUpgrade(id,qi,buyers,upCache);
    const storFullNow=storUsed()>=storCap();
    // 情況 A：整理開啟、不可能觸發自動換裝、且該品質規則為固定賣出／分解 → 0 次 rollEq！
    if(tidy&&!canUp&&ru==='sell'){
@@ -836,8 +836,9 @@ function _resolveDropsLazy(dropSpec,qOut){
   const heroSc=buyers[0][0]===S?buyers[0][1]:gearScore(S);
   if(S.set.agEquip){const hl=_pruneFor(S,heroSc,shortEqs);if(hl.length)auEquip(hl)}
   const heroSc2=S.set.agEquip?gearScore(S):heroSc;
-  for(const c of S.party){if(!c.mc||!c.set.agEquip)continue;const cSc=gearScore(c),ml=_pruneFor(c,cSc,shortEqs).filter(k=>!(_fastEqGain(S,k,heroSc2)>(S.set.agEquip?.5:0)));if(ml.length)asMerc(c,()=>auEquip(ml))}
+  for(const c of[...S.party,...dspMcs()]){if(!c.mc||!c.set.agEquip)continue;const cSc=gearScore(c),ml=_pruneFor(c,cSc,shortEqs).filter(k=>!(_fastEqGain(S,k,heroSc2)>(S.set.agEquip?.5:0)));if(ml.length)asMerc(c,()=>auEquip(ml))}
  }
+ if(newEqs.some(k=>S.inv[k]>0&&sgOwners(k).length))goalWear();
  if(tidy)tidyBag();
  // 整理完還是太重（規則是保留、或倉庫滿了）：這次撿到的，從賣價低的開始留在原地；原本就在行囊的不動
  let ex=wt()-Math.max(cap,wt0);

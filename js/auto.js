@@ -250,17 +250,17 @@ const storUp=()=>{const b=upBox(S),L=Object.keys(S.stor).filter(k=>IT(k).t==='eq
 function auEquip(L,st){if(!S.set.agEquip||S.bbk||(A&&A.ph==='fight'))return;const x=st===true?storUp():[],ch=wearBest([...new Set([...(L||Object.keys(S.inv)).filter(k=>!S.lock[k]),...x])],.005,st===2||x.length>0).filter(c=>c[1]);
  if(ch.length)log(S.mc?'party':'sys',`${S.name}自動換上了${ch.map(c=>nm(c[1])).join('、')}。`)}
 function doRefine(k){const key=S.eq[k];if(!key)return false;const r=rf(key);if(r>=REF_MAX)return false;
- const st=refStone(r),hc=refCore(r),fee=refFee(IT(key).lv||1,r);if(own('stone')<st||own('lordheart')<hc||S.zeny<fee)return false;
- takeMat('stone',st);if(hc)takeMat('lordheart',hc);pay('強化裝備',fee);
+ const st=refStone(r),hc=refCore(r),fee=refFee(IT(key).lv||1,r),rn=refMatN(r),rm=rn?refMat(key):'';if(own('stone')<st||own('lordheart')<hc||S.zeny<fee||rn&&own(rm)<rn)return false;
+ takeMat('stone',st);if(rn)takeMat(rm,rn);if(hc)takeMat('lordheart',hc);pay('強化裝備',fee);
  if(Math.random()<REF_RATE[r]){S.eq[k]=setRf(key,r+1);log('sys',`✦ 鐵錘落下，火花四濺——${whoT()}${nm(S.eq[k])}強化成功！`,1)}
  else if(r>0&&(smGuard??S.set.useGuard)&&own('guard')){takeMat('guard',1);log('warn',`強化失敗了，但守護卷軸化成光護住了${whoT()}${IT(key).n}，強化等級沒有下降。`)}
  else{const nr=Math.max(0,r-1);S.eq[k]=setRf(key,nr);log('warn',`鍛造師搖了搖頭……${whoT()}${IT(key).n}跌回 +${nr}。`)}
  return true}
 function auRefine(){const t=S.set.agRef;if(!t||S.bbk)return;let n=0;const z=S.zeny;
- for(let g=0;g<60;g++){let b=null,bv=t;for(const s of['rh','body','head','legs','lh','foot']){const k=S.eq[s];if(!k||(s==='lh'&&two(S.eq.rh)))continue;const r=rf(k);if(r<bv&&S.zeny-refFee(IT(k).lv||1,r)>=S.set.agKeep){bv=r;b=s}}
+ for(let g=0;g<60;g++){let b=null,bv=t;for(const s of['rh','body','head','legs','lh','foot']){const k=S.eq[s];if(!k||(s==='lh'&&two(S.eq.rh)))continue;const r=rf(k);if(r<bv&&S.zeny-refFee(IT(k).lv||1,r)>=S.set.agKeep&&!(refMatN(r)&&own(refMat(k))<refMatN(r))){bv=r;b=s}}
   if(!b)break;const o=S.eq[b];if(!doRefine(b))break;rekeyLo(o,S.eq[b]);n++}
  if(n)log(S.mc?'party':'sys',`${S.mc?S.name+'的裝備':''}自動強化 ${n} 次，花費 ${(z-S.zeny).toLocaleString()} 銀鐘幣。`)}
-function auTown(){auEquip(null,true);mcEquip(null,true);auRefine();smGuard=!!S.set.useGuard;try{for(const c of mcActive())if(c.set.agRef)asMerc(c,auRefine)}finally{smGuard=null}}
+function auTown(){auEquip(null,true);mcEquip(null,true);goalWear();auRefine();smGuard=!!S.set.useGuard;try{for(const c of mcActive())if(c.set.agRef)asMerc(c,auRefine)}finally{smGuard=null}}
 
 // ── 自訂規則：找下一隻怪之前檢查（每 5 秒一次），由上往下第一條成立的執行 ──
 const nowH=()=>new Date(Date.now()-(A.offL||0)*1000).getHours();
@@ -552,14 +552,16 @@ function auSupHTML(ck){const s=S.set,L=s.sup,city=svcCity(),add=Object.keys(ITEM
 function fleeTxt(f){if(f==='town')return'回城休養約 25 秒再出發，不花錢但比較慢';
  const who=[S,...mcActive()].filter(c=>c.cls==='mg'&&c.skills.echo>0&&!(setOf(c).skA.echo&&!setOf(c).skA.echo.on)).map(c=>c.name),e=who.length?`${who.join('、')}的「餘音」（冷卻 ${SK.echo.cd} 秒）`:'「餘音」（▲ 現在沒有法師會用，要先學會並開啟）',g=`旅人聖牌（有 ${S.inv.gust||0} 枚）`;
  return`換到同一張獵場的別處。${f==='card'?`只用${g}，用完改成回城`:f==='echo'?`只用${e}，冷卻中或 SP 不夠就回城`:`先用${e}，放不出來才用${g}，都沒有就回城`}`}
-function auFleeHTML(ck){const s=S.set;if(S.mc)return`<section class="scard"><h3><span aria-hidden="true">➤</span>脫身</h3>
-  <div class="srow"><label for="au-fleeHp">他的 HP 低於這個，全隊就放棄戰鬥<small>0 = 不因為他脫身</small></label>${auNum('fleeHp',s.fleeHp,90,'%','HP')}</div>
-  ${ck('fleeOne','他下一擊可能倒下時，全隊就脫身','只看正面那隻魔物；圍攻的不算。打首領時只要還有同伴站著就不逃')}
-  <p class="sub">用什麼脫身、打太久要不要換一隻，由主角的「補給與脫身」決定。</p></section>`;return`<section class="scard"><h3><span aria-hidden="true">➤</span>脫身</h3>
-  <div class="srow"><label for="au-fleeHp">HP 低於這個就放棄戰鬥<small>0 = 打到底；和首領脫身會算一場敗績</small></label>${auNum('fleeHp',s.fleeHp,90,'%','HP')}</div>
-  ${ck('fleeOne','下一擊可能倒下時就脫身','怪物快出手、而且剩下的 HP 撐不住時觸發；滿血也會被一擊打倒的怪物，這個選項幫不上忙。打首領時只要還有同伴站著就不逃')}
-  <div class="potord"><span>用什麼脫身<small>${fleeTxt(s.fleeBy)}</small></span>${auSeg2('fleeBy',s.fleeBy,[['gust','餘音優先'],['echo','只用餘音'],['card','只用聖牌'],['town','回城']])}</div>
-  <div class="srow"><label for="au-fleeT">同一隻怪打超過幾秒就換一隻<small>0 = 不限；首領不受影響</small></label>${auNum('fleeT',s.fleeT,600,'秒','秒數')}</div></section>`}
+// 脫身：和技能設定同一種寫法，只列出有設的情況，任何一種到了就脫身
+const FL={
+ hp:{n:'HP 低於多少',on:s=>s.fleeHp>0,set:{fleeHp:25},clr:{fleeHp:0},row:s=>`${S.mc?'他':'主角'}的 HP 低於 ${auNum('fleeHp',s.fleeHp,90,'%','HP 低於',1)}`},
+ one:{n:'下一擊可能倒下',on:s=>s.fleeOne,set:{fleeOne:true},clr:{fleeOne:false},row:()=>`${S.mc?'他':'主角'}下一擊可能會倒下<small class="sub">只看正面那隻；滿血也會被一擊打倒的，這條幫不上忙</small>`},
+ t:{n:'打太久',me:1,on:s=>s.fleeT>0,set:{fleeT:60},clr:{fleeT:0},row:s=>`同一隻怪打超過 ${auNum('fleeT',s.fleeT,600,'秒','秒數',1)}<small class="sub">這種情況會放棄這隻、換一隻打；首領不受影響</small>`}};
+function auFleeHTML(ck){const s=S.set,K=Object.keys(FL).filter(k=>!S.mc||!FL[k].me),on=K.filter(k=>FL[k].on(s)),off=K.filter(k=>!FL[k].on(s));
+ return`<section class="scard"><h3><span aria-hidden="true">➤</span>脫身</h3><p class="sub">${on.length?'遇到下面任何一種情況，全隊就放棄戰鬥。':S.mc?'現在不會因為他脫身。':'現在會打到底，不會脫身。'}</p>
+  <div class="ske"><div class="skx">${on.map((k,i)=>`<div class="skc">${auB('flDel',k,'✕',false,'btn sm sb','拿掉這個情況')}<i>${i?'或是':'當'}</i><span>${FL[k].row(s)}</span></div>`).join('')}
+   ${off.length?`<div class="skq"><small>＋ 加</small>${off.map(k=>`<button type="button" class="chip" data-a="au" data-k="flAdd" data-m="${k}">${FL[k].n}</button>`).join('')}</div>`:''}</div></div>
+  ${S.mc?'<p class="sub">用什麼脫身，由主角的「補給與整理」決定。打首領時只要還有同伴站著就不逃。</p>':`<div class="potord"><span><b>就</b>這樣脫身<small>${fleeTxt(s.fleeBy)}</small></span>${auSeg2('fleeBy',s.fleeBy,[['gust','餘音優先'],['echo','只用餘音'],['card','只用聖牌'],['town','回城']])}</div><p class="sub">打首領時脫身會算一場敗績；因為「下一擊」脫身的，只要還有同伴站著就不逃。</p>`}</section>`}
 function auGrowHTML(ck){const s=S.set,sks=[...skList('base'),...(S.adv?skList('route'):[])],seg=[['off','不自動'],['route','依派系建議'],['list','照我的目標']];
  return`<section class="scard"><h3><span aria-hidden="true">▲</span>自動配屬性點</h3>${auSeg2('agStat',s.agStat,seg)}
   ${s.agStat==='list'?`<p class="sub">由上往下，第一個還沒達到的目標先補滿，再補下一個。目標都達成後點數會留著。</p>${s.agSt.map((g,i)=>`<div class="aug"><b class="aun">${i+1}</b>${auSelct(`agSt.${i}.k`,g.k,ST_KEYS.map(k=>[k,`${STN[k].split(' ')[1]}（${STN[k].split(' ')[0]}）`]),'屬性')}${auNum(`agSt.${i}.v`,g.v,99,S.stats[g.k]>=g.v?'✓':`目前 ${S.stats[g.k]}`,'目標值',1)}<span class="crow">${auMove('agSt',i,s.agSt.length)}</span></div>`).join('')}<div class="crow">${auB('stAdd','','＋ 加一個目標',s.agSt.length>=12)}</div>`:s.agStat==='route'?'<p class="sub">升級時依職業與派系的建議順序平均分配。</p>':'<p class="sub">升級的點數留給你自己分配。</p>'}</section>
@@ -602,15 +604,22 @@ function auBossHTML(ck){
  </section>`;
 }
 const AU_TPL={lv:{n:'升級就換獵場',r:{c:[{t:'lv',v:0}],a:{t:'hunt',v:'fit'}}},dead:{n:'太危險就換地方',r:{c:[{t:'dead',v:2}],a:{t:'hunt',v:'fit'}}},turn:{n:'每 2 小時輪換',r:{c:[{t:'mapT',v:120}],a:{t:'hunt',v:'fit'}}},zeny:{n:'賺夠錢就停',r:{c:[{t:'zeny',v:1000000}],a:{t:'stop'},once:true}},night:{n:'半夜換省心的設定',r:{c:[{t:'hour',v:0,w:8}],a:{t:'prof',v:0}}},item:{n:'材料湊齊提醒我',r:{c:[{t:'item',w:'coin',v:40}],a:{t:'note'},once:true}}};
+// 自訂規則的條件：選單上的名字和這一條的句子
+const MC_C={lv:['角色等級',(c,p,n)=>`角色等級到 ${n('級')}`],jlv:['職業等級',(c,p,n)=>`職業等級到 ${n('級')}`],mapT:['待了多久',(c,p,n)=>`在這張獵場待滿 ${n('分鐘')}`],inmap:['人在哪裡',(c,p,n,o)=>`人在 ${auSelct(p+'.v',c.v,o.maps,'獵場')}`],
+ dead:['倒下次數',(c,p,n)=>`一小時內倒下 ${n('次')}`],exph:['經驗太少',(c,p,n)=>`每小時經驗低於 ${n('萬')}<small class="sub">待滿 10 分鐘後開始計算</small>`],
+ zeny:['銀鐘幣',(c,p,n)=>`銀鐘幣達到 ${n('')}`],item:['物品數量',(c,p,n,o)=>`${auSelct(p+'.w',c.w,o.its,'物品')} 達到 ${n('個')}`],pot:['藥水剩多少',(c,p,n)=>`HP 藥水剩下 ${n('瓶')} 以下`],wt:['負重',(c,p,n)=>`負重超過 ${n('%')}`],
+ hour:['現實時間',(c,p)=>`現實時間在 ${auNum(p+'.v',c.v,23,'點到','開始')} ${auNum(p+'.w',c.w,24,'點','結束')} 之間`]};
+const MC_G={練功:['lv','jlv','mapT','inmap','dead','exph'],行囊:['zeny','item','pot','wt'],時間:['hour']},MC_D={lv:()=>S.blv+5,jlv:()=>S.jlv+5,mapT:()=>60,inmap:()=>auMap(S.hunt)?S.hunt:'meadow',dead:()=>3,exph:()=>50,zeny:()=>1e6,item:()=>10,pot:()=>5,wt:()=>80,hour:()=>0};
 function auMacHTML(){const s=S.set,hs=Object.keys(MAPS).filter(auMap),its=Object.keys(ITEMS).filter(k=>['mat','ref','craft','use','buff'].includes(ITEMS[k].t));
  const mapO=hs.map(k=>[k,`${MAPS[k].n}（${MAPS[k].r}）`]),bO=S.builds.map((b,i)=>[i,b?b.n:`方案 ${i+1}（空）`]),pO=S.prof.map((b,i)=>[i,b?b.n:`設定檔 ${i+1}（空）`]);
- const con=(c,p,j,n)=>`<div class="aue1">${j?'<small>而且</small>':''}${auSelct(p+'.t',c.t,Object.entries(AU_CON).map(([k,v])=>[k,k==='hour'?'現實時間在':k==='inmap'?'人在某張獵場':k==='item'?'某樣物品達到':v[0]]),'條件')}${c.t==='inmap'?auSelct(p+'.v',c.v,mapO,'獵場'):c.t==='hour'?auNum(p+'.v',c.v,23,'點到','開始')+auNum(p+'.w',c.w,24,'點','結束'):(c.t==='item'?auSelct(p+'.w',c.w,its.map(k=>[k,ITEMS[k].n]),'物品'):'')+auNum(p+'.v',c.v,1e12,AU_CON[c.t][1],'數值')}${n>1?auB('conDel',p,'✕',false,'btn sm sb','刪除這個條件'):''}</div>`;
- let h=`<section class="scard wide"><h3><span aria-hidden="true">⚙</span>當……就……</h3><p class="sub">掛機時每隔幾秒由上往下檢查，第一條成立的就執行。離線時會依事件觸發點即時檢查並切換。換獵場後至少待 5 分鐘才會再換（因為倒下而換的不受限）。</p>`;
- h+=s.mac.map((r,i)=>{const op=auSel==='mac'+i,p='mac.'+i,a=r.a;return`<div class="aur${r.on?'':' off'}"><div class="auh"><b class="aun">${i+1}</b><div class="g"><b>當${r.c.map(conTxt).join('，而且')}</b><small class="aut">→ ${actTxt(a)}${r.once?'（執行一次後關閉）':''}</small></div><label class="auo"><input type="checkbox" id="au-${p}.on" data-au="${p}.on" ${r.on?'checked':''}> 啟用</label></div>
-   <div class="crow">${auB('sel','mac'+i,op?'收起':'編輯')}${auMove('mac',i,s.mac.length)}</div>
-   ${op?`<div class="aue col"><div class="rhd">當</div>${r.c.map((c,j)=>con(c,`${p}.c.${j}`,j,r.c.length)).join('')}${r.c.length<3?`<div class="crow">${auB('conAdd',i,'＋ 而且…')}</div>`:''}
-     <div class="rhd">就</div><div class="aue1">${auSelct(p+'.a.t',a.t,Object.entries(AU_ACT),'動作')}${a.t==='hunt'?auSelct(p+'.a.v',a.v,[['fit','等級最合適的獵場'],['best','自己紀錄裡經驗最高的'],...mapO],'獵場'):a.t==='build'?auSelct(p+'.a.v',a.v,bO,'流派方案'):a.t==='prof'?auSelct(p+'.a.v',a.v,pO,'設定檔'):''}</div>
-     <label class="sck"><input type="checkbox" id="au-${p}.once" data-au="${p}.once" ${r.once?'checked':''}><span>只執行一次，之後自動關閉</span></label></div>`:''}</div>`}).join('')||'<p class="sub">還沒有規則。從下面的範本開始，再改成你要的樣子。</p>';
+ const opt={maps:mapO,its:its.map(k=>[k,ITEMS[k].n])},con=(c,p,j,n)=>`<div class="skc">${n>1?auB('conDel',p,'✕',false,'btn sm sb','拿掉這個條件'):''}<i>${j?'而且':'當'}</i><span>${MC_C[c.t][1](c,p,u=>auNum(p+'.v',c.v,1e12,u,MC_C[c.t][0]).replace('class="num"','class="num'+(['zeny','item'].includes(c.t)?' big':'')+'"'),opt)}</span></div>`;
+ let h=`<section class="scard wide"><h3><span aria-hidden="true">⚙</span>當……就……</h3><p class="sub">從第 1 條往下看，第一條符合的就執行，離線時也會。換獵場後至少待 5 分鐘才會再換，因為倒下而換的不受限。</p>`;
+ h+=s.mac.map((r,i)=>{const op=auSel==='mac'+i,p='mac.'+i,a=r.a;return`<div class="aur${r.on?'':' off'}"><div class="auh"><b class="aun">${i+1}</b><div class="g"><b>當${r.c.map(conTxt).join('，而且')}</b><small class="aut"><b>就</b>${actTxt(a)}${r.once?'（執行一次後關閉）':''}</small></div><label class="sw"><input type="checkbox" id="au-${p}.on" data-au="${p}.on" ${r.on?'checked':''} aria-label="啟用規則 ${i+1}"><span></span></label></div>
+   <div class="crow">${auB('sel','mac'+i,op?'收起':'改規則')}${auMove('mac',i,s.mac.length)}</div>
+   ${op?`<div class="ske"><div class="skx">${r.c.map((c,j)=>con(c,`${p}.c.${j}`,j,r.c.length)).join('')}
+     ${r.c.length<3?`<div class="crow">${auB('cMenu',p,auAddP===p?'收起':'＋ 加條件',false,auAddP===p?'btn sm':'btn sm pri')}</div>${auAddP===p?`<div class="skm">${Object.entries(MC_G).map(([g,ks])=>`<div class="skq"><small>${g}</small>${ks.map(k=>`<button type="button" class="chip" data-a="au" data-k="conAdd" data-m="${i}.${k}">${MC_C[k][0]}</button>`).join('')}</div>`).join('')}</div>`:''}`:''}</div>
+     <div class="skor"><span>就</span></div><div class="skx"><div class="skch">${Object.entries(AU_ACT).map(([k,t])=>`<button type="button" class="chip" data-a="au" data-k="macAct" data-m="${i}.${k}" aria-pressed="${a.t===k}">${t}</button>`).join('')}</div>${a.t==='hunt'?`<div class="skc"><i>換到</i><span>${auSelct(p+'.a.v',a.v,[['fit','等級最合適的獵場'],['best','自己紀錄裡經驗最高的'],...mapO],'獵場')}</span></div>`:a.t==='build'?`<div class="skc"><i>換成</i><span>${auSelct(p+'.a.v',a.v,bO,'流派方案')}</span></div>`:a.t==='prof'?`<div class="skc"><i>套用</i><span>${auSelct(p+'.a.v',a.v,pO,'設定檔')}</span></div>`:''}</div>
+     <label class="sck" style="border:0"><input type="checkbox" id="au-${p}.once" data-au="${p}.once" ${r.once?'checked':''}><span>只執行一次，之後自動關閉</span></label></div>`:''}</div>`}).join('')||'<p class="sub">還沒有規則。從下面的範本開始，再改成你要的樣子。</p>';
  h+=`<div class="rhd">新增規則（${s.mac.length} / ${AU_MACN}）</div><div class="crow">${auB('macAdd','','＋ 空白規則',s.mac.length>=AU_MACN,'btn sm pri')}${Object.entries(AU_TPL).map(([k,t])=>auB('macAdd',k,t.n,s.mac.length>=AU_MACN)).join('')}</div></section>`;
  const L=S.macL||[];return h+`<section class="scard wide"><h3><span aria-hidden="true">≡</span>最近執行的規則</h3>${L.length?L.map(([t,x])=>{const d=new Date(t);return`<p class="sub">${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}　${esc(x)}</p>`}).join(''):'<p class="sub">還沒有規則被觸發。</p>'}</section>`}
 function auProfHTML(){return`<section class="scard wide"><h3><span aria-hidden="true">▣</span>設定檔</h3><p class="sub">${S.mc?`把${esc(S.name)}的行動方針（打法、技能規則、補給、自動成長）存起來，隨時切換。這裡存的只給他用。`:'把整套行動方針（含技能規則、要打的怪、自訂規則）存起來，隨時切換，也能在自訂規則裡自動切換。配點和裝備請用「角色」的流派方案。'}</p>
@@ -655,7 +664,9 @@ function auAct(k,m){m=m==null||Number.isNaN(m)?'':String(m);const s=S.set,at=()=
  case'skgAdd':{const id=[...(S.adv?skList('route'):[]),...skList('base')].find(id=>!s.agSk.some(g=>g.id===id));if(id)s.agSk.push({id,v:10});break}
  case'mon':{const[id,mid,v]=m.split('.');if(!auMap(id)||!own1(MON,mid))return;const w=S.wl[id]=(S.wl[id]||[]).filter(x=>x!==mid);delete s.pri[mid];if(v==='off')w.push(mid);if(v==='pri')s.pri[mid]=1;break}
  case'macAdd':{if(s.mac.length>=AU_MACN)return;const t=own1(AU_TPL,m)?JSON.parse(JSON.stringify(AU_TPL[m].r)):{c:[{t:'lv',v:S.blv+5}],a:{t:'hunt',v:'fit'}};if(m==='lv')t.c[0].v=S.blv+1;s.mac.push(cleanMac(t));auSel='mac'+(s.mac.length-1);break}
- case'conAdd':{const r=s.mac[+m];if(r&&r.c.length<3)r.c.push({t:'mapT',v:60});break}
+ case'conAdd':{const[i,t]=m.split('.'),r=s.mac[+i];if(r&&r.c.length<3&&own1(MC_D,t))r.c.push(cleanCon({t,v:MC_D[t](),w:t==='item'?'stone':8}));auAddP='';break}
+ case'macAct':{const[i,t]=m.split('.'),r=s.mac[+i];if(r&&own1(AU_ACT,t)&&r.a.t!==t)r.a={t,v:t==='hunt'?'fit':0};break}
+ case'flAdd':case'flDel':if(own1(FL,m))Object.assign(s,FL[m][k==='flAdd'?'set':'clr']);break;
  case'conDel':{const q=m.split('.'),r=s.mac[+q[1]];if(r&&r.c.length>1)r.c.splice(+q[3],1);break}
  case'pSave':{const i=+m;if(i<0||i>=PROF_N)return;S.prof[i]={n:(S.prof[i]&&S.prof[i].n)||`設定檔 ${i+1}`,...snapP()};S.curP=i;log(S.mc?'party':'sys',`${S.mc?S.name:''}目前的行動方針存成了「${S.prof[i].n}」。`);return}
  case'pUse':applyProf(+m);return;

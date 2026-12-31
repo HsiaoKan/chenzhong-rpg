@@ -179,11 +179,13 @@ function doAdvance(r){if(!advOK()||!ROLE[r])return;S.adv=true;S.route=r;if(S.cls
  log('sys',`✦✦ 晨鐘為${S.name}而響——從今天起是${rName(S.cls,r)}（${ROLE[r].n}）了！`,1)}
 // 回城時每樣物品的去向：完全照設定，不判斷好壞；鎖定的和裝備組裡的不動；單一物品或同款裝備可以另外指定
 // 新手期（Lv 20 以前）錢還不夠買藥水時，製作材料先賣掉換錢，存到 NEW_Z 之後才開始保留
+// 製作與強化用得到的材料，倉庫每種先留多少：等級越高留越多；身上的錢不到周轉金（matCash）時只留 50 個，先賣掉換錢買藥水
+const matKeepMx=()=>S.blv>=70?1000:S.blv>=45?500:S.blv>=20?200:50,matCash=()=>S.blv*S.blv*100,matKeep=()=>S.zeny<matCash()?50:matKeepMx();
 const NEW_LV=20,NEW_Z=5000,craftKeep=()=>S.set.keepCraft&&!(S.blv<NEW_LV&&S.zeny<NEW_Z);
 function ruleOf(k){const it=IT(k);if(!it)return{r:'keep',why:''};const o=S.irule[k];if(o&&o!=='auto'&&(o!=='salv'||canSalv(k)))return{r:o,why:'個別指定'};
  if(it.t==='card')return{r:S.set.rules.card,why:'卡片'};
  if(it.t==='eq'&&loIn(k))return{r:'keep',why:loName(loIn(k))};
- if(it.t==='mat'){if(it.rare)return{r:'stor',why:'首領稀有材料'};if(craftKeep()&&S.set.rules.mat==='sell'&&CRAFT_MAT.has(bid(k)))return{r:'stor',why:'製作會用到',cap:bid(k)==='coin'?300:50};return{r:S.set.rules.mat,why:'材料'}}
+ if(it.t==='mat'){if(it.rare)return{r:'stor',why:'首領稀有材料'};if(craftKeep()&&S.set.rules.mat==='sell'&&CRAFT_MAT.has(bid(k)))return{r:'stor',why:'製作會用到',cap:bid(k)==='coin'?300:matKeep()};return{r:S.set.rules.mat,why:'材料'}}
  if(it.t==='ref')return{r:S.set.rules.ref,why:'強化材料'};
  if(it.t==='use'||it.t==='buff')return{r:S.set.rules[it.t],why:it.t==='use'?potAuto(k)?`回復品，每種最多帶 ${potKeep(k)} 個`:'回復品':'增益道具'};
  if(it.t==='craft'&&!it.en&&bid(k)!=='guard')return{r:'stor',why:'鍛造材料'};
@@ -209,20 +211,20 @@ function afRule(k){const q=qOf(k),it=IT(k),no=why=>({r:S.set.rules.af,why});
 // 每個人每個部位只留最好的兩件（連倉庫裡已經有的一起排），掛機再久也不會塞爆倉庫；個別指定過的照指定。
 const UP_N=2,UP_AHEAD=5;   // UP_AHEAD：再升幾級就能穿的也算，和現在能穿的分開排
 const upC=new Map(),upOwners=()=>[S,...(S.mcs||[])],upMin=c=>c===S&&!S.set.agEquip?.05:.5;   // 有自動換裝的人差不到 0.5% 不會換，就不算
-function upBox(c){const id=c===S&&!S.mc?'':c.id,sg=EQS.map(s=>c.eq[s]).join()+'|'+c.blv+c.cls+c.route+c.adv+c.skp+'|'+Object.values(c.stats).join();let b=upC.get(id);
- if(!b||b.sg!==sg||b.m.size>3000)upC.set(id,b={sg,sc:gearScore(c),m:new Map()});return b}
+function upBox(c){const id=c===S&&!S.mc?'':c.id,sg=EQS.map(s=>c.eq[s]).join()+'|'+c.blv+c.cls+c.route+c.adv+c.skp+'|'+Object.values(c.stats).join()+JSON.stringify(c.goal||0);let b=upC.get(id);
+ if(!b||b.sg!==sg||b.m.size>3000)upC.set(id,b={sg,sc:gearScore(c)+goalV(c,c.eq),m:new Map()});return b}
 function upG(c,b,k){let g=b.m.get(k);if(g!=null)return g;const it=IT(k);g=-9;
- if((!it.cls||it.cls===c.cls)&&!(it.slot==='shield'&&two(c.eq.rh)))for(const s of it.slot==='acc'?['acc1','acc2']:[SLOT_OF[it.slot]]){const eq={...c.eq,[s]:k};if(it.slot==='weapon'&&it.hd===2)eq.lh=null;g=Math.max(g,(gearScore({...c,eq})-b.sc)*100)}
+ if((!it.cls||it.cls===c.cls)&&!(it.slot==='shield'&&two(c.eq.rh)))for(const s of it.slot==='acc'?['acc1','acc2']:[SLOT_OF[it.slot]]){const eq={...c.eq,[s]:k};if(it.slot==='weapon'&&it.hd===2)eq.lh=null;g=Math.max(g,(gearScore({...c,eq})+goalV(c,eq)-b.sc)*100)}
  b.m.set(k,g);return g}
 // 現在就能穿、而且比身上好的人：[[人, 好多少]…]，好最多的排前面
 const upWho=k=>IT(k).t!=='eq'?[]:upOwners().filter(c=>c.blv>=needLv(k)).map(c=>[c,upG(c,upBox(c),k)]).filter(([c,g])=>g>upMin(c)).sort((a,b)=>b[1]-a[1]);
 // 有沒有人穿了會更好（含再升幾級就能穿的）
 const upAny=k=>upOwners().some(c=>c.blv+UP_AHEAD>=needLv(k)&&upG(c,upBox(c),k)>upMin(c));
 const upList=()=>[...new Set([...Object.keys(S.inv),...Object.keys(S.stor)])].filter(k=>IT(k).t==='eq'&&upWho(k).length);
-function upPlan(out){if(!S.set.upKeep)return out;const cd=out.filter(q=>q.eq);if(!cd.length)return out;
- const inP=new Set(out.map(q=>q.k)),old={},keep=new Map();
+function upPlan(out){const cd=out.filter(q=>q.eq);if(!cd.length)return out;
+ const inP=new Set(out.map(q=>q.k)),old={},keep=goalKeep(cd);if(!S.set.upKeep&&!keep.size)return out;
  for(const[box,bag]of[[S.stor,0],[S.inv,1]])for(const k in box){const it=IT(k);if(it.t==='eq'&&!(bag&&inP.has(k)))(old[it.slot]=old[it.slot]||[]).push([k,box[k]])}
- for(const c of upOwners()){const b=upBox(c),gr={},mn=upMin(c);
+ if(S.set.upKeep)for(const c of upOwners()){const b=upBox(c),gr={},mn=upMin(c);
   for(const q of cd){const it=IT(q.k),nl=needLv(q.k);if(nl>c.blv+UP_AHEAD)continue;const g=upG(c,b,q.k);if(g>mn){const a=it.slot+(nl>c.blv?'+':'');(gr[a]=gr[a]||[]).push([g,q,q.n])}}
   for(const a in gr){const ah=a.endsWith('+'),L=gr[a];
    for(const[k,n]of old[ah?a.slice(0,-1):a]||[]){const lv=needLv(k);if(lv<=c.blv+UP_AHEAD&&lv>c.blv===ah)L.push([upG(c,b,k),null,n])}
@@ -232,7 +234,7 @@ function upPlan(out){if(!S.set.upKeep)return out;const cd=out.filter(q=>q.eq);if
  for(const q of out){const t=keep.get(q);if(!t)o2.push(q);else if(q.r==='stor')o2.push({...q,up:1});else{o2.push({...q,r:'stor',n:t,up:2});if(q.n>t)o2.push({...q,n:q.n-t})}}
  return o2}
 // 單一物品現在的處理方式，含「比身上好的先存倉」
-const ruleNow=k=>{const ru=ruleOf(k);if(!S.set.upKeep||IT(k).t!=='eq'||!S.inv[k]||S.lock[k]||ru.r!=='sell'&&ru.r!=='salv')return ru;return bagPlan().some(q=>q.k===k&&q.up===2)?{r:'stor',why:'比身上好，先存倉'}:ru};
+const ruleNow=k=>{const ru=ruleOf(k);if(IT(k).t!=='eq'||!S.inv[k]||S.lock[k]||ru.r!=='sell'&&ru.r!=='salv')return ru;return bagPlan().some(q=>q.k===k&&q.up===2)?{r:'stor',why:goalHold(k)?'套裝目標':'比身上好，先存倉'}:ru};
 const irKeep=k=>/^(stor|sell)$/.test(S.irule[k]||'')?+S.ikeep[k]||0:0;
 // 補給品依規則存倉或賣出時，每種身上要留幾個；個別指定的改用它自己的「身上留」
 const useKeepN=k=>{const t=IT(k).t,o=S.irule[k];return(t==='use'||t==='buff')&&(!o||o==='auto')&&S.set.rules[t]!=='keep'?S.set.useKeep:0};
@@ -265,7 +267,7 @@ const CLR_MIN=.03,clrW=pl=>pl.reduce((a,q)=>a+(canClearPlanItem(q)?(IT(q.k).w||0
 const ovStuck=pl=>!(S.set.autoSell&&S.set.tidy&&clrW(pl||bagPlan())>=der().cap*CLR_MIN);
 // 倉庫裡過時的裝備：隊伍裡沒人穿了會更好，也不是以後等級到了才能穿的。最舊的排前面
 // 鎖定、裝備組、插卡、強化過、秘寶、傳說，以及個別指定「存倉」的都不算
-const storOld=()=>Object.keys(S.stor).filter(k=>{const it=IT(k);return it.t==='eq'&&!it.uniq&&!noTouch(k)&&qOf(k)<4&&!rf(k)&&!gi(k).cards.length&&S.irule[k]!=='stor'&&S.irule[bid(k)]!=='stor'&&!upAny(k)&&!upOwners().some(c=>(!it.cls||it.cls===c.cls)&&needLv(k)>c.blv+UP_AHEAD)}).sort((a,b)=>IT(a).lv-IT(b).lv||qOf(a)-qOf(b)||affQ(a)-affQ(b));
+const storOld=()=>Object.keys(S.stor).filter(k=>{const it=IT(k);return it.t==='eq'&&!it.uniq&&!noTouch(k)&&qOf(k)<4&&!rf(k)&&!gi(k).cards.length&&S.irule[k]!=='stor'&&S.irule[bid(k)]!=='stor'&&!goalHold(k)&&!upAny(k)&&!upOwners().some(c=>(!it.cls||it.cls===c.cls)&&needLv(k)>c.blv+UP_AHEAD)}).sort((a,b)=>IT(a).lv-IT(b).lv||qOf(a)-qOf(b)||affQ(a)-affQ(b));
 // 自動清理：倉庫超過九成時，從最舊的開始分解，清到八成
 const ST_HI=.9,ST_LO=.8;
 function storTrim(){if(!S.set.storCl||storUsed()<=storCap()*ST_HI)return;const L=storOld().slice(0,Math.ceil(storUsed()-storCap()*ST_LO));if(!L.length)return;
@@ -916,7 +918,7 @@ function die(){
 }
 function healParty(){for(const x of allies()){x.ail=null;if(x!==S){x.dead=false;x.rt=0}const d=der(chOf(x));x.hp=d.maxhp;x.sp=d.maxsp}}
 function townService(){
- if(S.set.tidy){auEquip(null,true);mcEquip(null,true);tidyBag()}   // 先換上再整理：有開自動換裝時，好裝備不會先被規則賣掉
+ if(S.set.tidy){auEquip(null,true);mcEquip(null,true);goalWear();tidyBag()}   // 先換上再整理：有開自動換裝時，好裝備不會先被規則賣掉
  supBuy();
  auTown();healParty();A.fromDead=false;
 }
@@ -1232,6 +1234,7 @@ function offlineHTML(off,q){
  ${q.ovf?`<p class="sub">倉庫已滿（${storCap()} 格），${q.ovf.toLocaleString()} 件溢倉裝備已依設定改為${S.set.storFull==='sell'?'賣出':'分解／賣出'}（卡片、秘寶與傳說裝已保護留存）。</p>`:''}
  ${q.au&&q.au.length?`<p class="sub">執行的自訂規則：<br>${q.au.slice(0,12).map(esc).join('<br>')}${q.au.length>12?`<br>……共 ${q.au.length} 次`:''}</p>`:''}
  ${(()=>{const L=Object.entries(q.mlv||{}).map(([id,l])=>[mcById(id),l]).filter(x=>x[0]);return L.length?`<p class="sub">傭兵：${L.map(([c,l])=>`${esc(c.name)} Lv ${l}${c.blv>l?` → <b>${c.blv}</b>`:''}`).join('、')}</p>`:''})()}
+ ${typeof dspOffHTML==='function'?dspOffHTML(q.dsp):''}
  ${q.halt?'<p class="sub">▲ 倒下次數到了行動方針設定的上限，角色已經停手回到城裡。</p>':''}
  ${q.ovHalt?`<p class="sub">▲ 負重超過 ${S.set.pickPct}%，整理後還是清不出空間，角色已依行動方針停手回到城裡。</p>`:q.storHalt?`<p class="sub">▲ 倉庫已滿（${storCap()} 格），角色已依行動方針停手回到城裡。</p>`:''}
  ${rest.length?`<details class="offo"><summary>其他收穫（${rest.length} 種）</summary><div class="offi">${rest.map(chip).join('')}</div></details>`:''}

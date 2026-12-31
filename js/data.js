@@ -599,7 +599,7 @@ function gearScore(ch){const d=der(ch),lv=ch.blv,mg=ch.cls==='mg',ln=v=>Math.log
 // 先照「單獨換上變強多少」把每個部位篩到前幾名（套裝每個部位留最好的一件），再從好幾個起點往上找，取最好的；最後拿全部的裝備再確認一輪
 const GB_TOP=5;
 function* gearBestG(list,cnt=k=>S.inv[k]||0){const pool={},cur=S.eq,add=k=>{pool[k]=(pool[k]||0)+1};for(const s of EQS)if(cur[s])add(cur[s]);for(const k of list)if(IT(k).t==='eq'&&canEq(k))pool[k]=(pool[k]||0)+cnt(k);
- const ks=Object.keys(pool).filter(k=>pool[k]>0),memo=new Map(),sc=eq=>{const id=EQS.map(s=>eq[s]||'').join();let v=memo.get(id);if(v==null)memo.set(id,v=gearScore({...S,eq}));return v};
+ const ks=Object.keys(pool).filter(k=>pool[k]>0),memo=new Map(),sc=eq=>{const id=EQS.map(s=>eq[s]||'').join();let v=memo.get(id);if(v==null)memo.set(id,v=gearScore({...S,eq})+goalV(S,eq));return v};
  const base=sc(cur),SO={head:'head',body:'armor',legs:'legs',foot:'foot'},on=(eq,s,k)=>{const t={...eq,[s]:k};if(s==='rh'&&k&&two(k))t.lh=null;return t};
  const solo={},grp={};for(const k of ks){yield;const sl=IT(k).slot;solo[k]=sl==='acc'?Math.max(sc(on(cur,'acc1',k)),sc(on(cur,'acc2',k))):sl==='shield'?sc({...cur,lh:k,rh:two(cur.rh)?null:cur.rh}):sc(on(cur,SLOT_OF[sl],k));const g=sl==='weapon'?two(k)?'w2':'w1':sl;(grp[g]||(grp[g]=[])).push(k)}
  const keep=new Set(EQS.map(s=>cur[s]).filter(Boolean)),setK={};for(const g in grp){grp[g].sort((a,b)=>solo[b]-solo[a]);grp[g].slice(0,GB_TOP).forEach(k=>keep.add(k))}
@@ -622,13 +622,15 @@ function* gearBestG(list,cnt=k=>S.inv[k]||0){const pool={},cur=S.eq,add=k=>{pool
  // 套裝要湊齊才有效果，一件一件換會漏掉：每種湊得到兩件以上的，從現在的裝備和目前最好的一套各試一次
  const wearS=(eq,n,arm)=>{const t={...eq},o=setK[n];for(const g in o){const L=o[g];if(arm&&(g==='acc'||g==='weapon'))continue;if(g==='acc'){t.acc1=L[0];if(L[1])t.acc2=L[1];else if(pool[L[0]]>1)t.acc2=L[0];else if(t.acc2===L[0])t.acc2=null}else if(g==='weapon'){t.rh=L[0];if(two(L[0]))t.lh=null}else if(g==='shield'){if(!two(t.rh))t.lh=L[0]}else t[SLOT_OF[g]]=L[0]}return t};
  for(const n in setK){let c=0;for(const g in setK[n])c+=setK[n][g].length;if(c<2)continue;yield* climb(wearS(best,n),few);yield* climb(wearS(cur,n),few);if(setK[n].acc||setK[n].weapon){yield* climb(wearS(best,n,1),few);yield* climb(wearS(cur,n,1),few)}}
+ // 套裝目標：先排出件數最完整的一組，其餘部位再從這裡往上找
+ {const f=goalFit(S,ks,k=>solo[k]);if(f&&f.v>0){const t={...best,...f.eq};if(two(t.rh)){if(f.eq.lh){const w=(grp.w1||[])[0];if(w)t.rh=w;else t.lh=null}else t.lh=null}if(t.acc1&&t.acc1===t.acc2&&pool[t.acc1]<2){if(f.eq.acc1)t.acc2=null;else t.acc1=null}yield* climb(t,all)}}
  // 只湊兩件就有效果的：同一套裝或同一獵場卡片的裝備，兩兩一起換上去看有沒有更好，有就從那裡再往上找
  const P2={};for(const n in setK)P2['s'+n]=Object.values(setK[n]).flat();
  for(const k of ks)for(const c of gi(k).cards){const m=monMaps(cardMon(c))[0];if(m)(P2['c'+m]||(P2['c'+m]=[])).push(k)}
  const slotsOfK=k=>IT(k).slot==='acc'?['acc1','acc2']:[SLOT_OF[IT(k).slot]];
  for(let r=0,go=true;r<4&&go;r++){go=false;yield* climb(best,all);for(const n in P2){const L=P2[n].slice(0,12);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)for(const a of slotsOfK(L[i]))for(const b of slotsOfK(L[j])){if(a===b)continue;const t=on(on(best,a,L[i]),b,L[j]);
     if(two(t.rh)&&t.lh)continue;if(t.acc1&&t.acc1===t.acc2&&pool[t.acc1]<2)continue;if(t[a]!==L[i])continue;if(sc(t)>bv+1e-6){yield;go=true;yield* climb(t,all)}}}}
- return{eq:best,up:bv-base}}
+ return{eq:best,up:bv-base,pw:bv-goalV(S,best)-base+goalV(S,cur)}}
 // 一次算完；畫面上要分段算時直接用 gearBestG
 function gearBest(list,cnt){const g=gearBestG(list,cnt);let r;do r=g.next();while(!r.done);return r.value}
 // 換上找到的那一套，回傳 [部位, 新裝備] 清單；min 是至少要強多少才換
@@ -653,7 +655,7 @@ function eqGainOf(ch,k){const it=IT(k);if(it.t!=='eq')return 0;if(it.cls&&it.cls
   return(gearScore({...ch,eq})-gearScore(ch))*100};
  if(it.slot==='acc')return Math.max(ch.eq.acc1?g('acc1'):1,ch.eq.acc2?g('acc2'):1);return ch.eq[SLOT_OF[it.slot]]||ch.mc?g(SLOT_OF[it.slot]):1}
 // 傭兵穿了會更好的（含再升幾級就能穿的）不算用不到；junk0、salvList0 是還沒扣掉這些的清單
-const mcUse=k=>S.mcs.length>0&&upAny(k),junk=()=>junk0().filter(k=>!mcUse(k));
+const mcUse=k=>S.mcs.length>0&&upAny(k),junk=()=>junk0().filter(k=>!mcUse(k)&&!goalHold(k));
 const junk0=()=>Object.keys(S.inv).filter(k=>IT(k).t==='eq'&&!IT(k).uniq&&!S.lock[k]&&!loIn(k)&&!gi(k).cards.length&&!(S.set.keepRef&&rf(k)>0)&&eqGain(k)<=0);
 const CROWN='<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M3 18L2 7l5.5 4L12 4l4.5 7L22 7l-1 11z"/></svg>';
 // 職業徽章與狀態圖示：技能圖示/職業狀態.webp，每排 6 格。0～2 一轉、3～11 二轉（坦克、輸出、輔助）、12 起是狀態與六種氣勢
@@ -737,7 +739,7 @@ const EXP_J2=[14100000, 14900000, 15800000, 16600000, 17500000, 18600000, 195000
 // 等級上限：補充包擴充時改 LV_CAP，並在 EXP_B 後面補上新等級的經驗值（還沒補的等級先用最後一級每級 ×1.06 暫代）
 const LV_CAP=99;
 // 版本：存檔格式改變時 SAVE_V +1，並在 ui.js 的 MIGR 加一段轉換；GAME_VER 只用來顯示
-const GAME_VER='1.15.0',SAVE_V=16;
+const GAME_VER='1.17.0',SAVE_V=16;
 const bNext=(lv,reb)=>{const base=lv<=EXP_B.length?EXP_B[Math.max(1,lv)-1]:R(EXP_B[EXP_B.length-1]*1.06**(lv-EXP_B.length));return base};
 const hitsOf=(sk,lv)=>typeof sk.hits==='function'?sk.hits(lv):(sk.hits||1);
 const skMul=(sk,lv)=>sk.m[0]+sk.m[1]*lv, skSP=(sk,lv)=>R(sk.sp[0]+sk.sp[1]*lv);

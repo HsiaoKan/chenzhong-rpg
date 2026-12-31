@@ -15,9 +15,9 @@ Object.assign(ITEMS,{
 const CRAFT_D={lordheart:'首領的心臟，還帶著餘溫。武器和防具 +10 以後的強化要用，等級越高的首領越常留下（Lv 70 以上必掉）；也可以在鍛造坊用大量淬火石熔煉',powder:'在鍛造坊重新洗出裝備的隨機詞條（品質不變，可以鎖定想留的詞條）；分解裝備就能取得',guard:'強化失敗時自動消耗一張，強化等級不會下降',hammer:'在鍛造坊把裝備的品質提升一階（一般→優良→精工→極品）',lhammer:'在鍛造坊把極品裝備升為傳說（成功率 30%）。試煉塔第 50 層起每 10 層首次通過，以及每次轉生時取得，也可以在這裡用大量材料或三區王印打造'};
 // 道具配方：材料 m、銀鐘幣 z（rk 為選填配方鍵，支援同一物品有多套配方；qty 為單次產量；tag 為王印兌換標籤）
 const RECIPES=[
- {id:'en_fire',m:{core:3,ash:3},z:2000},{id:'en_water',m:{goo:10,fang:3},z:2000},{id:'en_wind',m:{wing:8,twig:4},z:2000},{id:'en_earth',m:{ore:8,shell:6},z:2000},
+ {id:'en_fire',m:{core:15,ash:15},z:2000},{id:'en_water',m:{goo:50,fang:15},z:2000},{id:'en_wind',m:{wing:40,twig:20},z:2000},{id:'en_earth',m:{ore:40,shell:30},z:2000},
  {id:'en_holy',m:{dust:6,coin:2},z:5000},{id:'en_dark',m:{shard:6,coin:2},z:5000},
- {id:'powder',m:{cap:8,fur:8,moss:4},z:300},{id:'guard',m:{twig:5,moss:5,coin:2},z:3000},{id:'hammer',m:{ore:10,core:3,coin:2},z:5000},
+ {id:'powder',m:{cap:8,fur:8,moss:4},z:300},{id:'guard',m:{twig:20,moss:20,coin:2},z:3000},{id:'hammer',m:{ore:10,core:3,coin:2},z:5000},
  {id:'lhammer',m:{coin:40,stone:100,cr_holy:20,cr_dark:20},z:10000000},
  {id:'lordheart',m:{stone:300},z:500000,by:[1,10,50]},
  {rk:'seal_guard',id:'guard',tag:'王印兌換',m:{seal_r1:3},z:2000},
@@ -29,12 +29,26 @@ const RECIPES=[
  {rk:'u_triad',id:'u_triad',eq:1,tag:'三區秘寶',m:{seal_r1:15,seal_r2:15,seal_r3:15,lordheart:10},z:300000}];
 // 裝備配方：一般魔物會掉的裝備，都能用掉落牠的魔物材料加上同獵場的材料做出來（品質比照菁英掉落）
 const EQ_RECIPES=[];
+// 主、副材料的數量依裝備等級放大（古代硬幣本來就少，不放大）
+const EQ_MUL=lv=>lv<=20?2:lv<45?4:lv<70?8:12;
 {const seen=new Set();for(const mid in MAPS){const mp=MAPS[mid];if(mp.town)continue;
  const mats=[...new Set(mp.m.flatMap(id=>MON[id].d.filter(d=>ITEMS[d[0]]&&ITEMS[d[0]].t==='mat'&&d[0]!=='coin').map(d=>d[0])))];
  for(const id of mp.m)for(const[it]of MON[id].d){const I=ITEMS[it];if(!I||I.t!=='eq'||seen.has(it))continue;seen.add(it);
   const own=MON[id].d.find(d=>ITEMS[d[0]].t==='mat'&&d[0]!=='coin'),main=own?own[0]:mats[0],sec=mats.find(x=>x!==main)||main,m={};
-  m[main]=4+F(I.lv/6);m[sec]=(m[sec]||0)+2+F(I.lv/12);if(I.lv>=40)m.coin=1+F((I.lv-40)/20);
-  EQ_RECIPES.push({id:it,eq:1,m,z:Math.max(100,R(I.price*.6/100)*100),map:mid})}}}
+  const x=EQ_MUL(I.lv);m[main]=(4+F(I.lv/6))*x;m[sec]=(m[sec]||0)+(2+F(I.lv/12))*x;if(I.lv>=40)m.coin=1+F((I.lv-40)/20);
+  EQ_RECIPES.push({id:it,eq:1,m,z:Math.max(100,R(I.price*.6/100)*100),map:mid,main,sec})}}
+ // 沒有配方用得到的材料：同一張獵場的配方，隔一個把副材料換成它
+ const used=new Set([...RECIPES,...EQ_RECIPES].flatMap(r=>Object.keys(r.m)));
+ for(const mid in MAPS){if(MAPS[mid].town)continue;const L=EQ_RECIPES.filter(r=>r.map===mid&&r.sec!==r.main);
+  const un=[...new Set(MAPS[mid].m.flatMap(id=>MON[id].d.map(d=>d[0])))].filter(k=>ITEMS[k]&&ITEMS[k].t==='mat'&&!ITEMS[k].rare&&!used.has(k));
+  un.forEach((k,j)=>L.forEach((r,i)=>{if(i%(un.length+1)!==j)return;const n=r.m[r.sec];delete r.m[r.sec];r.m[k]=n;r.sec=k}))}}
+// 強化 +5 起每次多收的材料：該裝備配方的主材料；沒有配方的，用掉落它的獵場（首領看巢穴），再不然用等級最近的獵場
+const refMatN=r=>r<4?0:r<7?20:r<10?50:100;
+let REF_MAT=null;
+function refMat(k){const id=bid(k);if(!REF_MAT){REF_MAT={};for(const r of EQ_RECIPES)REF_MAT[r.id]=r.main}
+ if(REF_MAT[id])return REF_MAT[id];const lv=ITEMS[id].lv||1,ms=Object.keys(MAPS).filter(m=>!MAPS[m].town&&!MAPS[m].tower),mats=m=>MAPS[m].m.flatMap(x=>MON[x].d.map(d=>d[0])).filter(x=>CRAFT_MAT.has(x)&&x!=='coin'&&ITEMS[x].t==='mat');
+ const at=ms.filter(m=>mats(m).length),mid=at.find(m=>MAPS[m].boss&&MON[MAPS[m].boss].d.some(d=>d[0]===id))||at.reduce((a,b)=>{const d=m=>{const[lo,hi]=mRange(m);return Math.abs((lo+hi)/2-lv)};return d(b)<d(a)?b:a});
+ return REF_MAT[id]=mats(mid)[0]}
 const HAMMER=[1,2,4],UPQ_RATE=[1,.8,.5,.3];   // 極品升傳說改用傳說之錘 1 把（成功率 30%）
 const rcpOf=k=>RECIPES.find(r=>(r.rk||r.id)===k)||RECIPES.find(r=>r.id===k)||EQ_RECIPES.find(r=>r.id===k);
 const rcpsOf=k=>[...RECIPES.filter(r=>r.id===k),...EQ_RECIPES.filter(r=>r.id===k)];
@@ -82,7 +96,7 @@ function salvage(list,box=S.inv){const got={};let n=0;for(const[k,c0]of list){co
  return{n,got}}
 const gotTxt=g=>Object.entries(g).map(([k,n])=>`${ITEMS[k].n} ×${n.toLocaleString()}`).join('、');
 // 分解分頁列出的裝備：比身上差或用不到、沒鎖定、沒插卡、沒放進裝備組
-const salvList=()=>salvList0().filter(k=>!mcUse(k));
+const salvList=()=>salvList0().filter(k=>!mcUse(k)&&!goalHold(k));
 const salvList0=()=>Object.keys(S.inv).filter(k=>canSalv(k)&&!IT(k).uniq&&!S.lock[k]&&!loIn(k)&&eqGain(k)<=0);
 function salvHTML(ok){const l=salvList().sort((a,b)=>qOf(a)-qOf(b)||IT(b).lv-IT(a).lv),lo=l.filter(k=>qOf(k)<=1&&!refKeep(k));
  let h=`<p class="sub">把用不到的裝備拆成材料。這裡只列出比身上差、或其他職業才能用的裝備；鎖定的、插了卡片的、裝備組裡的不會出現。想讓角色回城時自動分解，到「行動方針」的「整理」設定。</p>
@@ -129,6 +143,7 @@ function eqMatchFilter(it,cls,slot,lv){
 }
 const matLk=(k,label)=>`<button type="button" class="matlk" data-drop="${k}" title="點擊查看「${ITEMS[k]?ITEMS[k].n:label}」掉落與取得來源">${label||ITEMS[k].n}</button>`;
 const matTxt=r=>Object.entries(r.m).map(([k,v])=>`<span class="${own(k)>=v?'':'warnt'}">${matLk(k)} ${own(k)}/${v}</span>`).join('、')+`・${r.z.toLocaleString()} 銀鐘幣`;
+const rcpNeed=r=>canCraft({...r,z:0})?'':dspBtn(r.m);
 function smithTabs(){sfPre();return`<div class="ctabs wrapt" role="tablist">${SM_TABS.map(([k,t])=>`<button type="button" class="chip" aria-pressed="${smTab===k}" data-a="stab" data-k="${k}">${t}</button>`).join('')}</div>`}
 
 function smithGearHTML(ok){
@@ -162,8 +177,8 @@ function refineOneHTML(s,k,ok){
  if(s==='acc1'||s==='acc2')return'<p class="sub">飾品不能強化，可以切換到「插卡」「附魔」或「重鑄與升品」。</p>';
  const r=rf(k);
  if(r>=REF_MAX)return`<p><span class="pill gd">已達最高 +${REF_MAX}</span></p>`;
- const rate=REF_RATE[r],st=refStone(r),hc=refCore(r),fee=refFee(IT(k).lv||1,r);
- return`<div class="row" style="border:0;padding:4px 0"><div class="g"><b>${nm(k)}</b> → <b>${nm(setRf(k,r+1))}</b><br><small>強化後：${eqDesc(setRf(k,r+1))}</small><br><small>成功率 ${R(rate*100)}%</small> <span class="rate"><i style="width:${rate*100}%"></i></span><br><small>花費：${matLk('stone')} ×${st}、${hc?`<span class="${own('lordheart')<hc?'warnt':''}">${matLk('lordheart')} ×${hc}</span>、`:''}${fee.toLocaleString()} 銀鐘幣</small></div>${B('refine',`強化至 +${r+1}`,`data-k="${s}"`,!ok||own('stone')<st||own('lordheart')<hc||S.zeny<fee,'btn pri')}</div>${(c=>c.n<2?'':`<div class="row ref4"><div class="g"><b>一次強化到 +${REF_SAFE}</b> <small>連續 ${c.n} 次，每次都一定成功</small><br><small>強化後：${eqDesc(setRf(k,REF_SAFE))}</small><br><small>共花費：<span class="${own('stone')<c.st?'warnt':''}">${matLk('stone')} ×${c.st}</span>、<span class="${S.zeny<c.z?'warnt':''}">${c.z.toLocaleString()} 銀鐘幣</span></small></div>${B('refine4',`一次到 +${REF_SAFE}`,`data-k="${s}"`,!ok||own('stone')<c.st||S.zeny<c.z,'btn pri')}</div>`)(ref4Cost(k))}
+ const rate=REF_RATE[r],st=refStone(r),hc=refCore(r),fee=refFee(IT(k).lv||1,r),rn=refMatN(r),rm=rn?refMat(k):'';
+ return`<div class="row" style="border:0;padding:4px 0"><div class="g"><b>${nm(k)}</b> → <b>${nm(setRf(k,r+1))}</b><br><small>強化後：${eqDesc(setRf(k,r+1))}</small><br><small>成功率 ${R(rate*100)}%</small> <span class="rate"><i style="width:${rate*100}%"></i></span><br><small>花費：${matLk('stone')} ×${st}、${hc?`<span class="${own('lordheart')<hc?'warnt':''}">${matLk('lordheart')} ×${hc}</span>、`:''}${rn?`<span class="${own(rm)<rn?'warnt':''}">${matLk(rm)} ×${rn}（有 ${own(rm).toLocaleString()}）</span>、`:''}${fee.toLocaleString()} 銀鐘幣</small></div><span class="crow">${rn&&own(rm)<rn?dspBtn({[rm]:Math.max(200,rn*4)}):''}${B('refine',`強化至 +${r+1}`,`data-k="${s}"`,!ok||own('stone')<st||own('lordheart')<hc||S.zeny<fee||rn&&own(rm)<rn,'btn pri')}</span></div>${(c=>c.n<2?'':`<div class="row ref4"><div class="g"><b>一次強化到 +${REF_SAFE}</b> <small>連續 ${c.n} 次，每次都一定成功</small><br><small>強化後：${eqDesc(setRf(k,REF_SAFE))}</small><br><small>共花費：<span class="${own('stone')<c.st?'warnt':''}">${matLk('stone')} ×${c.st}</span>、<span class="${S.zeny<c.z?'warnt':''}">${c.z.toLocaleString()} 銀鐘幣</span></small></div>${B('refine4',`一次到 +${REF_SAFE}`,`data-k="${s}"`,!ok||own('stone')<c.st||S.zeny<c.z,'btn pri')}</div>`)(ref4Cost(k))}
   <label class="ck"><input type="checkbox" data-s="useGuard" ${(smGuard??S.set.useGuard)?'checked':''}> 失敗時自動使用 ${matLk('guard')} 不降級（持有 ${own('guard')} 張）</label>${hc&&own('lordheart')<hc?`<p class="sub">${ITEMS.lordheart.n}不夠時，可以打首領取得，或到「製作與分解」用淬火石熔煉。</p>`:''}`;
 }
 
@@ -228,7 +243,7 @@ function craftHTML(ok){
  const sealItems=items.filter(r=>r.tag),normItems=items.filter(r=>!r.tag);
  const rcpRow=r=>{const I=ITEMS[r.id],rk=r.rk||r.id,q=r.qty>1?` ×${r.qty}`:'',desc=r.eq?eqDesc(r.id):(I.en?`替裝備附上${I.en}屬性`:CRAFT_D[r.id]||itNote(r.id));
   const btns=r.eq?B('craft','製作',`data-k="${rk}" data-n="1"`,!ok||!canCraft(r),'btn sm pri'):`<span class="mkb">${(r.by||[1,5]).map(n=>B('craft',`做 ${n}`,`data-k="${rk}" data-n="${n}"`,!ok||!canCraft(r,n))).join('')}</span>`;
-  return`<div class="row">${itIcon(r.id)}<div class="g">${matLk(r.id,`<b>${I.uniq?'✦ ':''}${I.n}${q}</b>`)}${r.tag?` <span class="pill gd">${r.tag}</span>`:''} <small>（有 ${r.eq?mapDropCount(r.id,S.inv)+mapDropCount(r.id,S.stor):own(r.id)}）${desc}</small><br><small>${matTxt(r)}</small></div>${btns}</div>`};
+  return`<div class="row">${itIcon(r.id)}<div class="g">${matLk(r.id,`<b>${I.uniq?'✦ ':''}${I.n}${q}</b>`)}${r.tag?` <span class="pill gd">${r.tag}</span>`:''} <small>（有 ${r.eq?mapDropCount(r.id,S.inv)+mapDropCount(r.id,S.stor):own(r.id)}）${desc}</small><br><small>${matTxt(r)}</small></div><span class="crow">${rcpNeed(r)}${btns}</span></div>`};
  let h=`<div class="ifl">${[['all','全部'],['item','道具與王印'],['eq','裝備']].map(([k,t])=>`<button type="button" class="chip" data-a="smckind" data-k="${k}" aria-pressed="${smCraftKind===k}">${t}</button>`).join('')}<label class="ck" style="margin-left:auto"><input type="checkbox" data-a="smconly" ${smCraftOnly?'checked':''}> 只顯示材料足夠</label></div>`;
  if(smCraftKind==='eq'){
   const clsOpts=[['','不限職業'],...Object.entries(CLS).map(([k,c])=>[k,`${c.n}能用`]),...Object.entries(CLS).map(([k,c])=>[k+'!',`僅${c.n}專用`]),['_','各職業通用']];
@@ -245,7 +260,7 @@ function craftHTML(ok){
  }
  if(smCraftKind!=='item'){
   const eqSub=smCraftKind==='eq'?`共 ${eqShow.length} 件`:`Lv ${loN}～${hiN}・<button type="button" class="matlk" data-a="smckind" data-k="eq">查看全部裝備與篩選</button>`;
-  h+=`<h3>裝備 <small class="sub">${eqSub}</small></h3>`+(eqShow.length?eqShow.map(r=>{const I=ITEMS[r.id],rk=r.rk||r.id;return`<div class="row">${itIcon(r.id)}<div class="g">${matLk(r.id,`<b>${I.uniq?'✦ ':''}${I.n}</b>`)}${r.tag?` <span class="pill gd">${r.tag}</span>`:''} <small>${eqDesc(r.id)}${r.map?'・'+MAPS[r.map].n:''}</small><br><small>${matTxt(r)}</small></div>${B('craft','製作',`data-k="${rk}" data-n="1"`,!ok||!canCraft(r))}</div>`}).join(''):`<p class="sub">${smCraftOnly?'目前沒有材料足夠且符合條件的裝備配方。':'沒有符合篩選條件的裝備配方。'}</p>`);
+  h+=`<h3>裝備 <small class="sub">${eqSub}</small></h3>`+(eqShow.length?eqShow.map(r=>{const I=ITEMS[r.id],rk=r.rk||r.id;return`<div class="row">${itIcon(r.id)}<div class="g">${matLk(r.id,`<b>${I.uniq?'✦ ':''}${I.n}</b>`)}${r.tag?` <span class="pill gd">${r.tag}</span>`:''} <small>${eqDesc(r.id)}${r.map?'・'+MAPS[r.map].n:''}</small><br><small>${matTxt(r)}</small></div><span class="crow">${rcpNeed(r)}${B('craft','製作',`data-k="${rk}" data-n="1"`,!ok||!canCraft(r))}</span></div>`}).join(''):`<p class="sub">${smCraftOnly?'目前沒有材料足夠且符合條件的裝備配方。':'沒有符合篩選條件的裝備配方。'}</p>`);
  }
  return h;
 }
