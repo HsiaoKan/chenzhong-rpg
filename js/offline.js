@@ -99,6 +99,7 @@ function offPower(mapId){
  }
  const dH=der(),atkSks=Object.keys(S.skills).filter(k=>S.skills[k]>0&&SK[k]&&isAtk(SK[k])&&skOK(SK[k],S));
  const avgSp=atkSks.length?atkSks.reduce((a,k)=>a+spCost(S,SK[k],S.skills[k]),0)/atkSks.length:10;
+ if(supAura())dps*=1+SUPA.dmg;
  return{dps:Math.max(1,dps),ehp:Math.max(1,ehp/Math.max(1,wSum)),spRatio:dH.maxsp/Math.max(5,avgSp),blv:S.blv,n};
 }
 
@@ -289,7 +290,7 @@ function _sim1DFight(m,maxSec,dry){
  const D={get:k=>{let v=_dMap.get(k);if(!v){const y=byId(k);v=der(chOf(y));_dMap.set(k,v)}return v}};
  A.ph='fight';
  try{
- while(ft<maxSec&&m.hp>0&&S.hp>0){
+ while(ft<maxSec&&m.hp>0&&(S.hp>0||A.hd)){
   _dMap.clear();
   S.gt+=dt;ft+=dt;S.st.ct+=dt;
   for(const x of living())whoSt(x).t+=dt;
@@ -299,7 +300,7 @@ function _sim1DFight(m,maxSec,dry){
    for(const k in x.buffs){x.buffs[k]-=dt;if(x.buffs[k]<=0){if(skHasSh(SK[k]))shExp=true;delete x.buffs[k]}}
    if(shExp&&r&&r.absorb>0&&!hasShBuff(x)){r.absorb=0;r.shId=null}
    if(r)for(const k in r.cd)r.cd[k]-=dt;
-   if(x!==S&&x.dead){x.rt-=dt;if(x.rt<=0){x.dead=false;x.rt=0;const d=D.get(x.id),rx=rt(x);rx.at=null;x.hp=d.maxhp*.5;x.sp=d.maxsp*.5}}
+   if(x!==S&&x.dead&&m.kind!=='boss'){x.rt-=dt;if(x.rt<=0){x.dead=false;x.rt=0;const d=D.get(x.id),rx=rt(x);rx.at=null;x.hp=d.maxhp*.5;x.sp=d.maxsp*.5}}
   }
   {let pShExp=false;for(const k in S.pbuffs){S.pbuffs[k].t-=dt;if(S.pbuffs[k].t<=0){if(skHasSh(SK[k]))pShExp=true;delete S.pbuffs[k]}}
    if(pShExp)for(const x of allies()){const r=A.rt[aid(x)];if(r&&r.absorb>0&&!hasShBuff(x)){r.absorb=0;r.shId=null}}}
@@ -315,9 +316,9 @@ function _sim1DFight(m,maxSec,dry){
   if(s.fleeHp||s.fleeOne||s.fleeT||squad().some(c=>c.mc&&!c.dead&&(c.set.fleeHp||c.set.fleeOne))){
    const dMe=D.get('me')||der();
    let trig=false,slow=false;
-   for(const c of squad()){if(!c.mc||c.dead||(!c.set.fleeHp&&!c.set.fleeOne))continue;const e=D.get(c.id);if((c.set.fleeHp&&c.hp/e.maxhp*100<c.set.fleeHp)||(c.set.fleeOne&&lethalNext(dt,m,e,c))){trig=true;break}}
+   for(const c of squad()){if(!c.mc||c.dead||(!c.set.fleeHp&&!c.set.fleeOne))continue;const e=D.get(c.id);if((c.set.fleeHp&&c.hp/e.maxhp*100<c.set.fleeHp)||(c.set.fleeOne&&fleeOneOK(m)&&lethalNext(dt,m,e,c))){trig=true;break}}
    if(!trig){
-    const lo=s.fleeHp&&S.hp/dMe.maxhp*100<s.fleeHp,one=!lo&&s.fleeOne&&lethalNext(dt,m,dMe);
+    const lo=s.fleeHp&&S.hp/dMe.maxhp*100<s.fleeHp,one=!lo&&s.fleeOne&&fleeOneOK(m)&&lethalNext(dt,m,dMe);
     slow=!lo&&!one&&s.fleeT&&m.kind!=='boss'&&ft>s.fleeT;
     if(lo||one)trig=true;
    }
@@ -355,7 +356,7 @@ function _sim1DFight(m,maxSec,dry){
    }
    if(m.hp<=0)break;
   }
-  if(m.hp>0&&want){
+  if(m.hp>0&&want&&S.hp>0){
    A.mv+=dt;const stp=.3*(1-(D.get('me').rush||0));
    while(A.mv>=stp&&m.dist>1){A.mv-=stp;m.x=Math.max(1,m.x-1);m.dist=Math.abs(m.x-S.px)}
   }else A.mv=0;
@@ -368,8 +369,8 @@ function _sim1DFight(m,maxSec,dry){
    else if(!m.chg){
     const sw=mDeb(m,'slow'),sl=(sw?1-(m.kind==='boss'?Math.min(.35,sw*.5):sw):1)*(m.bbuf&&m.bbuf.aspd?1+m.bbuf.aspd:1);
     m.atkT-=dt*sl;if(m.atkT<=0){m.atkT=Math.max(.05,m.atkT+m.aspd);monAtk(m,target(m))}
-    if(m.kind==='boss'){const bm=bossMech(m.id);m.skT-=dt;if(m.skT<=0){m.skT=m.rage&&bm&&bm.skR?bm.skR:BOSS.sk;bossCastSk(m)}
-     if(m.rage){m.rT=(m.rT??BOSS.crush)-dt;if(m.rT<=0){m.rT=BOSS.crush;const t2=target(m);if(t2&&alive(t2))monAtk(m,t2,'crush')}}}
+    if(m.kind==='boss'){const bm=bossMech(m.id);m.skT-=dt;if(m.skT<=0){m.skT=m.rage&&bm&&bm.skR?bm.skR:BOSS.sk;m.atkT+=1.4;bossReact(m);bossCastSk(m,null,m.hp<m.max*RO.ph2&&(m.altN=!m.altN)?bossAlt(m.id):null)}
+     if(m.rage){m.rT=(m.rT??BOSS.crush)-dt;if(m.rT<=0){m.rT=BOSS.crush;m.atkT+=1.1;bossReact(m);const t2=target(m);if(t2&&alive(t2))monAtk(m,t2,'crush')}}}
     if(m.kind==='elite'){m.cT-=dt*sl;if(m.cT<=0){m.chg=CHG_WIND;const t2=target(m),dT=t2&&alive(t2)?D.get(aid(t2)):null;if(dT&&dT.kite){if(t2===S){m.x=Math.min(12,m.x+2);m.dist=m.x}else rt(t2).at=[Math.max(0,mcAt(t2)[0]-2),0];rt(t2).kT=dT.kite}}}
    }
   }
@@ -401,7 +402,8 @@ function _sim1DFight(m,maxSec,dry){
    if(m.rage&&bm&&bm.regIv){m.regT=(m.regT||0)+dt;if(m.regT>=bm.regIv){m.regT-=bm.regIv;const rec=Math.min(m.max-m.hp,R(m.max*bm.regHp));if(rec>0)m.hp+=rec}}
    if(!m.rage&&m.hp<m.max*.3){m.rage=true;m.atkM*=BOSS.rage;m.aspd*=.8;m.rT=4;m.regT=0}
   }
-  if(S.hp<=0){dead=true;break}
+  if(S.hp<=0&&!A.hd&&m.kind==='boss'&&living().length)heroFall(m);
+  if(S.hp<=0&&!(A.hd&&living().length)){dead=true;break}
   if(m.hp<=0){_sim1DKillSub(m);break}
  }
  }finally{A.ph=prevPh}
@@ -549,7 +551,7 @@ function simBoss1D(mapId,trials=3){
     ft:0,fl:0,aoeM:1,bbuf:null,mAcc:0,atkT:1,skT:BOSS.sk,rT:BOSS.crush,regT:0,bsh:0,bshT:0,bshCd:16,taunt:null,debs:{},angry:true,chg:0,cT:0,rage:false,splashed:false,opened:false,skN:null,dist:2,los:true};
    prepMon(b);A.mons=[b];A.pk=[];A.mon=b;A.thr={};A.mv=0;A.bfT=9;
    if(S.set.autoBuff)castBuffs(living().filter(x=>(setOf(x)||S.set).autoBuff),b);
-   const res=_sim1DFight(b,210,false);
+   const res=_sim1DFight(b,300,false);
    totT+=res.ft+6;
    if(res.killed)wins++;else{losses++;if(res.dead)died++}
    for(const k in Q.pu)puTot[k]=(puTot[k]||0)+Q.pu[k];
@@ -629,7 +631,7 @@ function _canQualUpgrade(baseId,q,buyers,upCache){
  const it=ITEMS[baseId];if(!it||it.t!=='eq'||!buyers.length)return false;
  let ok=false;
  for(const[ch,baseSc]of buyers){
-  if(ch.blv+(S.set.upKeep?UP_AHEAD:0)<it.lv||(it.cls&&it.cls!==ch.cls))continue;
+  if(ch.blv+(S.set.upKeep?UP_AHEAD:0)<needLv(baseId)||(it.cls&&it.cls!==ch.cls))continue;
   const mxK=_maxEqPreview(baseId,q,ch.cls);
   if(_fastEqGain(ch,mxK,baseSc)>.5){ok=true;break}
  }
@@ -816,7 +818,7 @@ function _resolveDropsLazy(dropSpec,qOut){
   const bySlot={};
   for(const k of list){
    if(!(S.inv[k]>0)||S.lock[k]||loIn(k))continue;
-   const it=IT(k);if(!it||it.t!=='eq'||ch.blv<it.lv||(it.cls&&it.cls!==ch.cls))continue;
+   const it=IT(k);if(!it||it.t!=='eq'||ch.blv<needLv(k)||(it.cls&&it.cls!==ch.cls))continue;
    const g=_fastEqGain(ch,k,baseSc);if(g<=.5)continue;
    const a=bySlot[it.slot]||(bySlot[it.slot]=[]);
    a.push([g,k]);
@@ -1239,7 +1241,7 @@ function _runOfflineCore(sec,opts){
     const lose=Math.min(S.bexp,F(bNext(S.blv,S.reb||0)*DEATH_EXP));
     S.bexp-=lose;q.lost+=lose;if(S.run)S.run.lx=(S.run.lx||0)+lose;
    }
-   S.st.deaths+=nd;whoSt(S).dn+=nd;q.dth+=nd;ms.d+=Math.max(0,nd-bRes.bossDeaths);
+   S.st.deaths+=nd;whoSt(S).dn+=nd;q.dth+=nd;{const md=Math.max(0,nd-bRes.bossDeaths);ms.d+=md;mstDn(ms,mobDt,md)}
    if(nd>0){const endT=S.gt+segDt;A.dT=(A.dT||[]).filter(t=>endT-t<3600);const span=Math.min(segDt,3599),addN=Math.min(nd,99);for(let i=0;i<addN;i++)A.dT.push(endT-span*(addN-i)/(addN+1))}
    if(lim&&nd>0&&segDt<3600)A.runD=(A.runD||0)+nd;else A.runD=willHalt?lim:0;
    if(lim&&A.runD>=lim)willHalt=true;

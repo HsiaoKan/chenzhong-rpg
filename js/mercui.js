@@ -39,7 +39,7 @@ function mcMine(){const sl=mcSlots(),act=mcActive(),nx=MC_SLOT.find(v=>S.blv<v&&
  if(n1(act)){const g=mcSpread(),ea=mcEach();h+=`<h3>經驗分配</h3><div class="srow"><span>${mseg('mcexp',S.mcx,[['even','均分'],['each','各自取得']])}</span></div>
   ${g>MC_GAP&&S.mcx!=='each'?`<p class="warnt">▲ 隊伍等級差了 ${g} 級，超過 ${MC_GAP} 級不能均分，現在照各自取得計算。</p>`:''}
   <p class="sub">${ea?'依貢獻分一份經驗：造成的傷害佔六成、承受的傷害兩成、治療兩成。':`每多一位隊員，總經驗 +100%，再由全隊平分，所以帶人不會少拿。等級差超過 ${MC_GAP} 級就不能均分。`}</p>`}
- h+=`<p class="sub">隊友越多，怪物血量越高：低等每人約 +10%，Lv 34 起約 +72% 以上，打倒後的經驗和掉落也會跟著變多；攻擊也會跟著人數變高；Lv 34 起還會多 25% 命中、出手快三成。傭兵的等級不會超過主角，倒下約 30 秒後歸隊，不扣經驗。試煉塔是個人挑戰，傭兵不參加。</p>`;
+ h+=`<p class="sub">隊友越多，怪物血量越高：低等每人約 +10%，Lv 34 起約 +72% 以上，打倒後的經驗和掉落也會跟著變多；攻擊也會跟著人數變高；Lv 34 起還會多 25% 命中、出手快三成。傭兵的等級不會超過主角，倒下約 ${MC_RT} 秒後歸隊，不扣經驗。試煉塔是個人挑戰，傭兵不參加。</p>`;
  return h}
 const n1=a=>a.length>0;
 const mhRtHTML=lv=>{const H=mcH,qs=[...new Set([S.blv,S.blv-5,S.blv-10,S.blv-20].filter(v=>v>=1))];
@@ -58,10 +58,10 @@ const mcHead=c=>`<p class="sub mch">${S.reb?`轉生 ${S.reb}・`:''}Lv ${c.blv}�
 function mcChar(c){const ok=mcAdvOK(c),tabs=[['stat','屬性'],['eq','裝備'],['skill','技能'],['look','外觀'],...(c.adv?[]:[['adv','轉職']])],T=tabs.some(t=>t[0]===charTab)?charTab:'stat';
  const h=ctabs('ctab',T,tabs.map(([k,n])=>[k,n,k==='stat'?mcPts(c):k==='skill'?mcSkp(c):k==='adv'&&ok?'!':0]))+mcHead(c);
  return h+asMerc(c,()=>T==='skill'?PANELS.skillOf():T==='look'?lookHTML():T==='eq'?'<p class="sub">給他的裝備從你的行囊拿，取下或解雇時會還給你。沒給的部位，他會穿自己的基本裝備，跟著等級換新。</p>'+eqPanel():T==='adv'?advHTML():statHTML()+mcRst())}
-// 重置屬性與技能（在傭兵的身分下執行）
-function mcRst(){const city=true,fs=stFee(),fk=skFee(),one=(k,t,sub,f)=>`<div class="row"><div class="g"><b>${t}</b><br><small>${f?`${sub}・${feeT(f)}`:/免費/.test(sub)?sub:sub+'・免費'}</small></div>${rstArm===k?B('rstGo','確定重置',`data-k="${k}"`,!city||S.zeny<f,'btn pri')+B('rstNo','取消'):B('rstArm',t,`data-k="${k}"`,!city||S.zeny<f)}</div>`;
+// 重置屬性與技能：主角和傭兵共用（傭兵隨時可以，主角要在城市裡）
+function mcRst(){const city=!!S.mc||inCity(),fs=stFee(),fk=skFee(),one=(k,t,sub,f)=>`<div class="row"><div class="g"><b>${t}</b><br><small>${f?`${sub}・${feeT(f)}`:/免費/.test(sub)?sub:sub+'・免費'}</small></div>${rstArm===k?B('rstGo','確定重置',`data-k="${k}"`,!city||S.zeny<f,'btn pri')+B('rstNo','取消'):B('rstArm',t,`data-k="${k}"`,!city||S.zeny<f)}</div>`;
  const au=[S.set.agStat!=='off'?'屬性':'',S.set.agSkill!=='off'?'技能':''].filter(Boolean).join('和');
- return`<h3>重置</h3>${au?`<p class="sub">現在會自動分配${au}點；想自己配，先到「行動方針」的自動成長改成「不自動」。</p>`:''}`+one('st','重置屬性',S.blv>=45&&!fs?'退回全部屬性點・第一次免費':'退回全部屬性點',fs)+one('sk','重置技能',S.blv>=45&&!fk?'退回全部技能點・第一次免費':'退回全部技能點',fk)}
+ return`<h3>重置</h3>${city?'':'<p class="sub">主角要在城市裡才能重置。</p>'}${au?`<p class="sub">現在會自動分配${au}點；想自己配，先到「行動方針」的自動成長改成「不自動」。</p>`:''}`+one('st','重置屬性',S.blv>=45&&!fs?'退回全部屬性點・這次免費':'退回全部屬性點',fs)+one('sk','重置技能',S.blv>=45&&!fk?'退回全部技能點・這次免費':'退回全部技能點',fk)}
 // 行動方針裡只有傭兵才有的一塊：打哪一隻（站位統一在「傭兵 → 隊伍陣型」排列）
 const mcPlan=c=>`<section class="scard"><h3><span aria-hidden="true">⚔</span>打法</h3>
   <div class="potord"><span>打哪一隻<small>${c.tg==='side'?'主角目標旁邊 2 格內還有怪時，先打旁邊的。主角自己就能一擊清掉時選這個，比較不會搶到同一隻':'集中火力，適合打血多的怪、菁英和首領'}</small></span>${mseg('mcset',c.tg,Object.entries(MC_TG),'tg')}</div>

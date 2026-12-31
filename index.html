@@ -44,11 +44,11 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
     </div>
   </div>
   <div class="ttools">
-    <button type="button" class="ticon" id="mobTownGo" data-a="town" hidden aria-label="返回城鎮" title="返回城鎮">⌂</button>
-    <button type="button" class="ticon" data-p="lookup" aria-label="物品掉落查詢" title="掉落查詢">🔍</button>
-    <button type="button" class="ticon" id="mobThemeBtn" data-theme-tog aria-label="切換深色或淺色模式" title="切換夜間模式">🌙</button>
-    <button type="button" class="ticon" data-p="help" aria-label="冒險指南與晨鐘地誌" title="冒險指南與地誌">？</button>
-    <button type="button" class="ticon" data-p="sys" aria-label="系統設定" title="系統設定">⚙</button>
+    <button type="button" class="ticon" id="mobTownGo" data-a="town" hidden aria-label="返回城鎮" title="返回城鎮"><span class="mi sic" style="background-position:20% 100.000%" aria-hidden="true"></span></button>
+    <button type="button" class="ticon" data-p="lookup" aria-label="物品掉落查詢" title="掉落查詢"><span class="mi sic" style="background-position:0% 100.000%" aria-hidden="true"></span></button>
+    <button type="button" class="ticon" id="mobThemeBtn" data-theme-tog aria-label="切換深色或淺色模式" title="切換夜間模式"><span class="mi sic" style="background-position:60% 100.000%" aria-hidden="true"></span></button>
+    <button type="button" class="ticon" data-p="help" aria-label="冒險指南與晨鐘地誌" title="冒險指南與地誌"><span class="mi mic" style="background-position:66.666% 100%" aria-hidden="true"></span></button>
+    <button type="button" class="ticon" data-p="sys" aria-label="系統設定" title="系統設定"><span class="mi sic" style="background-position:100% 100.000%" aria-hidden="true"></span></button>
   </div>
 </div></header>
 
@@ -63,25 +63,25 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
     <button type="button" class="rbtn" data-p="char"><span class="mi mic" style="background-position:0.000% 0%" aria-hidden="true"></span><span class="rlab"><b>角色</b><small class="rsub">屬性・技能・傭兵</small></span><i class="rbdg" id="bdgP"></i></button>
     <button type="button" class="rbtn" data-p="inv"><span class="mi mic" style="background-position:66.666% 0%" aria-hidden="true"></span><span class="rlab"><b>行囊</b><small class="rsub">背包・倉庫</small></span><i class="rbdg" id="bdgI"></i></button>
     <button type="button" class="rbtn" data-p="map"><span class="mi mic" style="background-position:0.000% 100%" aria-hidden="true"></span><span class="rlab"><b>獵場</b><small class="rsub">地圖・圖鑑・試煉</small></span></button>
-    <button type="button" class="rbtn" data-p="lookup"><svg class="mi" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17"/></svg><span class="rlab"><b>查詢</b><small class="rsub">物品掉落地圖</small></span></button>
+    <button type="button" class="rbtn" data-p="lookup"><span class="mi sic" style="background-position:0% 100.000%" aria-hidden="true"></span><span class="rlab"><b>查詢</b><small class="rsub">物品掉落地圖</small></span></button>
     <button type="button" class="rbtn" data-p="set"><span class="mi mic" style="background-position:33.333% 100%" aria-hidden="true"></span><span class="rlab"><b>方針</b><small class="rsub">戰鬥・補給・自動</small></span></button>
   </nav>
   <div class="rctx">
     <div id="railField">
-      <button type="button" class="rbtn" id="railReturn" data-a="town" title="返回城鎮使用市集、鍛造坊與倉庫"><svg class="mi" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5L10 3.5l7 6V17H3z"/><path d="M8 17v-5h4v5"/></svg><span class="rlab"><b>返城</b><small class="rsub">市集・鍛造・倉庫</small></span></button>
+      <button type="button" class="rbtn" id="railReturn" data-a="town" title="返回城鎮使用市集、鍛造坊與倉庫"><span class="mi sic" style="background-position:20% 100.000%" aria-hidden="true"></span><span class="rlab"><b>返城</b><small class="rsub">市集・鍛造・倉庫</small></span></button>
     </div>
     <div id="railTown" hidden>
       <div class="rsec" id="railCityNm">城鎮</div>
       <button type="button" class="rbtn town" data-p="shop"><span class="mi mic" style="background-position:66.666% 50%" aria-hidden="true"></span><span class="rlab"><b>市集</b><small class="rsub">買賣物資與特產</small></span></button>
       <button type="button" class="rbtn town" data-p="smith"><span class="mi mic" style="background-position:99.999% 50%" aria-hidden="true"></span><span class="rlab"><b>鍛造</b><small class="rsub">強化・插卡・附魔</small></span></button>
       <button type="button" class="rbtn town" data-p="stor"><span class="mi mic" style="background-position:99.999% 0%" aria-hidden="true"></span><span class="rlab"><b>倉庫</b><small class="rsub">各城共用存倉</small></span></button>
-      <button type="button" class="rbtn town" data-a="tidy"><svg class="mi" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15h14M5 11h10M7 7h6M10 3v4"/></svg><span class="rlab"><b>整理</b><small class="rsub">依規則立即整理</small></span></button>
+      <button type="button" class="rbtn town" data-a="tidy"><span class="mi sic" style="background-position:40% 100.000%" aria-hidden="true"></span><span class="rlab"><b>整理</b><small class="rsub">依規則立即整理</small></span></button>
     </div>
   </div>
   <div class="rbot">
-    <button type="button" class="rbtn" id="railThemeBtn" data-theme-tog title="切換夜間模式"><span class="ric" id="railThemeIc" aria-hidden="true">🌙</span><span class="rlab"><b id="railThemeTx">夜間</b><small class="rsub">切換深／淺色</small></span></button>
+    <button type="button" class="rbtn" id="railThemeBtn" data-theme-tog title="切換夜間模式"><span class="mi sic" id="railThemeIc" style="background-position:60% 100.000%" aria-hidden="true"></span><span class="rlab"><b id="railThemeTx">夜間</b><small class="rsub">切換深／淺色</small></span></button>
     <button type="button" class="rbtn" data-p="help" title="冒險指南與晨鐘地誌"><span class="mi mic" style="background-position:66.666% 100%" aria-hidden="true"></span><span class="rlab"><b>指南</b><small class="rsub">玩法與晨鐘地誌</small></span></button>
-    <button type="button" class="rbtn" data-p="sys" title="系統設定"><svg class="mi" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.5 1.5M13.8 13.8l1.5 1.5M4.7 15.3l1.5-1.5M13.8 6.2l1.5-1.5"/></svg><span class="rlab"><b>系統</b><small class="rsub">畫面・倍速・存檔</small></span></button>
+    <button type="button" class="rbtn" data-p="sys" title="系統設定"><span class="mi sic" style="background-position:100% 100.000%" aria-hidden="true"></span><span class="rlab"><b>系統</b><small class="rsub">畫面・倍速・存檔</small></span></button>
   </div>
 </aside>
 
@@ -184,6 +184,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
   <div class="ptip" id="ptsTip" hidden><b id="ptsTipT"></b><button type="button" class="btn sm" data-p="char">自己配</button><button type="button" class="btn sm pri" data-a="ptsauto">照職業自動配</button><button type="button" class="btn sm" data-a="ptsno" aria-label="先不提醒">✕</button></div>
   <div class="scene" id="scene" aria-label="戰鬥畫面"><canvas id="fxL" aria-hidden="true"></canvas>
     <div class="scbg" id="scBg" aria-hidden="true"></div>
+    <canvas id="fxB" aria-hidden="true"></canvas>
     <div class="sc-vig" id="scVig" aria-hidden="true"></div>
     <button type="button" class="tag tagbtn" id="scMap" data-p="map" data-mt="live" title="點擊查看目前地圖與傳送點"></button><button type="button" class="scz" id="scZ" data-a="bigsc" aria-pressed="false">⛶ 放大</button><span class="cbx" id="scCb" hidden><b id="scCn"></b>連殺<small id="scCm"></small></span>
     <div id="comps"></div>
@@ -591,7 +592,8 @@ button.mcard{cursor:pointer}button.mcard:hover{border-color:var(--silver-deep)}
 .scene .ds{background:rgba(34,26,19,.5);border-radius:var(--radius-sm,2px);padding:0 8px}
 .hbtn .btn,.hbtn .run{white-space:nowrap}@media(max-width:700px){.hud .hbtn{grid-column:1/-1;flex-wrap:nowrap}.hud .hbtn .run{flex:1}.hud .hmeta{grid-column:1/-1}}
 .savebox{display:grid;gap:8px;margin:6px 0 4px}.savebox .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.savebox textarea{width:100%;font:12px/1.4 ui-monospace,monospace;padding:6px;border:1px solid var(--line);border-radius:var(--radius-sm,2px);background:var(--paper-white,#fff);color:inherit;resize:vertical;word-break:break-all}
-#fxL{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+/* 技能特效分兩層：fxB 在角色和魔物後面放主體，fxL 在前面放飛行物和打中瞬間的光 */
+#fxL,#fxB{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}#fxB{z-index:1}
 #hero.ghost #heroSvg,#hero.ghost #swing{filter:drop-shadow(-14px 0 0 rgba(112,99,88,.38)) drop-shadow(-28px 0 0 rgba(112,99,88,.2))}
 .scstrip{position:absolute;left:0;top:0;bottom:0;background-repeat:repeat-x;background-size:auto 100%;background-position:0 0;will-change:transform}
 #hero.walking:has(#swing[hidden]) #heroSvg{animation:wbob .42s ease-in-out infinite}@keyframes wbob{50%{translate:0 -3px}}
@@ -813,38 +815,39 @@ header.top nav.menu :is(button,a){display:inline-flex;align-items:center;gap:5px
   </form>
 </div></div>
 
-<script src="js/data.js?v=1.1.2"></script>
-<script src="js/world.js?v=1.1.2"></script>
+<script src="js/data.js?v=1.9.0"></script>
+<script src="js/world.js?v=1.9.0"></script>
 <!-- 地區檔：補充包在這裡往下加 -->
-<script src="js/region1.js?v=1.1.2"></script>
-<script src="js/region2.js?v=1.1.2"></script>
-<script src="js/region3.js?v=1.1.2"></script>
-<script src="js/sprites.js?v=1.1.2"></script>
-<script src="js/looks.js?v=1.1.2"></script>
-<script src="js/gear.js?v=1.1.2"></script>
-<script src="js/craft.js?v=1.1.2"></script>
-<script src="js/endgame.js?v=1.1.2"></script>
-<script src="js/party.js?v=1.1.2"></script>
-<script src="js/merc.js?v=1.1.2"></script>
-<script src="js/pack.js?v=1.1.2"></script>
-<script src="js/build.js?v=1.1.2"></script>
-<script src="js/auto.js?v=1.1.2"></script>
-<script src="js/core.js?v=1.1.2"></script>
-<script src="js/offline.js?v=1.1.2"></script>
-<script src="js/state.js?v=1.1.2"></script>
-<script src="js/view.js?v=1.1.2"></script>
-<script src="js/hunt.js?v=1.1.2"></script>
-<script src="js/sim.js?v=1.1.2"></script>
-<script src="js/check.js?v=1.1.2"></script>
-<script src="js/mercui.js?v=1.1.2"></script>
-<script src="js/cmp.js?v=1.1.2"></script>
-<script src="js/cards.js?v=1.1.2"></script>
-<script src="js/worldmap.js?v=1.1.2"></script>
-<script src="js/smithfx.js?v=1.1.2"></script>
-<script src="js/dropfx.js?v=1.1.2"></script>
-<script src="js/npc.js?v=1.1.2"></script>
-<script src="js/bigfx.js?v=1.1.2"></script>
-<script src="js/ui.js?v=1.1.2"></script>
+<script src="js/region1.js?v=1.9.0"></script>
+<script src="js/region2.js?v=1.9.0"></script>
+<script src="js/region3.js?v=1.9.0"></script>
+<script src="js/sprites.js?v=1.9.0"></script>
+<script src="js/looks.js?v=1.9.0"></script>
+<script src="js/gear.js?v=1.9.0"></script>
+<script src="js/craft.js?v=1.9.0"></script>
+<script src="js/endgame.js?v=1.9.0"></script>
+<script src="js/party.js?v=1.9.0"></script>
+<script src="js/merc.js?v=1.9.0"></script>
+<script src="js/pack.js?v=1.9.0"></script>
+<script src="js/build.js?v=1.9.0"></script>
+<script src="js/auto.js?v=1.9.0"></script>
+<script src="js/core.js?v=1.9.0"></script>
+<script src="js/offline.js?v=1.9.0"></script>
+<script src="js/state.js?v=1.9.0"></script>
+<script src="js/view.js?v=1.9.0"></script>
+<script src="js/hunt.js?v=1.9.0"></script>
+<script src="js/sim.js?v=1.9.0"></script>
+<script src="js/check.js?v=1.9.0"></script>
+<script src="js/mercui.js?v=1.9.0"></script>
+<script src="js/cmp.js?v=1.9.0"></script>
+<script src="js/cards.js?v=1.9.0"></script>
+<script src="js/worldmap.js?v=1.9.0"></script>
+<script src="js/smithfx.js?v=1.9.0"></script>
+<script src="js/dropfx.js?v=1.9.0"></script>
+<script src="js/npc.js?v=1.9.0"></script>
+<script src="js/bigfx.js?v=1.9.0"></script>
+<script src="js/shadow.js?v=1.9.0"></script>
+<script src="js/ui.js?v=1.9.0"></script>
 <style id="shuicai">
 /* ── 古典奇幻水彩（古典奇幻水彩設計系統）：紙色底、深褐墨線、低飽和大地色；所有顏色、字型、圓角、陰影取自設計系統 tokens ── */
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;
@@ -897,6 +900,7 @@ a{color:var(--moss-deep)}a:hover{text-decoration:underline}
 .up{color:var(--moss-deep)}.dn{color:#8f4436}
 .warnt{color:#8f4436!important}.ctabs .cnt{background:var(--crimson);border-radius:var(--radius-sm)}
 .esh label:has(input:checked),.pd .sl[aria-pressed=true],.cc:has(input:checked){background:var(--paper)}.rtag{background:var(--paper);border-radius:var(--radius-sm)}
+.tal{margin:8px 0;padding-top:6px;border-top:1px dashed var(--line)}.talr{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.talr .g{flex:1;min-width:0}.talb{margin:8px 0}
 .trt{border-color:var(--paper-shade);border-left-color:var(--moss-deep);border-radius:var(--radius-md);background:var(--paper)}
 
 /* 量條：墨框、紙影底；HP 朱紅、SP 苔蘚、經驗古銅與大地褐 */
@@ -1379,6 +1383,11 @@ body:has(#wmv:not([hidden])) .toasts{top:70px;bottom:auto}
 .mi.mic{display:block;background:url('選單圖示/選單.webp') 0 0/400% 300% no-repeat}.rbtn .mi.mic{width:30px;height:30px}.mobnav .mi.mic{width:30px;height:30px}body.rail-wide .rbtn .mi.mic{width:34px;height:34px}
 .jic{background-image:url('技能圖示/職業狀態.webp');background-size:600% 400%;background-color:transparent;background-repeat:no-repeat}.cbd.jic{border-radius:50%;width:34px;height:34px}.bfm.jic{border-radius:5px}.mic2{width:34px;height:34px;border-radius:7px;grid-row:1/3}
 .htgt button:has(.mic2),.momc .htgt button:has(.mic2){grid-template-columns:34px 1fr}.htgt button:has(.mic2) small{grid-column:2}
+.sic{background:url('技能圖示/狀態介面.webp') 0 0/600% 400% no-repeat}.mi.sic{display:block}.rbtn .mi.sic{width:30px;height:30px}body.rail-wide .rbtn .mi.sic{width:34px;height:34px}.ticon .mi{width:26px;height:26px}
+.bfm.sic,.bf.bad .bfm.sic,.bfm.bad.sic{background-color:transparent;background-image:url('技能圖示/狀態介面.webp');background-size:600% 400%;background-repeat:no-repeat;border-radius:5px;box-shadow:inset 0 0 0 1.5px #d23a30}
+.htgt button .mic2.sic{width:32px;height:32px;grid-row:auto}.htgt button:has(.sic),.momc .htgt button:has(.sic){grid-template-columns:32px 1fr}.htgt button:has(.sic) small{grid-column:1/-1}
+.pic{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:4px}
+.mname.hasb::before{content:'';display:inline-block;width:20px;height:20px;border-radius:4px;vertical-align:-5px;margin-right:5px;background:url('技能圖示/狀態介面.webp') var(--bp)/600% 400% no-repeat}
 .sfh.im{width:78px;height:auto;left:calc(50% + 52px);top:calc(50% - 116px);transform-origin:50% 93%;transform:rotate(14deg);filter:drop-shadow(0 3px 4px #0008)}
 @media(min-width:701px){.dft{left:calc(var(--x) + 132px)}}
 .off1{border:0;background:url('鍛造特效/卡背.webp') 0 0/100% 100% no-repeat}

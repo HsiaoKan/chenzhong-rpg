@@ -7,7 +7,7 @@ const AU_DEF={skOnly:false,supBack:true,supKeep:0,skMode:'auto',skR:[],buffIn:fa
  agStat:'off',agSt:[],agSkill:'off',agSk:[],agEquip:false,agRef:0,agKeep:50000,mac:[],
  bhOn:false,bhList:[],bhWait:'exp',bhExp:'fit',bhMat:''};
 Object.assign(DEF_SET,AU_DEF);
-const AU_MAX={hpPot:100,spPot:100,rest:100,restHp:100,deathStop:99,matCap:9999,buffSp:95,tgtR:60,fleeHp:90,fleeT:600,teleN:60,wtPct:90,pickPct:90,restTo:100,restToS:100,bossGap:20,bossWr:95,agRef:10,afN:4,afMin:100,agKeep:999999999,supKeep:999999999};
+const AU_MAX={fxD:2,potMax:999,hpPot:100,spPot:100,rest:100,restHp:100,deathStop:99,matCap:9999,buffSp:95,tgtR:60,fleeHp:90,fleeT:600,teleN:60,wtPct:90,pickPct:90,restTo:100,restToS:100,bossGap:20,bossWr:95,agRef:10,afN:4,afMin:100,agKeep:999999999,supKeep:999999999};
 const TGT_N={near:['最近','走最少路，殺怪最穩定'],exp:['經驗高','優先打經驗值高的，順便考慮距離'],elite:['菁英優先','先找菁英怪、再找屬性變種，賺淬火石與結晶'],el:['剋屬性','優先打被你的武器屬性剋制的怪'],dense:['怪堆優先','往怪多的地方走，適合範圍技能'],easy:['好打的','優先打血少的，適合裝備還不夠時']};
 // 技能規則的條件。tk 對象種類（n 一般、v 屬性變種、e 菁英、b 首領）、te 對象屬性、el 屬性剋制、st 狀態（要全部符合）
 const SK_K={n:'一般怪',v:'屬性變種',e:'菁英怪',b:'首領'},SK_EL=['不限','有抗性時不用','只在剋制時用'];
@@ -61,9 +61,11 @@ const supMoney=()=>Math.max(0,S.zeny-S.set.supKeep);
 // 還買得下幾個：自己買最多到 100%；自動補貨先買到 90% 為止，免得一出門就超重（已經超重時才放寬到 100%，至少有藥水可喝）
 const buyRoom=(w,full)=>{const c=der().cap,h=wt(),t=full||h>=c*OVW?c:c*OVW;return w?Math.max(0,F((t-h)/w+1e-9)):1e9};
 // 補貨前先拿倉庫裡的補給品：有補給規則的拿到「補到」的數量；規則是存倉的，拿到「身上留」的數量
-function supDraw(){const t=[];for(const k of Object.keys(S.stor)){const I=IT(k);if(!I||I.t!=='use'&&I.t!=='buff')continue;
+// 之前因為太多而存起來的藥水，身上喝到不夠時也拿回來，但最多拿到回城門檻的七成重，免得又太重
+function supDraw(){const t=[],pt=[];for(const k of Object.keys(S.stor)){const I=IT(k);if(!I||I.t!=='use'&&I.t!=='buff')continue;if(I.t==='use'&&!supTo(k)&&supOn(k)&&potAuto(k)){pt.push(k);continue}
   const auto=I.t==='buff'?S.set.autoB[k]!==false:supOn(k),kp=ruleOf(k).r==='stor'&&auto?Math.max(irKeep(k),useKeepN(k)):0,n=Math.min(Math.max(supTo(k),kp)-(S.inv[k]||0),S.stor[k],buyRoom(I.w));
   if(n>0){const c=withdraw(k,n);if(c)t.push(`${I.n} ×${c}`)}}
+ for(const k of pt){const I=IT(k),n=Math.min(potKeep(k)-(S.inv[k]||0),F((der().cap*S.set.wtPct/100*.7-wt())/(I.w||.1)));if(n>0){const c=withdraw(k,n);if(c)t.push(`${I.n} ×${c}`)}}
  if(t.length)log('sys',`從倉庫拿了補給：${t.join('、')}。`)}
 function supBuy(){supDraw();for(const r of S.set.sup){if(!supOn(r.k)||!supSold(r.k,S.map))continue;const I=ITEMS[r.k],want=Math.min(r.to-(S.inv[r.k]||0),F(supMoney()/I.buy)),can=Math.min(want,buyRoom(I.w));if(can<want)log('warn',`行囊快滿了，${I.n}少補了 ${want-can} 個。`);
  if(can>0){bought(r.k,can,can*I.buy);addItem(r.k,can);log('sys',`補了 ${I.n} ×${can}，花掉 ${(can*I.buy).toLocaleString()} 銀鐘幣。`)}}}
@@ -186,7 +188,7 @@ function useEcho(){if(!A.W||inCity()||A.tw)return false;const x=echoBy();if(!x)r
 function lethalNext(dt,m,d,x=S){const at=mcAt(x);if(x.hp>=d.maxhp*.9||!m.angry||(x===S?m.dist:cheb(at[0],at[1],m.x,m.y))>1)return false;const T=MON[m.id],w=Math.max(.35,dt*1.2),boss=m.kind==='boss',aoe=boss&&!m.chg&&m.skT<=w,crush=boss&&m.rage&&!m.chg&&(m.rT??99)<=w;
  if(m.chg>0?m.chg>w:!aoe&&!crush&&m.atkT>w)return false;if(!aoe&&target(m)!==x)return false;
  const tkEff=boss&&T.lv>=45?Math.max(.42,d.taken):d.taken,bAtkM=m.bbuf&&m.bbuf.atk?1+m.bbuf.atk:1;
- let v=mATK(T.lv)*m.atkM*bAtkM*(m.chg>0?CHG_MUL:crush?BOSS.crushM:1)*GAP_ATK(T.lv-(chOf(x).blv||S.blv))*(mft().atk||1)*1.15*(1-d.def/(d.def+defK(T.lv)))*tkEff;
+ let v=mATK(T.lv)*m.atkM*bAtkM*(m.chg>0?CHG_MUL:crush?BOSS.crushM:1)*GAP_ATK((m.eL||T.lv)-(chOf(x).blv||S.blv))*(mft().atk||1)*(boss&&!m.tw?(1+BOSS.vr)*bossSoft(m,chOf(x)):1.15)*(1-d.def/(d.def+defK(m.eL||T.lv)))*tkEff;
  if(boss)v=aoe?d.maxhp*(m.rage?BOSS.aoeR:BOSS.aoe)*(m.aoeM||1)*1.1:v*BOSS.split**((m.n||1)-1);if((aoe||m.chg>0)&&d.aoeRed)v*=1-d.aoeRed;if(m.chg>0)v=Math.min(v,d.maxhp*.5);
  const el=mEl(m);if(el!=='無')v*=1-(d.res[el]||0)*(aoe?.55:1);if(d.rt[T.sh])v*=1-Math.min(.6,d.rt[T.sh]);
  return x.hp+(rt(x).absorb||0)<=v}
@@ -195,13 +197,15 @@ function leaveMon(m){if(m.kind==='boss'){bossRec(0);if(Q)Q.bf=(Q.bf||0)+1;if(A){
 // 回城脫身要在城裡休養一下，避免靠來回城市硬打高等獵場
 const FLEE_REST=25;
 // 脫身：HP 太低或打太久就不打了
+// 「下一擊撐不住就脫身」是為了避免倒下扣經驗；打首領時還有同伴站著，倒下不算輸，所以不必逃
+const fleeOneOK=m=>m.kind!=='boss'||m.tw||living().length<2;
 function auFlee(dt,m,d,D){const s=S.set;if(!S.running||A.tw||S.hp<=0||m.tw)return false;
  // 傭兵也能各自設定：他撐不住時全隊一起脫身，用的方法照主角的
- for(const c of squad()){if(!c.mc||c.dead||!c.set.fleeHp&&!c.set.fleeOne)continue;const e=D?D.get(c.id):der(c),lo=c.set.fleeHp&&c.hp/e.maxhp*100<c.set.fleeHp;if(!lo&&!(c.set.fleeOne&&lethalNext(dt,m,e,c)))continue;
+ for(const c of squad()){if(!c.mc||c.dead||!c.set.fleeHp&&!c.set.fleeOne)continue;const e=D?D.get(c.id):der(c),lo=c.set.fleeHp&&c.hp/e.maxhp*100<c.set.fleeHp;if(!lo&&!(c.set.fleeOne&&fleeOneOK(m)&&lethalNext(dt,m,e,c)))continue;
   log('warn',lo?`${c.name}的 HP 只剩 ${R(c.hp/e.maxhp*100)}%，全隊先脫身，放過${mName(m)}。`:`${mName(m)}的下一擊${c.name}恐怕撐不住，全隊搶先脫身。`);return fleeGo(m,d)}
  if(!s.fleeHp&&!s.fleeT&&!s.fleeOne)return false;
  if(A.fU!==m.uid){A.fU=m.uid;A.fT=0}A.fT+=dt;
- const low=s.fleeHp&&S.hp/d.maxhp*100<s.fleeHp,one=!low&&s.fleeOne&&lethalNext(dt,m,d),slow=s.fleeT&&m.kind!=='boss'&&A.fT>s.fleeT;if(!low&&!one&&!slow)return false;
+ const low=s.fleeHp&&S.hp/d.maxhp*100<s.fleeHp,one=!low&&s.fleeOne&&fleeOneOK(m)&&lethalNext(dt,m,d),slow=s.fleeT&&m.kind!=='boss'&&A.fT>s.fleeT;if(!low&&!one&&!slow)return false;
  log('warn',low?`HP 只剩 ${R(S.hp/d.maxhp*100)}%，${S.name}決定先脫身，放過${mName(m)}。`:one?`${mName(m)}的下一擊恐怕撐不住，${S.name}搶先脫身。`:`和${mName(m)}耗了 ${s.fleeT} 秒還分不出勝負，改找別的獵物。`);
  if(low||one)return fleeGo(m,d);leaveMon(m);enterSearch();return true}
 function fleeGo(m,d){leaveMon(m);pkClear('隊伍先脫身了');const f=S.set.fleeBy;if(f==='town'||!(f!=='card'&&useEcho()||f!=='echo'&&useGust('',true))){travel(svcCity());A.fleeW=FLEE_REST}else{A.ph='rest';A.aT=0}return true}
@@ -331,7 +335,7 @@ const recOld=()=>['q2','q3','q4'].some(q=>S.set.rules[q]==='keep');
 function recSet(){const r=S.set.rules;S.set.afOn=true;if(r.q2==='keep')r.q2='auto';for(const q of['q3','q4'])if(r[q]==='keep')r[q]='stor';S.curP=null}
 // 先試算：照建議規則，行囊裡的裝備會存倉、分解或賣掉幾件（不會真的改設定）
 function recTry(){const s=S.set,c=S.curP,cnt=()=>{const o={stor:0,salv:0,sell:0};for(const q of bagPlan())if(IT(q.k).t==='eq')o[q.r]+=q.n;return o},a=cnt();S.set={...s,rules:{...s.rules}};try{recSet();const b=cnt();for(const k in b)b[k]=Math.max(0,b[k]-a[k]);return b}finally{S.set=s;S.curP=c}}
-function putProf(p){const k={bossB:S.set.bossB,fx:S.set.fx,eco:S.set.eco,smFx:S.set.smFx,dropFx:S.set.dropFx,invList:S.set.invList};S.set=cleanSet({...JSON.parse(JSON.stringify(obj(p.set))),...k,_on:cleanOn(p.on)});if(!S.mc)S.wl=cleanWl(p.wl)}
+function putProf(p){const k={bossB:S.set.bossB,fx:S.set.fx,fxD:S.set.fxD,eco:S.set.eco,smFx:S.set.smFx,dropFx:S.set.dropFx,invList:S.set.invList};S.set=cleanSet({...JSON.parse(JSON.stringify(obj(p.set))),...k,_on:cleanOn(p.on)});if(!S.mc)S.wl=cleanWl(p.wl)}
 function applyProf(i,quiet){const p=S.prof[i];if(!p)return;putProf(p);S.curP=i;if(!quiet)log(S.mc?'party':'sys',`${S.mc?S.name:''}套用了設定檔「${p.n}」。`,1)}
 // 離線收益由 js/offline.js 接手（方案 C：實測快照＋戰力比值縮放＋輕量 1D Fallback＋事件驅動）
 const auSeg=()=>S.running&&(S.set.mac.some(r=>r.on)||(S.set.bhOn&&S.set.bhList.length)||S.set.agStat!=='off'||S.set.agSkill!=='off'||S.set.agEquip||S.set.agRef>0);
@@ -441,10 +445,10 @@ function fleeTxt(f){if(f==='town')return'回城休養約 25 秒再出發，不�
  return`換到同一張獵場的別處。${f==='card'?`只用${g}，用完改成回城`:f==='echo'?`只用${e}，冷卻中或 SP 不夠就回城`:`先用${e}，放不出來才用${g}，都沒有就回城`}`}
 function auFleeHTML(ck){const s=S.set;if(S.mc)return`<section class="scard"><h3><span aria-hidden="true">➤</span>脫身</h3>
   <div class="srow"><label for="au-fleeHp">他的 HP 低於這個，全隊就放棄戰鬥<small>0 = 不因為他脫身</small></label>${auNum('fleeHp',s.fleeHp,90,'%','HP')}</div>
-  ${ck('fleeOne','他下一擊可能倒下時，全隊就脫身','只看正面那隻魔物；圍攻的不算')}
+  ${ck('fleeOne','他下一擊可能倒下時，全隊就脫身','只看正面那隻魔物；圍攻的不算。打首領時只要還有同伴站著就不逃')}
   <p class="sub">用什麼脫身、打太久要不要換一隻，由主角的「補給與脫身」決定。</p></section>`;return`<section class="scard"><h3><span aria-hidden="true">➤</span>脫身</h3>
   <div class="srow"><label for="au-fleeHp">HP 低於這個就放棄戰鬥<small>0 = 打到底；和首領脫身會算一場敗績</small></label>${auNum('fleeHp',s.fleeHp,90,'%','HP')}</div>
-  ${ck('fleeOne','下一擊可能倒下時就脫身','怪物快出手、而且剩下的 HP 撐不住時觸發；滿血也會被一擊打倒的怪物，這個選項幫不上忙')}
+  ${ck('fleeOne','下一擊可能倒下時就脫身','怪物快出手、而且剩下的 HP 撐不住時觸發；滿血也會被一擊打倒的怪物，這個選項幫不上忙。打首領時只要還有同伴站著就不逃')}
   <div class="potord"><span>用什麼脫身<small>${fleeTxt(s.fleeBy)}</small></span>${auSeg2('fleeBy',s.fleeBy,[['gust','餘音優先'],['echo','只用餘音'],['card','只用聖牌'],['town','回城']])}</div>
   <div class="srow"><label for="au-fleeT">同一隻怪打超過幾秒就換一隻<small>0 = 不限；首領不受影響</small></label>${auNum('fleeT',s.fleeT,600,'秒','秒數')}</div></section>`}
 function auGrowHTML(ck){const s=S.set,sks=[...skList('base'),...(S.adv?skList('route'):[])],seg=[['off','不自動'],['route','依派系建議'],['list','照我的目標']];

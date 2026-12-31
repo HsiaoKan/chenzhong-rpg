@@ -186,16 +186,16 @@ const pickClr=()=>{invPick.clear();stPick.clear();ibArm=''};
 const pickSafe=k=>{const it=IT(k);return!S.lock[k]&&!loIn(k)&&!it.uniq&&!(it.t==='eq'&&(gi(k).cards.length||qOf(k)>=4||refKeep(k)))};
 // 指南最上面的「最近更新」：[標題, 說明, 按鈕文字, 按鈕屬性]。新的加在前面，舊的刪掉，維持十條以內
 const NEWS=[
- ['城裡的四位鎮民','倉庫管理員、市集老闆、鍛造師和傭兵招募官會站在城裡，點一下就打開對應的功能。','',''],
- ['新的技能特效','九個大招都有自己的大型演出，斬擊、箭矢、魔法、增益和治療也換成新圖。鍛造坊的五種動作、製作、分解與掉寶演出一起更新。','試播掉寶','data-a="dfxtry"'],
- ['獵場推薦更準','「適合我」在 Lv 30 以前照實際練功速度重新排過。','看獵場','data-p="map"'],
- ['傷害數字','數字會自己找空位，不再疊在一起；隊友打同一隻的傷害每半秒加成一個。角色腳下出現淡紅光圈代表血量低於 30%。','',''],
- ['放大戰鬥畫面','預設就是放大的，左上角可以切換。放大後右下角會疊上最近的手記，連殺移到隊伍欄。','',''],
- ['隊伍欄','每個人正在詠唱或剛放的技能會顯示在自己那一列，詠唱時有進度條和剩餘秒數。由上到下照站位排列，最前面的在最上面；站位在「管理」裡調整。','看隊伍狀態','data-p="status"'],
- ['主目標','正在打的那隻站在最前面，名字旁邊有剩餘血量，腳下有光環。','',''],
- ['補給品存倉','回復品和增益道具可以設定回城時存倉或賣出，也能設定身上留幾個；補貨會先拿倉庫裡的。','去設定','data-p="set" data-tidy="1"'],
- ['一次強化到 +4','+4 以內一定成功，在鍛造坊的「強化」按一次就到。','去鍛造坊','data-p="smith"'],
- ['全選的規則','行囊和倉庫的「全選」會略過鎖定、插卡、強化過、秘寶、傳說，以及隊伍穿了會更好的裝備。','看行囊','data-p="inv"']];
+ ['藥水不再塞爆行囊','撿到的回復品每種最多帶 30 個（可以調整），多的回城時存進倉庫，倉庫滿了才賣；身上不夠時會自動拿回來。','調整數量','data-p="set" data-tidy="1"'],
+ ['「適合我」排得更準','推薦獵場會算進菁英的經驗、主角自己撐不撐得住，最近常倒下的獵場也會往後排。','看獵場','data-p="map"'],
+ ['輔助派系更有用','隊伍裡有輔助派系時，全隊傷害和 SP 回復都會提高（打首領時不計）。傭兵在一般戰鬥倒下後，歸隊時間變成 45 秒，補師的復活更重要。','看隊伍','data-p="status"'],
+ ['組隊練功更有壓力','中後期的魔物打坦克更痛，偶爾會繞過前排緊盯後排，坦克的挑釁可以拉回來；料理效果提高到約 12～15%。','看隊伍','data-p="status"'],
+ ['技能與狀態圖示補齊','21 個還沒有圖的技能、中毒等減益、首領機制、「先找哪一隻」和選單按鈕都換成新圖。放大畫面時，遠方的魔物也站回地上了。','看技能','data-p="char"'],
+ ['看得清楚的技能特效','特效的主體改到角色和魔物後面，打中的瞬間才亮到前面，範圍技能不再疊成一團。設定裡可以選華麗、標準或簡潔。','調整濃度','data-p="sys"'],
+ ['首領戰更看重裝備','等級比首領高時，首領也會跟著變強，裝備和準備很重要。主角倒下後同伴會繼續打，補師可以復活主角。','看獵場','data-p="map"'],
+ ['轉生天賦','每次轉生可以選一個永久天賦，裝備等級需求也會降低；轉生過的角色已經補上可以選的次數。','看角色','data-p="char"'],
+ ['三種輸出各有所長','狂刃戰士被圍住越強、星咒術士波及越多威力越大、風行獵手專打菁英和首領。說明在角色頁的職業特性。','看角色','data-p="char"'],
+ ['裝備更重要了','升級帶來的攻速、詠唱和攻擊力變少，武器、強化、詞條和卡片給的變多。配點規則沒有變，不用重配。Lv 10 以前不受影響。','看裝備','data-p="inv"']];
 const newsHTML=()=>`<details class="hfold news" open><summary>最近更新<small>${NEWS.length} 項</small></summary><ul>${NEWS.map(([t,d,b,a])=>`<li><span><b>${t}</b>：${d}</span>${b?`<button type="button" class="btn sm" ${a}>${b}</button>`:''}</li>`).join('')}</ul></details>`;
 // 按下「全選」後跳出的說明：選了什麼、哪些沒選到、為什麼。做任何其他動作就收起來
 let allNote=null;
@@ -216,8 +216,8 @@ function applyTheme(t){
  t=t==='dark'?'dark':'light';document.documentElement.dataset.theme=t;
  try{localStorage.setItem(THEME_KEY,t)}catch(e){}
  const dk=t==='dark';
- if($('mobThemeBtn'))$('mobThemeBtn').textContent=dk?'☀️':'🌙';
- if($('railThemeIc'))$('railThemeIc').textContent=dk?'☀️':'🌙';
+ if($('mobThemeBtn'))$('mobThemeBtn').innerHTML=sIc(dk?'day':'night','mi');
+ if($('railThemeIc'))$('railThemeIc').style.cssText=jPos(dk?22:21);
  if($('railThemeTx'))$('railThemeTx').textContent=dk?'淺色':'夜間';
  if($('railThemeBtn'))$('railThemeBtn').title=dk?'切換淺色晨霧模式':'切換深色夜鐘模式';
 }
@@ -270,21 +270,21 @@ function eqPanel(){const slot=s=>{const k=S.eq[s],held=s==='lh'&&two(S.eq.rh);
  let h=eqAutoHTML()+wpHintHTML()+`<div class="pd"><div class="col">${['head','body','legs','foot'].map(slot).join('')}</div><div class="fig">${bigPic(heroPic(S.cls,S.g,S.adv,S.route,false,S))}</div><div class="col">${['lh','rh','acc1','acc2'].map(slot).join('')}</div></div>`+setInfo();
  const s=eqSel,cur=S.eq[s],held=s==='lh'&&two(S.eq.rh);
  h+=`<div class="row">${cur?itIcon(cur):''}<div class="g"><small>${SLOTN[s]}・目前</small><br><b>${cur?nm(cur):held?'（雙手武器佔用中）':S.mc&&eqOf(S)[s]?`自備的${nm(eqOf(S)[s])}`:'（空）'}</b>${cur?` <small>${eqDesc(cur)}</small>${setLine(cur,s,true)}`:''}</div>${cur?B('uneq','取下',`data-k="${s}"`):''}</div>`;
- const list=Object.keys(S.inv).filter(k=>{const it=IT(k);return it.t==='eq'&&fits(it,s)&&(!it.cls||it.cls===S.cls)}).sort((a,b)=>(S.blv<IT(a).lv)-(S.blv<IT(b).lv)||IT(b).lv-IT(a).lv);
- h+=list.map(k=>{const it=IT(k),lock=S.blv<it.lv,blk=it.slot==='shield'&&two(S.eq.rh),n=s==='acc2'?2:s==='acc1'?1:0;
-  return`<div class="cand"><div class="ci">${itIcon(k)}<div><b>${nm(k)}</b>${S.inv[k]>1?` ×${S.inv[k]}`:''}<br><small class="sub">${eqDesc(k)}</small>${setLine(k,s)}</div></div><div class="dl">${lock?`<span class="dn">需要 Lv ${it.lv}</span>`:blk?'<span class="dn">右手是雙手武器</span>':eqDiff(s,k)}</div>${B('equip','換上',`data-k="${k}"${n?` data-n="${n}"`:''}`,lock||blk)}</div>`}).join('')
+ const list=Object.keys(S.inv).filter(k=>{const it=IT(k);return it.t==='eq'&&fits(it,s)&&(!it.cls||it.cls===S.cls)}).sort((a,b)=>(S.blv<needLv(a))-(S.blv<needLv(b))||IT(b).lv-IT(a).lv);
+ h+=list.map(k=>{const it=IT(k),lock=S.blv<needLv(k),blk=it.slot==='shield'&&two(S.eq.rh),n=s==='acc2'?2:s==='acc1'?1:0;
+  return`<div class="cand"><div class="ci">${itIcon(k)}<div><b>${nm(k)}</b>${S.inv[k]>1?` ×${S.inv[k]}`:''}<br><small class="sub">${eqDesc(k)}</small>${setLine(k,s)}</div></div><div class="dl">${lock?`<span class="dn">需要 Lv ${needLv(k)}</span>`:blk?'<span class="dn">右手是雙手武器</span>':eqDiff(s,k)}</div>${B('equip','換上',`data-k="${k}"${n?` data-n="${n}"`:''}`,lock||blk)}</div>`}).join('')
   ||`<p class="sub">行囊裡沒有能放進「${SLOTN[s]}」的裝備。</p>`;
  return h}
 function eqDesc(k){return eqParts(k).join('・')}
 function eqParts(k){const it=IT(k),r=rE(rf(k)),G=gi(k),ba=R((it.atk||0)*G.roll),bm=R((it.matk||0)*G.roll),bd=R((it.def||0)*G.roll),p=[(it.uniq?'✦ 特有秘寶・':'')+(G.q?QN[G.q]+'・':'')+(it.slot==='weapon'?(it.hd===2?'雙手武器':'單手武器'):SLOTT[it.slot])];
  if(ba)p.push('ATK '+(ba+(it.slot==='weapon'&&r?R(ba*.08*r+2*r):0)));if(bm)p.push('MATK '+(bm+(r?R(bm*.08*r+2*r):0)));
  if(bd)p.push('DEF '+(bd+(r?R(defR(it)*r):0)));{const E=G.el||it.el;if(E)p.push(it.slot==='weapon'?`${E}屬性攻擊`:`${E}屬性抗性 +${R((RES_SLOT[it.slot]||0)*100)}%`)}if(it.fx)p.push(fxText(it.fx));for(const[c,v]of G.aff)p.push(fxText(affFx(c,v)));{const ho=slotsOf(it);if(ho)p.push(`卡片 ${G.cards.length}/${ho}`)}if(it.flee)p.push('FLEE +'+it.flee);if(it.b)for(const x in it.b)p.push(x.toUpperCase()+' +'+it.b[x]);
- p.push(`需求 Lv ${it.lv}`);if(it.cls)p.push(CLS[it.cls].n+'系專用');return p}
+ p.push(`需求 Lv ${needLv(k)}`);if(it.cls)p.push(CLS[it.cls].n+'系專用');return p}
 const goTown=()=>`<p class="sub">要在城市裡才能使用（每座城市都有）。開啟「負重太高時自動回城」或在「補給」勾選了快用完就回城時，角色會自己回城。</p>${B('town',`返回${MAPS[retCity()].n}`,'',busy(),'btn pri')}`;
 
 /* ---------- 技能圖示 ---------- */
-// 技能圖示/圖示集.webp：一張放全部技能的圖示，每排 10 格，順序就是 SKI_ID。新技能還沒排進去時，會找「技能圖示/技能名稱.png」；都沒有就用向量圖示
-const SKI_ID='bash might swm taunt quake flame charge iron shield oath fury blood blades rend banner command guard rally fire frost bolt focus medit heal1 echo meteor star reson blizz mshield gravity runes wall heal2 bless mass revive dbl eye arm farrow storm pierce weak instinct falcon shadow lure evade smoke song1 song3 song2 weakshot holyStrike bulwark vengeance judgment whirl bloodlust killer ragnarok spearFlag rallyAura tactics victory runeBlast manaWard frostPrison aegis arcBolt chainLight overload supernova holyLight sanctuary grace miracle shadowShot mirage nimble phantom multiShot headshot hawkeye tempest dissonance battleHymn encore finale'.split(' '),SKI_R=Math.ceil(SKI_ID.length/10);
+// 技能圖示/圖示集2.webp：一張放全部技能的圖示，每排 10 格，順序就是 SKI_ID。新技能還沒排進去時，會找「技能圖示/技能名稱.png」；都沒有就用向量圖示
+const SKI_ID='bash might swm taunt quake flame charge iron shield oath fury blood blades rend banner command guard rally fire frost bolt focus medit heal1 echo meteor star reson blizz mshield gravity runes wall heal2 bless mass revive dbl eye arm farrow storm pierce weak instinct falcon shadow lure evade smoke song1 song3 song2 weakshot holyStrike bulwark vengeance judgment whirl bloodlust killer ragnarok spearFlag rallyAura tactics victory runeBlast manaWard frostPrison aegis arcBolt chainLight overload supernova holyLight sanctuary grace miracle shadowShot mirage nimble phantom multiShot headshot hawkeye tempest dissonance battleHymn encore finale intimidate holyBarrier devotion bladeDance bloodOath warCry ironOrder mcoat runeArmor gravityLock manaSiphon manaFlow holyWard penance shadowTrap shadowArmor decoyGuard windStep rapidFire serenade lullaby'.split(' '),SKI_R=Math.ceil(SKI_ID.length/10);
 const GL={
  slash:'<path d="M17 4l3 3-10 10-3-3zM7 14l3 3M4 20l2.5-2.5"/><path d="M3 7l3 1M7 3l1 3M3 12l2-.5"/>',
  swordstar:'<path d="M14 7l3 3-8 8-3-3zM5 14l5 5M3 21l3-3"/><path d="M18 2l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="currentColor" stroke="none"/>',
@@ -354,7 +354,7 @@ const ELC={火:'#d4552b',水:'#2f78c4',風:'#24977a',地:'#9a6a35',聖:'#b8902a'
 const skColor=sk=>sk.pas?'#4f5d6b':sk.pbuff?'#7b54c4':sk.buff?'#c08a1e':(sk.heal||sk.rev)?'#2a9d63':sk.tauntS?'#b8323a':sk.debuff?'#9a3b68':sk.esc?'#4a6f8a':ELC[sk.el]||ELC.無;
 window.SKNOIMG=window.SKNOIMG||new Set();
 function skIcon(id,sz=36){const sk=SK[id];if(!sk)return'';const at=SKI_ID.indexOf(id);
- return`<span class="ski" style="--c:${skColor(sk)};width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GL[SKG[id]]||GL.star}</svg>${at>=0?`<span class="skp" style="background:url('技能圖示/圖示集.webp') ${(at%10/9*100).toFixed(3)}% ${(F(at/10)/(SKI_R-1)*100).toFixed(3)}%/1000% ${SKI_R*100}%"></span>`:''}</span>`}
+ return`<span class="ski" style="--c:${skColor(sk)};width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GL[SKG[id]]||GL.star}</svg>${at>=0?`<span class="skp" style="background:url('技能圖示/圖示集2.webp') ${(at%10/9*100).toFixed(3)}% ${(F(at/10)/(SKI_R-1)*100).toFixed(3)}%/1000% ${SKI_R*100}%"></span>`:''}</span>`}
 
 /* ---------- 物品圖示 ---------- */
 // 裝備依等級分稀有度色（灰→綠→藍→紫→橘），其他物品依材質上色；「物品圖示/物品名稱.png」存在時優先使用
@@ -489,7 +489,7 @@ function statHTML(){let h='';const d=der();
  每一類有自己的下拉選單：[代號, 名稱, 選項 [[值, 文字]…], 物品的值（可以是陣列，代表同時符合好幾個）或判斷函式]。
  選過的條件換分頁、換類別都會留著；重新整理網頁才清掉 */
 const IFV={},ELX=['無',...ELS];
-const eqCan=(ch,k)=>{const it=IT(k);return(!it.cls||it.cls===ch.cls)&&ch.blv>=it.lv};
+const eqCan=(ch,k)=>{const it=IT(k);return(!it.cls||it.cls===ch.cls)&&ch.blv>=needLv(k)};
 // 詞條選單：依效果名稱排（同一件最多 4 條，所以可以選兩條，兩條都有才算符合）
 const affNm=c=>{const x=FXL[AFF[c].k];return x[0]+(AFF[c].p&&/^(ATK|MATK|HP|SP)$/.test(x[0])?' %':'')};
 const affOpt=()=>[['want','行動方針想要的詞條'],['none','沒有詞條'],...Object.keys(AFF).map(c=>[c,affNm(c)])],affVal=k=>{const a=gi(k).aff.map(x=>x[0]);return a.length?[...new Set(a),...(afHit(k)?['want']:[])]:['none']};
@@ -543,8 +543,8 @@ function eqSum(k){const it=IT(k),ho=holes(k),si=SET_OF[bid(k)],q=qOf(k),el=elOf(
 // 和主角身上比：能穿就給百分比，不能穿說明原因
 const upTag=k=>{const w=upWho(k).find(x=>x[0]!==S);return w?`<span class="up upm">給${esc(w[0].name)} ${cmpPc(w[1])}</span>`:''};
 function eqVs(k){return eqVs0(k)+(S.mcs.length?upTag(k):'')}
-function eqVs0(k){const it=IT(k);if(it.cls&&it.cls!==S.cls)return`<span class="sub">${CLS[it.cls].n}用</span>`;const no=cmpNo(S,k),g=no?null:gainV(k)+(S.blv<it.lv?1e3:0);
- return g==null?'<span class="sub">雙手武器中</span>':`<span class="${cmpC(g)}">${cmpPc(g)}</span>${S.blv<it.lv?`<small class="sub">Lv ${it.lv} 才能穿</small>`:''}`}
+function eqVs0(k){const it=IT(k);if(it.cls&&it.cls!==S.cls)return`<span class="sub">${CLS[it.cls].n}用</span>`;const no=cmpNo(S,k),g=no?null:gainV(k)+(S.blv<needLv(k)?1e3:0);
+ return g==null?'<span class="sub">雙手武器中</span>':`<span class="${cmpC(g)}">${cmpPc(g)}</span>${S.blv<needLv(k)?`<small class="sub">Lv ${needLv(k)} 才能穿</small>`:''}`}
 // 整理預覽：TD 是玩家在預覽裡改過的處理方式
 let TD={};
 const lsOn=()=>S.set.invList&&(invF==='eq'||invF==='card');
@@ -553,7 +553,7 @@ const cardFxChips=k=>{const f=CARD_FX[IT(k).mon];return Object.keys(f).map(x=>fx
 const cardSum=k=>{const it=IT(k);return[`${CSN[it.cs]}卡片`,MON[it.mon].boss?'首領':'',REGIONS[cardReg(k)]?.n||'',S.cards&&S.cards[it.mon]?'圖鑑已收錄':'圖鑑還沒收錄'].filter(Boolean).join('・')};
 function invRow(k,n,src){const pk=(src==='bag'?invPick:stPick).has(k),card=IT(k).t==='card',on=invSel&&invSel.k===k&&invSel.src===src;
  return`<div class="tdr ivr${pk?' picked':''}"><button type="button" class="ick" role="checkbox" aria-checked="${pk}" aria-label="勾選${nm(k)}" data-a="ipick" data-k="${k}" data-m="${src}"><i></i></button><button type="button" class="ivb${on?' on':''}" data-a="isel" data-k="${k}" data-m="${src}" aria-pressed="${!!on}">${itIcon(k,40)}<span class="g"><span class="tdn"><b>${S.lock[k]?`<i class="lk">${LOCKI}</i>`:''}${nm(k)}${n>1?` ×${n}`:''}</b>${src==='bag'&&S.newIt[k]?'<i class="nwt">新</i>':''}${card?'':`<span class="tdv">${eqVs(k)}</span>`}</span><small class="sub">${card?cardSum(k):eqSum(k)}</small><span class="afr">${card?cardFxChips(k):affChips(k)}</span></span></button></div>`}
-const tdPlan=()=>{const P0=bagPlan(),has=new Set(P0.map(q=>q.k)),out=P0.map(q=>TD[q.k]?{...q,r:TD[q.k]}:q);for(const k in TD)if(!has.has(k)&&S.inv[k]&&!S.lock[k])out.push({k,r:TD[k],n:S.inv[k]});return out};
+const tdPlan=()=>{const P0=bagPlan(),has=new Set(P0.map(q=>q.k)),out=P0.map(q=>TD[q.k]?{...q,r:TD[q.k],pot:q.pot&&TD[q.k]===q.r}:q);for(const k in TD)if(!has.has(k)&&S.inv[k]&&!S.lock[k])out.push({k,r:TD[k],n:S.inv[k]});return out};
 const tdRows=eq=>tdPlan().filter(q=>(IT(q.k).t==='eq')===eq);
 const TD_O={sell:0,salv:1,stor:2,keep:3};
 function tidyHTML(){if(!inCity())return svcGate('shop');const pl=tdPlan(),sum=r=>pl.filter(q=>q.r===r).reduce((a,q)=>a+q.n,0),z=pl.reduce((a,q)=>a+(q.r==='sell'?(IT(q.k).price||0)*q.n:0),0),base={};for(const q of bagPlan())base[q.k]=q.r;
@@ -611,7 +611,7 @@ const PANELS={
  char(){if(WHO==='_merc'&&!ONLINE)return whoBar('char')+mcPanel();const c=whoC();return whoBar('char')+(c?mcChar(c):PANELS.charMe())},
  charMe(){if(charTab==='adv'&&S.adv)charTab='stat';
   const h=ctabs('ctab',charTab,[['stat','屬性',S.pts],['eq','裝備',wpHint()?'!':0],['skill','技能',S.skp],['build','流派方案'],['look','外觀'],...(S.adv?[]:[['adv','轉職',advOK()?'!':0]])]);
-  return h+(charTab==='skill'?PANELS.skillOf():charTab==='adv'?advHTML():charTab==='build'?buildHTML():charTab==='look'?lookHTML():charTab==='eq'?'<p class="sub">點一個欄位，下方會列出能換上的裝備和數值差異。</p>'+eqPanel():statHTML())},
+  return h+(charTab==='skill'?PANELS.skillOf():charTab==='adv'?advHTML():charTab==='build'?buildHTML():charTab==='look'?lookHTML():charTab==='eq'?'<p class="sub">點一個欄位，下方會列出能換上的裝備和數值差異。</p>'+eqPanel():statHTML()+mcRst())},
  skill(){return PANELS.char()},
  skillOf(){const tabs=S.adv?[['base',CLS[S.cls].n+'技能'],['route',cn()+'技能'],['respec','更換派系'],['mom','連殺氣勢']]:[['base',CLS[S.cls].n+'技能'],['route','派系預覽'],['mom','連殺氣勢']];
   if(!tabs.some(t=>t[0]===skTab))skTab='base';
@@ -648,7 +648,7 @@ const PANELS={
    h+=`<div class="pthd"><div><b>${esc(p.name)}</b><br><small class="sub">隊長 ${esc(p.leader)}・獵場 ${MAPS[p.map].n}（${MAPS[p.map].r}）・${p.members.length+1} / ${p.max} 人</small></div>${B('ptleave','退出隊伍','',false,'btn')}</div>`;
    h+=`<h3>隊伍設定</h3><div class="kvl"><div><span>經驗分配</span><b>${p.exp==='each'?'各自取得（依傷害比例）':'均分（含組隊加成）'}</b></div><div><span>掉落分配</span><b>一般怪輪流、首領各自判定</b></div><div><span>獵場</span><b>由隊長決定・${MAPS[p.map].n}</b></div><div><span>等級條件</span><b>Lv ${p.lv[0]}–${p.lv[1]}</b></div></div><p class="sub">只有隊長能改設定。要換獵場請先退出隊伍。</p>`;
    h+=`<h3>隊員</h3>`+S.party.map((m,i)=>mrow(m,0,i===0)).join('')+mrow(meM,1,0);
-   h+=`<p class="sub">隊員會跟著你一起戰鬥：坦克吸引怪物、輔助治療與加增益、倒下的隊員約 30 秒後歸隊。你升級時隊員也會跟著升級。試煉塔是個人挑戰，隊員不會參加。</p><p class="sub demo">目前是單機版，隊員是遊戲裡的冒險者；之後接上伺服器就會換成真人玩家。</p>`;
+   h+=`<p class="sub">隊員會跟著你一起戰鬥：坦克吸引怪物、輔助治療與加增益、倒下的隊員約 ${MC_RT} 秒後歸隊。你升級時隊員也會跟著升級。試煉塔是個人挑戰，隊員不會參加。</p><p class="sub demo">目前是單機版，隊員是遊戲裡的冒險者；之後接上伺服器就會換成真人玩家。</p>`;
    return h}
   // 尋找隊伍
   const b=ptBoard(),ids=Object.keys(b);if(!ids.includes(ptMap))ptMap=S.hunt&&b[S.hunt]?S.hunt:ids[0];
@@ -705,7 +705,7 @@ const PANELS={
     }
    let cmp='';if(it.t==='eq'&&src==='bag'){
     if(it.cls&&it.cls!==S.cls)cmp=`<p class="dn">${CLS[it.cls].n}系專用，你用不了</p>`;
-    else if(S.blv<it.lv)cmp=`<p class="dn">需要 Lv ${it.lv}（目前 ${S.blv}）</p>`;
+    else if(S.blv<needLv(k))cmp=`<p class="dn">需要 Lv ${needLv(k)}（目前 ${S.blv}）</p>`;
     else if(it.slot==='acc')cmp=`<p>換掉飾品一：${eqDiff('acc1',k)}</p><p>換掉飾品二：${eqDiff('acc2',k)}</p>`;
     else if(it.slot==='shield'&&two(S.eq.rh))cmp='<p class="dn">右手拿著雙手武器，騰不出手</p>';
     else{const sl=SLOT_OF[it.slot];cmp=`<p>對比${S.eq[sl]?nm(S.eq[sl]):'空欄位'}：${eqDiff(sl,k)}</p>`}}
@@ -792,7 +792,7 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
      
      +`<div class="potord"><span>倉庫滿了（${STOR_CAP} 格）時<small>倉庫裡已有同款（可堆疊）的材料與卡片仍會照常存入；卡片、特有秘寶、傳說裝備與首領稀有材料一律保護留存，不會被溢倉賣掉或分解</small></span>${auSeg2('storFull',s.storFull||'salv',[['salv','溢倉改分解'],['sell','溢倉改賣出'],['skip','不存倉繼續'],['stop','停止掛機']])}</div>`
      +ck('storCl','倉庫快滿時，自動分解過時的裝備',`超過 ${STOR_CAP*ST_HI} 格時，從最舊的開始分解，清到 ${STOR_CAP*ST_LO} 格；只動隊伍裡沒人用得到的，鎖定、裝備組、插卡、強化過、秘寶和傳說不會動`)
-     +`<div class="rules${s.tidy?'':' off'}">`+rr('mat','材料','怪物掉落的素材（下方可逐項設定）')+rr('ref','淬火石','強化裝備用')+rr('use','回復品','藥水、野莓、旅人聖牌')+rr('buff','增益道具','料理、抗性藥水、增益卷軸')+((ru.use!=='keep'||ru.buff!=='keep')?num('useKeep','補給品每種身上留幾個<small>超過的才存倉或賣出；「補給」裡設定要補到更多的，以補給為準。存倉的回城時會先從倉庫拿回來補足</small>',999,'個'):'')+rr('card','卡片','存倉後，鍛造坊一樣可以直接拿來插入和兌換',['keep','stor'])+PANELS.matList()
+     +`<div class="rules${s.tidy?'':' off'}">`+rr('mat','材料','怪物掉落的素材（下方可逐項設定）')+rr('ref','淬火石','強化裝備用')+rr('use','回復品','藥水、野莓、旅人聖牌')+(ru.use==='keep'?num('potMax','回復品每種最多帶幾個<small>多的回城時存進倉庫，倉庫沒空格就賣掉；身上不夠時會再拿回來。負重超過回城門檻時，沒設補貨的先降到 '+POT_LOW+' 個。0 = 不限；鎖定、個別指定的不受影響</small>',999,'個'):'')+rr('buff','增益道具','料理、抗性藥水、增益卷軸')+((ru.use!=='keep'||ru.buff!=='keep')?num('useKeep','補給品每種身上留幾個<small>超過的才存倉或賣出；「補給」裡設定要補到更多的，以補給為準。存倉的回城時會先從倉庫拿回來補足</small>',999,'個'):'')+rr('card','卡片','存倉後，鍛造坊一樣可以直接拿來插入和兌換',['keep','stor'])+PANELS.matList()
      +`<div class="rhd rspan">裝備：依品質<small>${s.upKeep?'比身上好的先存倉，其他照這裡的設定':'完全照這裡的設定處理，比身上好的也一樣；想留的請鎖定，或開啟自動換裝'}。先看品質；選「${s.afOn?'看詞條':'看等級'}」就改用下面的規則</small></div>`
      +[1,2,3,4].map(i=>`<div class="srow rule"><span><i class="rdot" style="background:${QC[i]}"></i>${QN[i]}</span>${qseg(i)}</div>`).join('')
      +`<div class="rhd rspan">裝備：依等級<small>一般品質，以及上面選「看等級」的品質</small></div>`
@@ -836,6 +836,7 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
    <section class="scard"><h3><span aria-hidden="true">⚙</span>畫面與測試</h3>
     ${ck('eco','省電模式','畫面更新減半，手機比較不熱、也比較省電。掛機速度和收穫不變')}
     ${ck('fx','戰鬥技能特效','射出的箭、法術、命中與增益光效')}
+    ${S.set.fx!==false?`<div class="srow"><span>特效濃度<small>${['角色和魔物最清楚，特效縮小、旁邊的魔物只閃小火花','特效主體在角色和魔物後面，打中的瞬間才亮到前面','每隻被波及的魔物都放完整特效，前面的光也最亮'][S.set.fxD]}</small></span><span class="seg" role="group" aria-label="特效濃度">${[[2,'華麗'],[1,'標準'],[0,'簡潔']].map(([v,t])=>`<button type="button" class="keep" data-a="fxd" data-k="${v}" aria-pressed="${S.set.fxD===v}">${t}</button>`).join('')}</span></div>`:''}
     ${smFxSeg()}
     ${ck('dropFx','掉寶演出','第一次拿到的卡、首領卡、秘寶和傳說裝備掉落時，戰鬥畫面會降下光柱亮出大圖；離線報告會逐張翻開')}
     ${B('dfxtry','試播一次')}
@@ -851,19 +852,20 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
   </div>`},
  help(){return`<a class="btn pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:10px" href="https://claude.ai/artifact/P6bonLoP7ze4c1bvt3vf87" target="_blank" rel="noopener">開啟晨鐘地誌，查魔物、掉落與裝備資料</a><p class="sub">單機原型（版本 ${GAME_VER}）：世界觀、怪物與數值皆為原創範例，進度只存在這個瀏覽器裡。</p>${newsHTML()}<h3>怎麼玩</h3><p>按「出發冒險」（或在「獵場」挑好地方後按「出發並開始冒險」）後，角色和隊友會自動找怪、施放技能、撿東西。你要做的是：分配屬性點、學技能、換裝備、強化、雇用傭兵、挑獵場。沒有每日任務，也沒有非做不可的事，想掛多久、掛在哪裡都由你決定。關掉網頁再回來，會依離開的時間補算最多 24 小時的離線收益，一進遊戲就會列出這段時間的稀有物、經驗值和銀鐘幣收入。</p>
   <h3>獵場與移動</h3><p class="sub">每張獵場都是你和隊友專屬的，不會有其他冒險者來搶怪；只有城市是大家共用的。怪物被打倒後約 8～14 秒會在遠一點的地方重生，新怪常生在別隻怪旁邊。角色在地圖上移動：冒險時自動走向最近的怪物（「獵場」裡設成不打的會略過），主動怪看到隊伍就會衝過來（新手地圖 5 格，Lv 40 起 9 格，中間有障礙就看不到）。暫停冒險時，左鍵點地圖或小地圖移動，點怪物上前攻擊，走到地圖邊緣的傳送點（綠色菱形）換地圖，方向鍵可以逐格移動。只要人在城裡，隨時都能使用市集、鍛造和倉庫，點地圖上的 NPC（金色圓點）也能打開。小地圖可以放大或收合。</p>
-  <h3>成群的魔物</h3><p class="sub">被波及卻沒倒下的魔物、附近的主動魔物（包含被打鬥驚動的主動魔物），都會圍上來一起攻擊；非主動魔物若沒受到波及或攻擊不會主動出手。圍攻的數量<b>沒有上限</b>，動靜越大引來越多，${PK_RIOT} 隻以上就是<b>魔物爆走</b>：畫面最多畫出 4 隻，實際數量看戰鬥畫面上的「另有幾隻圍攻」。圍上來的每一隻，攻擊只有正面那隻的 ${R(PK_ATK*100)}%（帶傭兵時 ${R(PK_ATKM*100)}%）。圍上來的擠在一起，比較容易被範圍技能波及；打倒眼前這隻後，會先對付牠們。受了傷的會一直追打，要全部打完隊伍才會坐下休息；首領戰只會有牠召來的手下，試煉塔不會有。後排被普通攻擊盯上時，站在 1 號位的劍士有機會搶上前擋下。隊伍陣型（1～5 號位）中前排與近戰會主動上前接敵，後排遠程則在進入射程後留在後方輸出。</p>
+  <h3>成群的魔物</h3><p class="sub">被波及卻沒倒下的魔物、附近的主動魔物（包含被打鬥驚動的主動魔物），都會圍上來一起攻擊；非主動魔物若沒受到波及或攻擊不會主動出手。組隊在 Lv 45 以上的獵場時，圍上來的魔物偶爾會繞過前排緊盯後排，坦克挑釁可以馬上拉回來。圍攻的數量<b>沒有上限</b>，動靜越大引來越多，${PK_RIOT} 隻以上就是<b>魔物爆走</b>：畫面最多畫出 4 隻，實際數量看戰鬥畫面上的「另有幾隻圍攻」。圍上來的每一隻，攻擊只有正面那隻的 ${R(PK_ATK*100)}%（帶傭兵時 ${R(PK_ATKM*100)}%）。圍上來的擠在一起，比較容易被範圍技能波及；打倒眼前這隻後，會先對付牠們。受了傷的會一直追打，要全部打完隊伍才會坐下休息；首領戰只會有牠召來的手下，試煉塔不會有。後排被普通攻擊盯上時，站在 1 號位的劍士有機會搶上前擋下。隊伍陣型（1～5 號位）中前排與近戰會主動上前接敵，後排遠程則在進入射程後留在後方輸出。</p>
   <h3>減益</h3><p class="sub">Lv ${AIL_LV} 以上的一般魔物和菁英，打中時有 ${R(AIL_P*100)}%（菁英 ${R(AIL_PE*100)}%）的機率附帶減益：${Object.values(AIL).map(a=>`<b>${a.n}</b>（${a.d}，${a.t} 秒）`).join('、')}。蛇、菇、植物和有毒的蟲會讓人中毒；甲殼類、石像和甲蟲會破甲；其他水屬性魔物會緩速。首領的專屬招式也會施加各種減益與抽魔；試煉塔守衛不會放。重複中同一種只會延長時間；回城治療或輔助淨化後解除。身上有哪些增益和減益，看「隊伍」欄每個人的圖示，紅框的是減益。</p>
   <h3>範圍攻擊與連殺</h3><p class="sub">各職業都有各自的範圍技能（說明裡寫著「波及 2 格內其他怪物」），其中星咒術士專精五屬性範圍魔法（射程 5 格，單體魔法射程 6 格且不再外溢）。攻擊魔法在吟唱中被打到，有 ${R(MGK.brk*100)}% 機率<b>整招中斷</b>並損失一半 SP，接下來 ${MGK.wait} 秒不會再用範圍魔法；其餘情況會延後詠唱進度。護盾完全擋下時不受影響，達成無詠唱就不會被打斷，所以法師適合搭配前排、護盾，或施放<b>「法力護體」</b>用 SP 抵掉一部分傷害。周圍的怪物血量被打光就會<b>直接掃倒</b>，經驗、掉落和圖鑑都照算。${CB_GAP} 秒內接著打倒下一隻會累積<b>連殺</b>，數字顯示在戰鬥畫面右下角，最高紀錄在「戰績」。連殺還會累積<b>氣勢</b>：在「技能 → 連殺氣勢」從六種加成選一種（疾風、破陣、會心、詠嘆、堅守、尋寶），連殺到 ${MOM_T.join('、')} 各升一階，中斷就重新累積。連殺次數全隊一起算，每個人各選一種氣勢、只加在自己身上；傭兵沒有尋寶，因為掉落都算主角的。想多吃範圍傷害，可以到「獵場」把「先找哪一隻」改成「怪堆優先」。</p>
   <h3>獵場特色與等級差</h3><p class="sub">部分獵場有特色：<b>群聚</b>（怪多、血少，單隻經驗較低，適合範圍攻擊）、<b>菁英巢穴</b>（菁英多，適合單體爆發）、<b>險地</b>（怪物更兇，但經驗與掉寶更多，適合耐打的角色）。打比自己高級的怪，經驗最多 1.75 倍、掉寶最多 1.45 倍，但怪物命中更高、傷害最多 2.2 倍；打比自己低 6 級以上的怪，經驗會打折。</p>
   <h3>地區與城市</h3><p class="sub">世界分成好幾個地區，每個地區有一座主城：晨鐘平原的晨鐘城、潮鐘海岸的潮鐘港、星冠高地的星冠城。所有地區和獵場都沒有等級限制，一開始就能去；標示的等級只是建議，魔物比你高越多，打你越痛也越容易命中。每座城都有市集、鍛造坊和倉庫，倉庫各城共用；市集除了基本商品，還會賣當地特產。在「獵場」展開「世界地圖」可以看到各地區與地圖的相連關係，按下方城市卡片的「傳送」就能直接過去。返城、倒下或自動回城補給時，會回到所在地區的主城。</p>
   <h3>獵場與派系的平衡</h3><p class="sub">每張獵場的經驗都用數值模擬器量過，同一個等級段的獵場練功速度相近，差別在屬性、掉落和獵場特色；個別獵場在怪物說明會標出「地圖調整」倍率。職業與派系方面，二轉以前透過小幅係數拉近劍／法／弓的練功速度（法師建議開著「只用技能攻擊」）；二轉以後依坦克、輸出、輔助鐵三角定位自然分化，輸出主打單體或範圍傷害，坦克與輔助強化生存、援護與團隊支援。目前的調整值在「角色」能力值的「平衡調整」可以看到。</p>
-  <h3>流派、攻速、無詠唱與防抗</h3><p class="sub">配點和裝備沒有固定答案，攻速流、爆擊流、無詠唱流、大砲魔攻流、閃避流或高抗坦都能練。<b>攻速</b>最高 ${ASPD_CAP}（每秒約 7.1 下），攻擊間隔＝（200 − 攻速）÷ 50 秒，單靠等級與敏捷可到約 177–180，要推上 193 需特別搭配攻速詞條、攻速卡片、套裝或疾風氣勢。<b>詠唱</b>採遞減設計，光靠靈巧與基本技能仍保有明顯吟唱時間，但配齊「詠唱的」詞條、減詠唱卡片與詠嘆氣勢／吟遊詩人即可達成真正的 <b>0% 無詠唱</b>（超出的詠嘆氣勢會轉成魔傷）。<b>減傷與屬性抗性</b>同樣採遞減公式（上限皆為 75%），需要靠守護詞條、對應屬性防具、抗性卡片與藥水才能逼近滿防／滿抗。魔物每一下都會<b>固定減傷</b>，等級越高減越多：攻速流單下傷害低，被減得多，所以攻擊力也要跟上。<b>會心</b>（爆擊）無視固定減傷，幸運同時提高爆擊率與爆擊傷害；爆擊率超過 100% 的部分轉成爆擊傷害。法師的攻擊魔法也會會心，而且額外 +${R(MCRIT*100)}% 傷害；法師的靈巧和幸運會少量提高魔法攻擊與 SP 回復。攻速很快時，手記和傷害數字會合併顯示。</p>
+  <h3>流派、攻速、無詠唱與防抗</h3><p class="sub">配點和裝備沒有固定答案，攻速流、爆擊流、無詠唱流、大砲魔攻流、閃避流或高抗坦都能練。<b>攻速</b>最高 ${ASPD_CAP}（每秒約 7.1 下），攻擊間隔＝（200 − 攻速）÷ 50 秒，單靠等級與敏捷最多約 158，要推上 193 需特別搭配攻速詞條、攻速卡片、套裝或疾風氣勢。<b>詠唱</b>採遞減設計，光靠靈巧最多只縮短兩成多，但配齊「詠唱的」詞條、減詠唱卡片與詠嘆氣勢／吟遊詩人即可達成真正的 <b>0% 無詠唱</b>（超出的詠嘆氣勢會轉成魔傷）。<b>減傷與屬性抗性</b>同樣採遞減公式（上限皆為 75%），需要靠守護詞條、對應屬性防具、抗性卡片與藥水才能逼近滿防／滿抗。魔物每一下都會<b>固定減傷</b>，等級越高減越多：攻速流單下傷害低，被減得多，所以攻擊力也要跟上。<b>會心</b>（爆擊）無視固定減傷，幸運同時提高爆擊率與爆擊傷害；爆擊率超過 100% 的部分轉成爆擊傷害。法師的攻擊魔法也會會心，而且額外 +${R(MCRIT*100)}% 傷害；法師的靈巧和幸運會少量提高魔法攻擊與 SP 回復。攻速很快時，手記和傷害數字會合併顯示。</p>
   <h3>打造自己的掛機方式</h3><p class="sub">「行動方針」裡可以把掛機調到很細，沒改過就照原本的方式打。<b>技能規則</b>：每個技能都能設定要不要用、對什麼目標（一般怪、變種、菁英、首領、各種屬性）、怪物狀態（還沒被削弱、貼身、蓄力、狂怒等）、自己與怪物的 HP／SP 高於或低於多少、周圍怪物數、連殺數、間隔與次數。「智慧判斷」會在符合條件的技能裡挑傷害最高的；「照我的順序」由你排先後。增益技能也能指定只在打菁英或首領時施放。<b>找怪</b>：在「獵場」裡設定，選好獵場後，每種魔物可以選「優先、打、不打」，再挑先找最近的、經驗高的、菁英、剋屬性、怪堆或好打的；首領、菁英和屬性變種也能分開決定打不打。<b>補給與脫身</b>：每樣物品可以各自勾選「快用完就回城補給」，並設定少於多少時回城、補到多少；最上面的總開關可以一次關掉所有補給回城。藥水、旅人聖牌、料理和抗性藥水都能加。HP 太低、或下一擊可能倒下時，用旅人聖牌換到同一張獵場的別處（隊伍裡有會「餘音」的法師時，可以優先用餘音，或只用餘音），或回城休養約 25 秒；戰鬥中也可以自己從行囊使用聖牌。新角色預設 HP 低於 30% 就脫身，並附 5 枚旅人聖牌。<b>自動成長</b>：自動配點、學技能、換裝備、強化。<b>自訂規則</b>：用「當……就……」換獵場、換流派、換設定檔、回城、停止或提醒，最多 ${AU_MACN} 條；離線時會依事件觸發點即時檢查並切換，結果會列在離線收穫裡。<b>設定檔</b>：存 4 套完整設定，也能產生代碼分享給朋友。</p>
-  <h3>重置與配點方案</h3><p class="sub">在「角色」的「流派方案」可以重置屬性與技能（要在城市裡，Lv 45 以前免費，之後隨等級收費），並存下 3 套配點、技能與裝備隨時切換，也可以指定其中一套專門打首領，打完自動換回來。</p>
+  <h3>重置與配點方案</h3><p class="sub">在「角色」的「屬性」最下面可以重置屬性與技能（主角要在城市裡，Lv 45 以前免費，之後隨等級收費）；在「流派方案」可以存下 3 套配點、技能與裝備隨時切換，也可以指定其中一套專門打首領，打完自動換回來。</p>
   <h3>裝備品質與卡片孔</h3><p class="sub">裝備品質分一般、優良、精工、極品、傳說五級，品質越高基礎數值越高、隨機詞條越多（優良 1 條～傳說 4 條）。一般怪也有極低機率掉傳說（約千分之一），菁英約千分之五、首領約百分之二，也可以在鍛造坊用傳說之錘把極品升上去（成功率 30%）；傳說之錘來自試煉塔第 50 層起每 10 層的首次通過、每次轉生，或在鍛造坊用大量古代硬幣、淬火石、聖暗結晶和一千萬銀鐘幣打造。卡片孔數由裝備本身決定、不隨機、和品質無關：Lv 25 起武器、盾、身體有孔，Lv 50 起頭部與腿部也有，Lv 75 起飾品也有，鞋子沒有孔；單手武器最多 2 孔，雙手武器多 1 孔，補回沒有盾的那一孔。裝備名稱後面的 [數字] 就是孔數。</p>
   <h3>魔物卡片</h3><p class="sub">每隻魔物都有一張卡片（在行囊或魔物圖鑑點卡片可以看大圖），分武器、盾／法典、頭部、身體、腿部、飾品六個部位，只能插進同部位裝備的孔。一般卡片的效果有基本數值，也有「對某體型傷害」「對某屬性魔物傷害」「受到某體型傷害減少」這類條件型效果，低等魔物的卡片到後期一樣有用；首領卡片是更強的名卡。卡片和詞條的效果會直接相加。同一張獵場的 4 種一般卡片分在 4 個不同部位，同時插著 2 張、3 張有「卡片組合」效果。重複的卡片 3 張可以在鍛造坊換 1 張同地區的隨機卡片。魔物的體型寫在獵場的怪物資料裡。</p>
+  <h3>轉生</h3><p class="sub">Lv ${REB_LV} 並完成二轉後可以轉生，最多 ${REB_MAX} 次。每次回到 Lv 1，換取全屬性 +${REB_ST}、HP／SP +${R(REB_HP*100)}%、更多屬性點和經驗加成，還能：選一個永久天賦（${Object.values(TAL).map(t=>t.n).join('、')}，同一種最多 ${TAL_MAX} 階，回城可以花錢重選）、把裝備等級需求再降 ${REB_LVD} 級。第 ${CTR_AT.join('、')} 次轉生會強化職業特色。傭兵共用這些加成。</p>
   <h3>屬性</h3><p class="sub">屬性有火、水、風、地、聖、暗六種。四元素互相循環剋制：火剋地、地剋風、風剋水、水剋火，剋制時傷害 ×1.5，被剋或同屬性 ×0.5。聖、暗互相剋制（×1.5），同屬性 ×0.5，打四元素只有 ×0.9，是泛用但上限較低的屬性。武器的屬性決定普通攻擊和無屬性技能的屬性；防具的屬性給同屬性抗性（身體 20%、盾牌 15%、頭部與腿部各 10%、鞋子與飾品各 5%，同屬性最多 60%），能減少該屬性魔物的傷害。每張獵場有主要屬性，在「獵場」裡可以看到建議帶什麼屬性，並把身上的裝備存成這張獵場的裝備組，抵達時自動換上。</p><h3>鍛造坊：附魔、重鑄、升品、製作</h3><p class="sub">晨鐘城的鍛造坊除了強化與插卡，還能用材料做東西：<b>附魔石</b>改變裝備屬性；<b>重鑄粉</b>重洗隨機詞條，可以鎖定想留的詞條只洗其他的；<b>分解</b>把用不到的裝備拆成重鑄粉、淬火石和精工之錘；<b>精工之錘</b>把品質提升一階並多一條詞條；<b>守護卷軸</b>讓強化失敗時不降級；一般魔物掉的裝備也都能用材料直接製作。材料可以放在行囊或倉庫；行動方針裡預設把製作會用到的材料存進倉庫（每種最多 50 個，古代硬幣 300 個），多的才賣掉。強化最高 +${REF_MAX}：+5 以後的手續費每級約貴一倍；+10 以後每次還要用首領掉的霸主之心，但每級的能力成長是前面的 1.5 倍；失敗只會降一級，裝備不會消失。插卡與升傳說的手續費隨裝備等級提高。</p><h3>增益道具與屬性變種</h3><p class="sub">抗性藥水（屬性抗性 +30%）、經驗卷軸、掉寶卷軸（各 +30%）和料理（攻擊、魔攻或 HP）都能在鍛造坊製作，四元素抗性藥水在市集也買得到。掛機時效果一結束就會自動再用，可以在行動方針個別關掉。獵場裡約 8% 的魔物是<b>屬性變種</b>（名稱前有「熾熱的」「墮落的」等），屬性不同、血更厚、經驗 1.5 倍，會掉屬性結晶，可以做抗性藥水與聖、暗附魔石。</p><h3>轉生</h3><p class="sub">完成二轉並練到 Lv 99 後，可以在「角色」轉生：回到 Lv 1，保留技能、職業等級、物品與圖鑑，換取永久的全屬性、HP／SP 與經驗加成，最多 10 次。每次轉生後練回去會更快。</p><h3>無盡試煉塔</h3><p class="sub">在城裡時，從「獵場」的「其他去處」挑戰。每層一隻守衛，越往上越強，屬性每層輪替，每 10 層是首領。倒下不會扣經驗，會回到城裡安全待命。第一次通過某層會拿到獎勵，每 10 層最高紀錄給永久的傷害加成；下次從最近的整十層開始。離線時不會挑戰試煉塔。</p><h3>首領套裝、王印與特有秘寶</h3><p class="sub">各獵場的首領與魔物會掉同一套的裝備，穿戴不同部件累積件數（同名飾品戴兩個只計 1 件），湊齊最高件數時會觸發大幅度的 <b>★ 滿套加成</b>。低階套裝只需 3 件即可滿套（王裝最多只需 1 件），中階為 4 件，高階核心王套提供 4 件與 5 件終極加成。此外，三大地區共 27 隻首領都會穩定掉落該區的<b>王印</b>（平原王印／海岸王印／星冠王印，35%～50%），並各自有 1.2%～1.8% 機率掉落一件帶有固有百分比特效的<b>✦ 首領特有秘寶</b>（高等角色回頭刷低等首領沒有掉寶懲罰）。收集三區王印可在鍛造坊兌換守護卷軸、重鑄粉、經驗／掉寶卷軸、精工之錘、傳說之錘與終極秘寶「三域王冠徽章」。在「掉落查詢 → 來源：特有秘寶／王印」或「套裝」可查看完整清單。</p><h3>魔物圖鑑</h3><p class="sub">每種魔物的擊殺數達到門檻、拿到過牠的卡片，都會給永久加成，累積下來很可觀。到「圖鑑」查看進度。</p><h3>倒下的代價</h3><p class="sub">倒下會失去這一級所需經驗的 1%（不會降級），被送回晨鐘城時 HP 歸零。在「行動方針」可以設定一小時內倒下幾次就停止掛機（預設 3 次，0 代表不停止），離線時也照這個設定。</p>
-  <h3>派系與傭兵</h3><p class="sub">到了 Lv ${ADV.blv}、職業 Lv ${ADV.jlv}，就可以在「角色 → 轉職」直接選擇派系，不需要任務或材料。每個職業都有<b>坦克</b>、<b>輸出</b>、<b>輔助</b>三條路線。Lv ${MC_SLOT[0]} 起可以到「傭兵」花銀鐘幣雇人，Lv ${MC_SLOT.slice(1).join('、Lv ')} 各再多一個出戰名額，最多同時帶 ${MC_SLOT.length} 名（5 人組隊）、名冊放 ${MC_MAX} 名。傭兵的屬性、技能、裝備和打法都由你決定，「行動方針」也和主角一樣有完整選單，可以個別設定；掉落物全部歸你。打開「角色」「技能」「行動方針」或「鍛造坊」，最上面可以切換成任何一位傭兵；你給他們穿的裝備不用脫下來就能強化、插卡、附魔、重鑄。怪物會攻擊仇恨最高的人：坦克的仇恨倍率高、會挑釁；輔助會治療、復活和加全隊增益；首領的大招會打到全隊。隊員倒下約 30 秒後歸隊，你倒下時全隊一起回城。</p>
+  <h3>派系與傭兵</h3><p class="sub">到了 Lv ${ADV.blv}、職業 Lv ${ADV.jlv}，就可以在「角色 → 轉職」直接選擇派系，不需要任務或材料。每個職業都有<b>坦克</b>、<b>輸出</b>、<b>輔助</b>三條路線。Lv ${MC_SLOT[0]} 起可以到「傭兵」花銀鐘幣雇人，Lv ${MC_SLOT.slice(1).join('、Lv ')} 各再多一個出戰名額，最多同時帶 ${MC_SLOT.length} 名（5 人組隊）、名冊放 ${MC_MAX} 名。傭兵的屬性、技能、裝備和打法都由你決定，「行動方針」也和主角一樣有完整選單，可以個別設定；掉落物全部歸你。打開「角色」「技能」「行動方針」或「鍛造坊」，最上面可以切換成任何一位傭兵；你給他們穿的裝備不用脫下來就能強化、插卡、附魔、重鑄。怪物會攻擊仇恨最高的人：坦克的仇恨倍率高、會挑釁；輔助會治療、復活和加全隊增益；首領的大招會打到全隊。隊員倒下約 ${MC_RT} 秒後歸隊，你倒下時全隊一起回城。</p>
   <p class="sub">雇用費只付一次，等級越高越貴，大約是那個等級掛機一小時的收入；不能雇用比主角高等的人，傭兵升級也不會超過主角。隊伍每多一人，總經驗 +100% 再由全隊均分；也可以改成各自取得，依造成的傷害、承受的傷害和治療分配。等級差超過 ${MC_GAP} 級不能均分。怪物血量會跟著人數提高（低等每人約 +10%，Lv 34 起約 +72% 以上，打倒後的經驗和掉落也會跟著變多），攻擊也會跟著人數變高；Lv 34 起還會多 25% 命中、出手快三成。主角自己一擊就能清掉怪物時，把傭兵的「打哪一隻」改成先清旁邊的怪，效率比較好。</p>
   <h3>菁英怪與首領</h3><p class="sub">菁英怪有狂暴（攻擊高）、堅硬（血厚）、迅捷（攻速快）、首腦（帶 2～3 隻手下）四種詞綴，開打後很快就會蓄力，之後每隔 8～11 秒一次，蓄力 1.2 秒再打出 2.5 倍的重擊：劍士可以舉盾格擋，弓手會看穿蓄力往後跳開，緩速能打斷蓄力。首領非常強：血量是一般怪的數十倍、攻擊沉重且命中保底較高，每 6.5 秒對全隊施放物理衝擊與元素混合的全場大招（坦克援護無法同時替全隊擋下，需靠屬性抗性、護盾、大招減傷與補師群補應對），血量剩 75%、50%、25% 時會召來手下，半血後會交替使出第二種招式，剩三成時會進入狂怒（攻擊與大招提升，且每 9 秒對前排發動一次無法閃避的「狂怒破甲重擊」，附帶破甲狀態）。首領戰中開啟「自動施放增益」的隊員會自動補上到期 Buff。每隻首領還擁有三種輸出檢定類型之一（可在獵場查看）：<b>🔥 狂暴競速</b>（限時 110 秒後每 20 秒疊加久戰狂暴，普攻與大招同步暴漲）、<b>🛡 再生護盾</b>（週期展開限時 8% HP 結界，擊破令首領易傷 +25%，未破則引爆強化大招，狂怒後持續再生）、<b>⏳ 終焉壓迫</b>（120 秒久戰狂暴＋狂怒期大招加速與微幅再生），讓坦克、輔助與輸出缺一不可！</p>
   <h3>屬性相剋</h3><p class="sub">火剋地、地剋風、風剋水、水剋火：打剋制的屬性傷害 150%，打被剋或同屬性只有 50%。</p>
@@ -969,6 +971,7 @@ function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(
  case'svcgo':if(SVC[k])walkToSvc(k,false);break;
  case'ifilt':invF=k;if(invSel&&!invPass(invSel.k))invSel=null;break;
  case'ivview':S.set.invList=!S.set.invList;break;
+ case'fxd':S.set.fxD=clamp(+k||0,0,2);break;
  case'smfx':S.set.smFx=clamp(+k||0,0,2);if(!S.set.smFx)smFxEnd();break;
  case'tmopen':TM={off:new Set(),no:new Set()};openP('team');break;
  case'tmwho':TM.off.has(k)?TM.off.delete(k):TM.off.add(k);break;
@@ -1055,6 +1058,10 @@ case'npc':npcOpen(k);return;
  case'tower':towerGo();break;
  case'twQuit':if(A.tw)towerEnd('主動離開');break;
  case'rebArm':if(!rebBusy())rebArm=true;break;
+ case'talAdd':talAdd(k);break;
+ case'talArm':talArm=true;break;
+ case'talNo':talArm=false;break;
+ case'talRst':if(talArm)talReset();break;
  case'rebNo':rebArm=false;break;
  case'rebGo':if(rebArm&&!rebBusy()){rebArm=false;doRebirth()}break;
  case'wpcraft':smTab='craft';smCraftSub='craft';smCraftKind='eq';smCraftOnly=false;smEqCls=CLS[k]?k:'';smEqSlot='weapon';smEqLv=+n?'near':'';openP('smith',{keepWho:1});break;

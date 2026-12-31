@@ -39,10 +39,8 @@ function rekeyLo(o,n){if(o===n||!o||!n||bid(o)!==bid(n))return;
  for(const m in S.loadout)for(const s in S.loadout[m])if(S.loadout[m][s]===o)S.loadout[m][s]=n}
 const loName=k=>k[0]==='#'?(k==='#bk'?'換方案前的裝備':(S.builds[+k.slice(2)]||{n:'配點方案'}).n):MAPS[k].n+'的裝備組';
 let rstArm='';
-function buildHTML(){const city=inCity(),fs=stFee(),fk=skFee(),arm=k=>rstArm===k;
- let h=`<p class="sub">想試別的流派不用重練：在城市裡可以重置屬性和技能，也可以把配點、派系和身上裝備一起存成方案，隨時切換。Lv 45 以前重置免費。</p>
-  <div class="row"><div class="g"><b>重置屬性</b><br><small>退回全部屬性點（目前已用 ${stSpent(S.stats)} 點）・${feeT(fs)}</small></div>${arm('st')?B('rstGo','確定重置','data-k="st"',!city||S.zeny<fs,'btn pri')+B('rstNo','取消'):B('rstArm','重置屬性','data-k="st"',!city||S.zeny<fs)}</div>
-  <div class="row"><div class="g"><b>重置技能</b><br><small>退回全部技能點（目前已用 ${skSpent(S.skills)-1} 點）・${feeT(fk)}</small></div>${arm('sk')?B('rstGo','確定重置','data-k="sk"',!city||S.zeny<fk,'btn pri')+B('rstNo','取消'):B('rstArm','重置技能','data-k="sk"',!city||S.zeny<fk)}</div>${city?'':'<p class="sub">要在城市裡才能重置。</p>'}<h3>配點方案</h3>`;
+function buildHTML(){
+ let h=`<p class="sub">把配點、派系、技能和身上裝備一起存成方案，隨時切換。想重置屬性或技能，請到「屬性」分頁最下面。</p><h3>配點方案</h3>`;
  for(let i=0;i<BUILD_N;i++){const b=S.builds[i],bad=b&&buildBad(b),fight=A&&A.ph==='fight';
   h+=`<div class="row"><div class="g">${b?`<input class="bnm" data-a="bNm" data-k="${i}" maxlength="10" value="${esc(b.n)}" aria-label="方案名稱">`:`<b>方案 ${i+1}</b>`}${b&&S.curB===i?' <span class="pill tl">使用中</span>':''}<br><small>${b?`${b.adv?rName(S.cls,b.route)+'・':''}${ST_KEYS.map(k=>`${STN[k].split(' ')[1]} ${b.stats[k]}`).join('、')}${bad?`<br><span class="warnt">${bad}</span>`:''}`:'空的'}</small></div>
    <div class="crow">${b?B('bUse','換成這套',`data-k="${i}"`,!!bad||fight,'btn pri'):''}${B('bSave',b?'用目前的覆蓋':'存入目前的配點',`data-k="${i}"`,!!S.bbk)}${b?B('bDel','刪除',`data-k="${i}"`):''}</div></div>`}

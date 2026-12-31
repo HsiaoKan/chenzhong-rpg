@@ -48,10 +48,19 @@ const DEF_ROUTE={sw:'tank',mg:'dps',ar:'dps'};
 const TRAIT={sw:{n:'鋼鐵之軀',d:'近戰傷害 +15%、受到傷害 -5%、HP 回復 +50%、造成傷害的 5% 轉為 HP、追擊速度 +50%（近身突進）；左手拿盾時有 25% 機率格擋，格擋的那一下傷害 -75%（首領大招減半）。',e:{dmg:.15,taken:.05,regen:.5,block:.25,rush:.34,life:.05}},
  mg:{n:'元素親和',d:'屬性剋制時傷害額外 +18%、SP 回復 +30%、詠唱時間 -5%；單體魔法不再外溢，讓多屬性範圍魔法更具價值。',e:{elAdv:.18,spReg:.3,cast:.05}},
  ar:{n:'游擊步法',d:'怪物貼身時，每 2.5 秒自動後撤 2 格拉開距離繼續射（站 1 號位時不後撤以免把怪帶進後排）；對每隻魔物的第一擊必定會心。',e:{kite:2.5,firstCrit:1}}};
+// 輔助派系在場時的全隊加成（多名不疊加，打首領時不計）：dmg 傷害、sp SP 回復；MC_RT 傭兵在一般戰鬥倒下後幾秒歸隊
+const SUPA={dmg:0.12,sp:0.25},MC_RT=45;
 const RTRAIT={tank:{n:'守護者',d:'HP 上限 +25%、DEF +15、受到傷害 -14%、全屬性抗性 +10%、HP 回復 +50%；仇恨倍率高、擅長扛線，但自身輸出較低。',e:{hpP:.25,def:15,taken:.14,resAll:.1,regen:.5}},
  dps:{n:'殲滅者',d:'傷害 +20%、爆擊率 +5%、攻擊速度 +5%、SP 回復 +30%、對菁英與首領傷害 +25%；但 HP 上限 -15%、受到傷害 +10%，需要前排掩護。',e:{dmg:.2,crit:5,aspd:.05,eliteDmg:.25,spReg:.3,hpP:-.15,taken:-.1}},
- sup:{n:'守望者',d:'治療量 +30%、增益持續時間 +30%、HP 與 SP 回復 +50%、DEF +10、受到傷害 -8%；專注團隊增益與續戰，自身輸出較低。',e:{healP:.3,buffDur:.3,spReg:.5,regen:.5,def:10,taken:.08}}};
-const traitTxt=(cls,route)=>`<b>${TRAIT[cls].n}</b>：${TRAIT[cls].d}`+(route?`<br><b>${RTRAIT[route].n}</b>（${ROLE[route].n}派系）：${RTRAIT[route].d}`:'');
+ sup:{n:'守望者',d:'治療量 +30%、增益持續時間 +30%、HP 與 SP 回復 +50%、DEF +10、受到傷害 -8%；在場時全隊傷害 +'+Math.round(SUPA.dmg*100)+'%、SP 回復 +'+Math.round(SUPA.sp*100)+'%（多名輔助不疊加，打首領時不計）；專注團隊增益與續戰，自身輸出較低。',e:{healP:.3,buffDur:.3,spReg:.5,regen:.5,def:10,taken:.08}}};
+// 職業特色：三個輸出派系各有擅長的場面（數值都在這裡調）
+// 都只算一般與菁英魔物，首領另計（ar.boss 是對首領的傷害倍率）
+// sw：身旁每多一隻魔物的傷害加成、最多算幾隻；mg：範圍魔法波及 0／1／2／3 隻以上時的威力、elite 是對菁英的威力、sp 是 SP 消耗倍率；ar：elite 對菁英與首領的額外傷害、aoe 是波及傷害倍率
+const CTR={sw:{per:0.1,max:5},mg:{n:[0.6, 0.65, 0.75, 0.88],sp:0.75,elite:0.8},ar:{elite:0.3,boss:1.7,aoe:0.75}};
+const CTRAIT={sw:{n:'越戰越狂',d:`身旁每多一隻魔物，傷害 +${R(CTR.sw.per*100)}%，最多 +${R(CTR.sw.per*CTR.sw.max*100)}%。打首領時不計。適合群聚獵場和被包圍的時候。`},
+ mg:{n:'星辰共鳴',d:`技能的 SP 消耗 -${R((1-CTR.mg.sp)*100)}%。有同伴掩護時專注清怪堆：單體技能（或只打到一隻的範圍技）威力 ${R(CTR.mg.n[0]*100)}%，波及 1／2／3 隻以上時 ${CTR.mg.n.slice(1).map(v=>R(v*100)).join('／')}%，對菁英再 -${R((1-CTR.mg.elite)*100)}%。獨自冒險和打首領時威力不變。`},
+ ar:{n:'獵王之眼',d:`對菁英與首領傷害再 +${R(CTR.ar.elite*100)}%，打首領時總傷害另外再 +${R((CTR.ar.boss-1)*100)}%；範圍技的波及傷害 -${R((1-CTR.ar.aoe)*100)}%。適合專打菁英和首領。`}};
+const traitTxt=(cls,route)=>`<b>${TRAIT[cls].n}</b>：${TRAIT[cls].d}`+(route?`<br><b>${RTRAIT[route].n}</b>（${ROLE[route].n}派系）：${RTRAIT[route].d}`:'')+(route==='dps'?`<br><b>${CTRAIT[cls].n}</b>（${rName(cls,route)}）：${CTRAIT[cls].d}`:'');
 // 技能欄位：pas 被動、buff 自身增益、pbuff 隊伍增益、heal 治療、rev 復活、tauntS 挑釁、debuff 純減益/牽制（無傷害）、esc 脫身，其餘為攻擊
 // pre 前置技能（需全達標）、preAny 任一前置達標即可、job 終極技二轉職業 Lv 需求（其餘皆免職業等級限制）
 // absorb 自身護盾（matk 比例）、absorbHp 自身護盾（maxhp 比例）、pabsorb 全隊護盾（matk 比例）、pabsorbHp 全隊護盾（maxhp 比例）、cleanse 清除全隊異常
@@ -360,22 +369,34 @@ const mGain=id=>{const m=MAPS[id].m;return m.reduce((a,k)=>a+lvMul(MON[k].lv),0)
 // 打不打得過：照現在的裝備、點數和同行的隊友，估算在這張獵場打倒一隻平均要幾秒（t）、會掉自己幾成 HP（r，1 = 一整條血）
 // 只看主角設定要打的魔物；增益、藥水、範圍技能都不算（法師後期靠技能倍率，另外加成），是用來比較地圖的粗估值
 function mapRisk(id){const ft=mft(id),off=S.wl[id]||[],on=MAPS[id].m.filter(k=>!off.includes(k)),ms=on.length?on:MAPS[id].m;
- const mem=allies().map(x=>{const ch=x===S?{...S,buffs:{},ail:null,set:null}:chOf(x);return[ch,der(ch)]}),n=mem.length,pt=!!S.pt,up=n>1&&!pt,[tc,td]=mem.reduce((a,b)=>b[1].threat>a[1].threat?b:a),tl=tc.blv||S.blv;let T=0,Rk=0;
+ const mem=allies().map(x=>{const ch=x===S?{...S,buffs:{},ail:null,set:null}:chOf(x);return[ch,der(ch)]}),n=mem.length,pt=!!S.pt,up=n>1&&!pt,[tc,td]=mem.reduce((a,b)=>b[1].threat>a[1].threat?b:a),tl=tc.blv||S.blv,hit1=(c,d,lv)=>mATK(lv)*MOB_ATK(lv)*GAP_ATK(lv-(c.blv||S.blv))*(ft.atk||1)*(1-d.def/(d.def+defK(lv)))*d.taken/d.maxhp;const w1=[];let T=0,Rk=0,One=0;
  for(const k of ms){const M=MON[k],lv=M.lv,g=lv-tl;let dps=0;
   for(const[c,d]of mem){const mg=c.cls==='mg',hit=mg?1:clamp(.85+(d.hit-(lv*1.3+5))*.01,.3,.98),cr=Math.min(100,d.crit)/100,df=lv*(mg?.4:.6);
    const raw=(mg?d.matk*d.mMul*(1+.6*clamp((lv-30)/30,0,1)):d.atk)*(60/(60+df))*d.dmgMul*d.hb*elm(d.el,M.el)*(1+(d.vs[M.sh]||0))*(1+(d.ve[M.el]||0));
    dps+=(cr*raw*(d.critDmg+(mg?MCRIT:0))+(1-cr)*Math.max(raw*.15,raw-flatDef(lv,1)))*hit/(mg?Math.max(.6,d.aspd*.6)+d.castMul:d.aspd)}
   const t=mHP(lv)*(ft.hp||1)*(1+(pt?PT_HP:mcHp(lv,n))*(n-1))/Math.max(.01,dps),hc=clamp(.8+(lv+mobAcc(lv)*HITK.v-td.flee)*.01+GAP_HIT(g)+(ft.hit||0)+(up?mcHit(lv):0),MOB_HITMIN,.97);
   const a=mATK(lv)*MOB_ATK(lv)*(1+(pt?PT_ATK:mcAtk(lv))*(n-1))*GAP_ATK(g)*(ft.atk||1)*(1-td.def/(td.def+defK(lv)))*td.taken*(1-(td.res[M.el]||0))*(1-(td.block||0)*.6);
+  mem.forEach(([c,d],i)=>{const h=hit1(c,d,lv);if(i)w1[i]=(w1[i]||0)+h;else One+=h});
   T+=t;Rk+=a*hc/(1.8*(up?mcAsp(lv):1))*t/td.maxhp}
- return{t:T/ms.length,r:Rk/ms.length}}
+ return{t:T/ms.length,r:Rk/ms.length,one:One/ms.length,mo:Math.max(0,...w1.slice(1))/ms.length}}   // one、mo：主角、最脆的傭兵平均挨一下會掉幾成 HP（組隊時魔物也會繞過坦克）
 const RISK_NO=2,RISK_HARD=1;   // 每隻平均掉超過 2 條血的地圖會常倒下；超過 1 條血就要常常坐下休息
 // 練功效率：每隻的經驗 ÷ 每隻花的時間（找怪、打倒、回血）。三個係數照實測擊殺數校正，Lv 30 以前怪少又沒有範圍技能，Lv 50 後慢慢變成看回血
 const EFF_K={mg:[[1,.9,12],[2.5,.4,3]],x:[[1,.9,12],[3,.2,8]]};
 // Lv 25 以前另外照實跑結果校正（三個職業、12 個等級、每張獵場都跑過）：回血的時間比打倒的時間重要；法師 Lv 16 前被打斷要停很久，Lv 20 後好很多。Lv 25～30 慢慢接回上面的係數
 const effW=()=>{const L=S.blv,[a,b]=EFF_K[S.cls]||EFF_K.x,u=clamp((L-30)/20,0,1),w=a.map((v,i)=>v+(b[i]-v)*u),z=clamp((L-25)/5,0,1);if(z>=1)return[...w,.55];
  const q=clamp((L-16)/4,0,1),lo=S.cls==='mg'?[1,.1+.1*q,20-18*q]:[1,.1,12];return[...w.map((v,i)=>lo[i]+(v-lo[i])*z),1-.45*z]};
-const mEff=id=>{const M=MAPS[id].m,k=mapRisk(id),w=effW();return M.reduce((q,m)=>q+mEXP(MON[m].lv)*lvMul(MON[m].lv),0)/M.length*(mft(id).exp||1)/(w[0]+w[1]*k.t+w[2]*k.r)*(k.r>=RISK_HARD?w[3]:1)};   // 打起來吃力的再打折，免得經驗高就排第一
+// 校正係數（Lv 28～97、單人與組隊，每個場景把前 11 張獵場都實跑過）：x 菁英經驗、h 菁英血量、c 主角挨一下超過幾成 HP 就開始扣、k 扣多重、t 打倒時間、r 回血；mgp 是組隊的法師。單人法師打菁英很吃力，所以菁英經驗不加分
+const EFF_C={sw:{x:1,h:.5,c:.3,k:1,t:.5,r:1},ar:{x:1,h:0,c:1,k:1,t:.5,r:1},mg:{x:0,h:0,c:.7,k:2,t:.5,r:2},mgp:{x:1,h:0,c:.7,k:1,t:1,r:.5}};
+// 實際倒下的次數：每張獵場記最近的時間 rt 和倒下 rd（不含首領），升 4 級、隊伍人數變了就重新算，滿 4 小時減半，只反映最近的狀況
+function mstDn(m,dt,dn){const p=S.party.length;if(m.rl==null||Math.abs(S.blv-m.rl)>=4||m.rp!==p){m.rl=S.blv;m.rp=p;m.rt=0;m.rd=0}m.rt+=dt;m.rd+=dn;if(m.rt>14400){m.rt/=2;m.rd/=2}}
+// 最近每小時倒下幾次；紀錄太舊，或還沒打滿 10 分鐘又沒倒過幾次就不算
+const dnRate=id=>{const m=S.mst[id];return!m||m.rl==null||Math.abs(S.blv-m.rl)>=4||m.rp!==S.party.length||m.rt<600&&m.rd<3?0:m.rd/Math.max(m.rt,600)*3600},DN_OK=3,dnK=id=>1/(1+Math.max(0,dnRate(id)-DN_OK)*.08);
+const mEff=id=>{const M=MAPS[id].m,f=mft(id),k=mapRisk(id),w=effW(),C=EFF_C[S.cls==='mg'&&S.party.length?'mgp':S.cls]||EFF_C.sw,z=clamp((S.blv-25)/5,0,1);
+ let xp=0,xe=0,te=0;for(const m of M){const l=MON[m].lv,e=mEXP(l)*lvMul(l),ep=S.set.noElite?0:f.elite||ELITE;xp+=e;xe+=e*(1+C.x*ep*(eliteX(l)-1));te+=1+C.h*ep*(2.8*ELITE_HP(l)-1)}
+ const n=M.length,fx=(f.exp||1)/n,hard=k.r>=RISK_HARD,o=xp*fx/(w[0]+w[1]*k.t+w[2]*k.r)*(hard?w[3]:1);   // 打起來吃力的再打折，免得經驗高就排第一
+ if(!z)return o*dnK(id);
+ const hz=f.elite||f.atk?1.6:1,one=k.one*hz,mo=k.mo*hz,v=xe*fx/(w[0]+C.t*w[1]*k.t*te/n+C.r*w[2]*k.r)*(hard?.55:1)*(one>C.c?Math.max(.15,1-(one-C.c)*C.k):1)*(mo>1?Math.max(.5,2-mo):1);   // 有傭兵挨一下就會倒的也扣
+ return(z>=1?v:o**(1-z)*v**z)*dnK(id)};   // Lv 25 以前照原本的算法，Lv 25～30 慢慢換成新的
 function mDiff(id){const o=mDiff0(id);if(o.n!=='適合'&&o.n!=='偏難')return o;const r=mapRisk(id).r;
  if(r>=RISK_NO)return{n:'還太早',c:'ag',d:`等級差不多到了，但以現在的裝備和點數還打不太過，很容易倒下。${S.pts>0&&S.set.agStat==='off'?`先把剩下的 ${S.pts} 點屬性配完，`:'先換好一點的裝備、多升幾級，'}或找隊友一起來。`};
  if(r>=RISK_HARD&&o.n==='適合')return{n:'偏難',c:'gd',d:'等級剛好，但以現在的裝備和點數打起來吃力，會常常要坐下休息，記得帶夠藥水。'};
@@ -422,7 +443,8 @@ const bossAlt=id=>{const k=bossSk(id).kind,a=ALT_AIL[MON[id].el]||'brk';return k
 // 首領：血量、攻擊、防禦倍率；aspd 攻擊間隔；sk 大招間隔；pt 每多一名隊員的血量加成；rage 狂怒後攻擊倍率；crush 狂怒後破甲重擊間隔與倍率
 // 大招 aoe／aoeR：直接扣最大 HP 的比例（狂怒後用 aoeR）；split：隊伍人數越多，首領的一般攻擊略微分散（每多一人乘上這個倍率）
 const BOSS_LONG=120;   // 預設久戰狂暴基準秒數（依各首領機制而異）
-const BOSS={hp:40,atk:4.4,def:1.8,aspd:1.2,sk:6.5,aoe:.76,aoeR:1.08,pt:.95,rage:1.38,split:.94,crush:9,crushM:1.65};
+// sync 首領威壓：隊伍等級比首領高時，首領的血量、攻擊與命中也跟著提高（等級差的幾成），所以還是要靠裝備；soft 非坦克受到的單體傷害；solo 單人挑戰時再乘上這個、soloHp 單人挑戰時的首領血量；vr 單體傷害的浮動幅度
+const BOSS={sync:0.5,soft:0.35,solo:0.15,soloHp:1.8,vr:0.25,hp:40,atk:4.4,def:1.8,aspd:1.2,sk:6.5,aoe:.76,aoeR:1.08,pt:0.5,rage:1.38,split:.94,crush:9,crushM:1.65};
 // 三大首領輸出檢定機制（混用於 27 隻首領，增加打王變化）：
 // A enrage 狂暴競速：限時後每 20 秒疊層，普攻與全場大招同步暴漲
 // B regen  再生護盾：週期展開限時護盾（打破易傷 +25%，未破引爆 1.35× 大招），狂怒後每 8 秒自回 2% HP
@@ -500,8 +522,10 @@ const bossHpF=lv=>{const T=BOSS_LV;if(lv<=T[0][0])return T[0][1];for(let i=1;i<T
 const BOSS_ATK_LV=[[40,.72],[49,3.5],[64,5.6],[76,7.2],[90,8.8],[105,10.8]];
 const bossAtkF=lv=>{const T=BOSS_ATK_LV;if(lv<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(lv<=T[i][0]){const[a,x]=T[i-1],[b,y]=T[i];return x+(y-x)*(lv-a)/(b-a)}return T[T.length-1][1]};
 // 個別首領的微調 [血量, 攻擊]
-const BOSS_F={capking:[1.55,1.15],treeking:[.9,.95],ratking:[.6,.9],queen:[.45,.85],millgolem:[.5,.8],lakelord:[.8,.9],ashboss:[.8,.9],abbot:[.85,.95],sandking:[.72,.92],wolfking:[1.0,1.1],
- galeeagle:[1.1,1.05],siren:[.86,1],turtle:[.85,.92],keeper:[.9,1],bloomqueen:[.95,1],roc:[1.05,1.15],clawking:[.68,.9],forgelord:[.9,.97],crystcolos:[.7,.93],tombking:[.8,.96],duskload:[1.1,1.08],frostwolf:[.95,1.05],phoenix:[1.05,1.1]};
+// 首領實際用的等級：只看主角比首領高多少；比首領低時照原本的等級差計算
+const bossSyn=lv=>lv+Math.max(0,S.blv-lv)*BOSS.sync;
+const bossSoft=(m,ch)=>m.kind==='boss'&&!m.tw&&!(ch.adv?ch.route==='tank':ch.cls==='sw')?BOSS.soft*(m.n>1?1:BOSS.solo):1;
+const BOSS_F={capking:[0.7,1.15],frogking:[0.64,1],treeking:[0.63,0.95],ratking:[0.6,0.9],millgolem:[0.5,0.8],queen:[0.7,0.85],lakelord:[0.53,0.9],ashboss:[0.61,0.9],abbot:[0.85,0.95],clawking:[0.68,0.9],sandking:[0.7,0.92],wolfking:[0.61,1.1],galeeagle:[0.67,1.05],forgelord:[0.58,0.97],ghostcap:[0.78,1],siren:[0.52,1],colossus:[1,1],keeper:[0.9,1],turtle:[1.12,0.92],bloomqueen:[0.95,1],roc:[1.53,1.15],riftdragon:[1.74,1],tombking:[0.8,0.96],duskload:[0.7,1.08],crystcolos:[0.84,0.93],phoenix:[1.05,1.1],frostwolf:[0.98,1.05]};
 const SP_KEEP=.3,MON_ATK=1,MON_DENS=40,MON_RT=[8,6],BOSS_CD=1800, ELITE=.06, BOSS_P=.08, PT_HP=.4, PT_ATK=.1, PT_EXP=.85;
 // 屬性相剋：四元素互相循環；聖、暗互相剋制，對四元素只有 0.9（泛用但上限較低）
 const ELS=['火','水','風','地','聖','暗'];
@@ -522,7 +546,7 @@ const MOM={gale:{n:'疾風',v:.15,who:'攻速流',t:f=>`攻擊間隔 −${pct1(.
  guard:{n:'堅守',v:.12,hp:.01,who:'坦克',t:f=>`受到傷害 −${pct1(.12*f)}%，每擊倒一隻回復 ${pct1(.01*f)}% HP`},
  loot:{n:'尋寶',v:.12,who:'刷裝',t:f=>`掉寶率 +${pct1(.12*f)}%`}};
 const pct1=v=>Math.round(v*1000)/10,MOM_DEF={sw:'break',mg:'chant',ar:'gale'};
-const DEF_SET={hpPot:50,spPot:15,rest:5,restHp:40,autoBuff:true,autoSell:true,autoReturn:true,deathStop:3,fightBoss:true,bossParty:true,fx:true,smFx:2,dropFx:true,invList:true,eco:false,tidy:true,upKeep:true,storCl:false,cxKeep:3,keepRef:true,autoLoad:true,useGuard:true,afOn:false,afOwn:true,afN:2,afMin:0,keepCraft:true,matCap:0,useKeep:20,useIt:{},hpOrd:'smart'};
+const DEF_SET={hpPot:50,spPot:15,rest:5,restHp:40,autoBuff:true,autoSell:true,autoReturn:true,deathStop:3,fightBoss:true,bossParty:true,fx:true,fxD:1,smFx:2,dropFx:true,invList:true,eco:false,tidy:true,upKeep:true,storCl:false,cxKeep:3,keepRef:true,autoLoad:true,useGuard:true,afOn:false,afOwn:true,afN:2,afMin:0,keepCraft:true,matCap:0,useKeep:20,potMax:30,useIt:{},hpOrd:'smart'};
 // 回復物品：useIt[物品代號]=false 代表不自動使用；hpOrd 決定 HP 物品的使用順序
 const POT_HP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].t==='use'&&ITEMS[k].hp),POT_SP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].t==='use'&&ITEMS[k].sp);
 const canPot=(k,s=S.set)=>has(k)&&s.useIt[k]!==false;
@@ -541,6 +565,9 @@ const refStone=r=>r>=10?REF_ST2[r-10]:r>=6?2:1,refCore=r=>r>=10?REF_CORE[r-10]:0
 // 鍛造坊的手續費：+4 以前便宜，之後每級約貴一倍；插卡與升傳說依裝備等級的平方，讓後期的銀鐘幣有地方花
 const refFee=(lv,r)=>Math.round(200*(r+1)*(1+Math.floor(lv/20))*(r<4?1:r<10?1.9**(r-3):1.9**6*1.35**(r-9))/100)*100;
 const cardFee=lv=>500+lv*50+lv*lv*6,upqFee=(lv,q)=>q>=3?lv*lv*50:lv*200*(q+1),rfgFee=lv=>Math.max(lv*80,lv*lv*3);
+// 角色成長：等級和素質是底子，攻速、詠唱、攻擊力主要靠裝備。Lv 10 以前不變，Lv 50 完全生效
+// stat／weap：素質與武器給的攻擊力倍率（m 開頭是魔法）；agi、dex：每點素質對攻速、詠唱的效果；asp、cast：裝備詞條與卡片的效果
+const GRW={stat:-.32,weap:.45,mstat:-.3,mweap:.5,agi:.011,asp:.13,castB:.55,dex:.011,cast:.85},growT=lv=>clamp((lv-10)/40,0,1);
 const sCost=x=>2+F((x-1)/10);
 // 屬性點先暫存在 PEND，按「確定」才真正寫入，按「還原」放棄
 let ptTab='mine',ptMap=null,PEND={},eqSel='body',charTab='stat',SPEND={},skTab='base',invTab='bag',invF='all',invSort='rar',invSel=null,cleanArm='';
@@ -553,7 +580,7 @@ function itCmp(a,b,src){const A=IT(a),Bb=IT(b),o={eq:0,card:1,craft:2,buff:3,use
  return(o[A.t]-o[Bb.t])||((Bb.lv||0)-(A.lv||0))||((Bb.price||0)-(A.price||0))||rf(b)-rf(a)}
 // 一次畫面裡同一件只算一次：和主角身上比的百分比（穿不了的排後面）、詞條品質總分（想要的詞條算 1.5 倍）
 const gnC=new Map();
-function gainV(k){let v=gnC.get(k);if(v==null){const it=IT(k);v=it.cls&&it.cls!==S.cls?-1e4:cmpNo(S,k)?-9e3:cmpBest(S,k)[1]-(S.blv<it.lv?1e3:0);gnC.set(k,v)}return v}
+function gainV(k){let v=gnC.get(k);if(v==null){const it=IT(k);v=it.cls&&it.cls!==S.cls?-1e4:cmpNo(S,k)?-9e3:cmpBest(S,k)[1]-(S.blv<needLv(k)?1e3:0);gnC.set(k,v)}return v}
 // 排序用：主角穿了更好的最前面，其次是傭兵穿了更好的
 const gainS=k=>{const g=gainV(k);if(g>0)return 1e5+g;const w=S.mcs.length?upWho(k)[0]:null;return w?5e4+w[1]:g};
 const affQ=k=>{const L=afList(),it=IT(k);return gi(k).aff.reduce((a,[c,v])=>a+Math.min(1,v/affMax(c,it))*(L.includes(c)?1.5:1),0)};
@@ -632,6 +659,9 @@ const CROWN='<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"
 // 職業徽章與狀態圖示：技能圖示/職業狀態.webp，每排 6 格。0～2 一轉、3～11 二轉（坦克、輸出、輔助）、12 起是狀態與六種氣勢
 const JIC={mom:12,life:13,splash:14,atk:15,ctr:16,refl:17,gale:18,break:19,crit:20,chant:21,guard:22,loot:23};
 const jPos=i=>`background-position:${i%6*20}% ${F(i/6)/3*100}%`,jIc=(k,c='bfm')=>`<span class="${c} jic" style="${jPos(JIC[k])}" aria-hidden="true"></span>`;
+// 狀態與介面小圖示：技能圖示/狀態介面.webp，每排 6 格。0～4 減益、5～7 首領機制、8～11 首領強化、12～17 先找哪一隻、18～23 選單按鈕
+const SIC={poison:0,slow:1,brk:2,weak:3,curse:4,enrage:5,regen:6,hybrid:7,烈焰之軀:8,熔核超載:8,死靈威壓:9,晶岩硬化:10,熾焰之翼:11,near:12,exp:13,elite:14,el:15,dense:16,easy:17,find:18,town:19,tidy:20,night:21,day:22,sys:23};
+const sIc=(k,c='bfm')=>`<span class="${c} sic" style="${jPos(SIC[k])}" aria-hidden="true"></span>`;
 const clsBadge=(cls,x)=>{const c={sw:0,mg:1,ar:2}[cls],r=x&&x.adv?{tank:0,dps:1,sup:2}[x.route]:null;return`<span class="cbd jic" style="${jPos(r==null?c:3+c*3+r)}" title="${r==null?CLS[cls].n:rName(cls,x.route)}" aria-hidden="true"></span>`};
 const LOCKI='<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 // 倉庫：每座城市都能存取（各城共用同一個倉庫）；不佔負重、不會被自動賣掉；每種物品占一格
@@ -691,9 +721,12 @@ const AIL_LV=15,AIL_P=.15,AIL_PE=.25;   // 每次打中時施放的機率：一�
 const AIL_VENOM=new Set(['webspider','sandflea','scorp']);
 // 哪種魔物會放哪一種：蛇、菇、植物和有毒的蟲放毒；甲殼類、石像和甲蟲破甲；其他水屬性的緩速
 const ailOf=id=>{const T=MON[id];if(!T||T.boss||T.lv<AIL_LV)return'';if(['serpent','mush','plant'].includes(T.sh)||AIL_VENOM.has(id))return'poison';if(['crab','golem','bug'].includes(T.sh))return'brk';return T.el==='水'?'slow':''};
-const ailPill=id=>{const k=ailOf(id);return k?`<span class="pill ail" title="${AIL[k].d}">會${AIL[k].n}</span>`:''};
+const ailPill=id=>{const k=ailOf(id);return k?`<span class="pill ail" title="${AIL[k].d}">${sIc(k,'pic')}會${AIL[k].n}</span>`:''};
 // 獵場的一般怪與菁英再難閃，也至少有這個機率打中
 const MOB_HITMIN=.24;
+// 組隊時的壓力（單人和 低等獵場不變）：tk 坦克派系受到一般魔物傷害的倍率（依魔物等級，坦克中後期裝備好，不加的話每下只掉 2%）；
+// sly 圍上來的魔物有幾成會繞去後排、slyT 盯著不放幾秒（挑釁可以馬上拉回來）
+const MPR={tk:lvT([[54,1],[62,2.3],[80,2.2],[92,1]]),sly:.1,slyT:9};
 const mHP0=lv=>R(20+lv**1.5*7),mHP=lv=>R(mHP0(lv)*HPF(lv)), mATK=lv=>R((4+lv*2.4+lv*lv*.025)*(1+1.5*clamp((lv-10)/50,0,1))*MON_ATK), EXP_F=lv=>1-.2*clamp((lv-40)/10,0,1), mEXP=lv=>R((5*lv**1.7+5)*EXP_F(lv));   // EXP_F：練功節奏校正（各等級需要的經驗見下方經驗表）
 // 經驗表（Lv1→99，補充包提高上限時往後接）：2026-12 依模擬器（Lv45 以後用一般玩家裝備情境、各派系平均）訂出，從 Lv1 實際走測 24 小時掛機約第 2～3 天 Lv45、第 10～13 天 Lv80、第 23～30 天 Lv99；之後的重心是裝備、轉生與試煉塔
 const EXP_B=[608, 952, 1520, 2470, 4100, 6910, 11800, 20300, 27600, 37500, 51000, 69100, 93500, 126000, 168000, 222000, 292000, 379000, 488000, 623000, 739000, 869000, 1020000, 1180000, 1370000, 1590000, 1830000, 2110000, 2420000, 2780000, 3190000, 3650000, 4170000, 4740000, 5370000, 6060000, 6800000, 7600000, 8440000, 9310000, 10200000, 11100000, 12000000, 12900000, 18900000, 19900000, 20900000, 21900000, 23000000, 24300000, 25600000, 27000000, 28600000, 30400000, 32300000, 34300000, 36500000, 38900000, 41400000, 44000000, 46700000, 49500000, 52400000, 55400000, 58300000, 61300000, 64400000, 67400000, 70600000, 73800000, 77100000, 80500000, 84200000, 88000000, 92000000, 96200000, 101000000, 105000000, 110000000, 115000000, 129000000, 145000000, 162000000, 182000000, 203000000, 228000000, 255000000, 285000000, 318000000, 355000000, 397000000, 444000000, 496000000, 554000000, 619000000, 692000000, 775000000, 867000000];
@@ -703,7 +736,7 @@ const EXP_J2=[9430000, 9770000, 10200000, 10500000, 10900000, 11400000, 11800000
 // 等級上限：補充包擴充時改 LV_CAP，並在 EXP_B 後面補上新等級的經驗值（還沒補的等級先用最後一級每級 ×1.06 暫代）
 const LV_CAP=99;
 // 版本：存檔格式改變時 SAVE_V +1，並在 ui.js 的 MIGR 加一段轉換；GAME_VER 只用來顯示
-const GAME_VER='1.1.2',SAVE_V=16;
+const GAME_VER='1.9.0',SAVE_V=16;
 const bNext=(lv,reb)=>{const base=lv<=EXP_B.length?EXP_B[Math.max(1,lv)-1]:R(EXP_B[EXP_B.length-1]*1.06**(lv-EXP_B.length));return base};
 const hitsOf=(sk,lv)=>typeof sk.hits==='function'?sk.hits(lv):(sk.hits||1);
 const skMul=(sk,lv)=>sk.m[0]+sk.m[1]*lv, skSP=(sk,lv)=>R(sk.sp[0]+sk.sp[1]*lv);

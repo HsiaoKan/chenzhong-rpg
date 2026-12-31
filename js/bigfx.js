@@ -41,12 +41,14 @@ function bigStrike(sid,ok,c,last,imp){aoeNow=null;const sk=SK[sid];if(!ok||!sk||
  if(sk.aoe||sk.aoeDeb)aoeNow={sid,t:performance.now(),wait,s,n:0,col,sub:!!c};
  if(!bigOn())return;
  if(isUlt(sid))return bigUlt(sid,wait,s,col,last,!!c);
- if(!sk.aoe)return;
+ if(!sk.aoe||!fxDen())return;
  bigP('glow',{z:-1,col,at:{...last},delay:wait,dur:.34/s,r:c?.55:.8});bigP('shock',{z:-1,col,at:{...last},delay:wait,dur:.55/s,r:c?.7:1.05});
  if(!c)bigShake('s',wait*1000,1500)}
-function bigSplash(e){const a=aoeNow;if(!a||performance.now()-a.t>30||!fxOn()||!PKV.has(e.uid)||a.n>=4)return;
- const w=SKFX[a.sid]||{},k=w.a||w.i2||w.i||'hit',i=++a.n;
- fxAdd({k,type:w.a?'a':'i',delay:Math.max(0,a.wait-(w.a?(FXS[k][2]?.5:.16)/a.s:0))+i*.07/a.s,dur:(w.a?FXS[k][2]?1.1:.6:.4)/a.s,tg:e.uid,uid:e.uid,last:pkPos(e.uid),sc:w.a?.72:.8})}
+// 旁邊被波及的魔物：標準和簡潔只閃一下同屬性的小型命中光，華麗才各放一份完整特效
+const SPK={火:'boom',水:'shatter',暗:'shpin'};
+function bigSplash(e){const a=aoeNow,d=fxDen();if(!a||performance.now()-a.t>30||!fxOn()||!PKV.has(e.uid)||a.n>=(d?4:2))return;
+ const w=SKFX[a.sid]||{},i=++a.n,full=d===2,A=full&&w.a,k=full?w.a||w.i2||w.i||'hit':SPK[(SK[a.sid]||{}).el]||'hit';
+ fxAdd({k,type:A?'a':'i',delay:Math.max(0,a.wait-(A?(FXS[k][2]?.5:.16)/a.s:0))+i*.07/a.s,dur:(A?FXS[k][2]?1.1:.6:.4)/a.s,tg:e.uid,uid:e.uid,last:pkPos(e.uid),sc:full?w.a?.72:.8:d?.5:.38,fa:full?1:.6})}
 
 // ── 大招：一招一張 技能特效/大招0N.webp，11～12 格寬圖。第 7 格是最大的一格，對準打中的那一刻 ──
 // ULTS：技能 → [圖號,[[x,y,寬,高,地面到上緣],…]]（切圖時量好的）
@@ -59,14 +61,14 @@ function fxUlt(id,wait,s,last,sub){const P=fxPos(),W=P.W,H=P.H,foe=!!last,big=S.
  if(foe)x=last.x*.75+W*.125;
  else{const xs=['hero',...squad().filter(c=>!c.dead).map(c=>c.id)].map(k=>{const e=k==='hero'?$('heroSvg'):cpEl(k)&&cpEl(k).querySelector('.cpic');if(!e)return P.hero.x;const r=e.getBoundingClientRect();return r.left-$('scene').getBoundingClientRect().left+r.width/2});x=(Math.min(...xs)+Math.max(...xs))/2*.8+W*.1}
  if(big)bigDim(delay,(pre+.75/s),id==='ragnarok');
- fxAdd({type:'u',id,delay,pre,dur:pre+.95/s,x,feet:(foe?last.feet:P.hero.feet)+H*.045,sc:sub?.78:1,al:foe?1:.7});fxImg('u'+ULTS[id][0]);
+ fxAdd({type:'u',id,delay,pre,dur:pre+.95/s,x,feet:(foe?last.feet:P.hero.feet)+H*.045,sc:(sub?.78:1)*[.85,1,1][fxDen()],fa:sub?.6:1});fxImg('u'+ULTS[id][0]);
  bigP('shock',{z:-1,col,at:{x,feet:foe?last.feet:P.hero.feet,y:H*.6},delay:hit,dur:.7/s,r:sub?1.1:1.9});
  if(foe&&!sub){bigP('blaze',{at:{...last},delay:hit,dur:.32/s,col,a:.32});bigShake('m',delay*1000+pre*600);bigShake('l',hit*1000)}else if(!sub)bigShake('s',hit*1000)}
 const ULT_W=[1.5,1.4,1,1,1,1];   // 打中之後每格停留的比例：最大的兩格停久一點
-function ultDraw(x,o,t,P){const [n,F0]=ULTS[o.id],I=fxImg('u'+n);if(!I.ok)return;let f,q;
+function ultDraw(x,o,t,P,A){const [n,F0]=ULTS[o.id],I=fxImg('u'+n);if(!I.ok)return;let f,q;
  if(t<o.pre){const u=t/o.pre*6;f=Math.min(5,F(u));q=u-f}
  else{const L=F0.length-6,W=ULT_W.slice(0,L),sum=W.reduce((a,b)=>a+b,0);let u=(t-o.pre)/(o.dur-o.pre)*sum;f=0;while(f<L-1&&u>=W[f]){u-=W[f];f++}q=u/W[f];f+=6}
- const k=P.H*1.1/256*o.sc,put=(i,a)=>{const r=F0[i];if(!r||a<=0)return;x.globalAlpha=a*o.al;x.drawImage(I.im,r[0],r[1],r[2],r[3],o.x-r[2]*k/2,o.feet-r[4]*k,r[2]*k,r[3]*k)};
+ const k=P.H*1.1/256*o.sc,put=(i,a)=>{const r=F0[i];if(!r||a<=0)return;x.globalAlpha=a*A;x.drawImage(I.im,r[0],r[1],r[2],r[3],o.x-r[2]*k/2,o.feet-r[4]*k,r[2]*k,r[3]*k)};
  const b=q>.55?(q-.55)/.45:0,last=f===F0.length-1;put(f,last?1-q:1-b*.55);if(b&&!last)put(f+1,b*.75);x.globalAlpha=1}
 function bigUlt(sid,wait,s,col,last,sub){aoeNow=null;fxUlt(sid,wait,s,last,sub)}
 

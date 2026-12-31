@@ -341,7 +341,7 @@ function pkRender(base){const now=performance.now(),want=seen('scene')&&S.speed<
    el.innerHTML=`<div class="mhp"><i></i></div><canvas class="mimg" width="${MCW*pkR()}" height="${MCH*pkR()}"></canvas>`;$('pkL').append(el);v={e,el,lane,x:el.lastChild.getContext('2d'),bar:el.firstChild,a:-1e9,h:-1e9,H:{a:.8}};v.x.scale(pkR(),pkR());PKV.set(e.uid,v);frWake()}
   v.e=e;v.last=now;v.el.classList.remove('out');v.el.classList.toggle('foe',!!(A.pk&&A.pk.includes(e)));
   const d=cheb(e.x,e.y,S.px,S.py),fa=farOf(d),l=(clamp(monLeft(base,Math.max(d,1.6))+PK_LANE[v.lane][2],base+9,innerWidth<=700?86:92)-fa.x).toFixed(1)+'%';if(v.el.style.left!==l)v.el.style.left=l;
-  if(v.fd!==d){v.fd=d;v.el.style.transform=`translate(-50%,${-fa.up}px) scale(${(PK_LANE[v.lane][1]*fa.k).toFixed(3)})`;v.el.lastChild.style.opacity=fa.a;v.el.style.zIndex=String(40-PK_LANE[v.lane][0]-R(fa.t*20))}
+  if(v.fd!==d||v.fk!==figK){v.fd=d;v.fk=figK;v.el.style.transform=`translate(-50%,${-(fa.up/figK).toFixed(1)}px) scale(${(PK_LANE[v.lane][1]*fa.k).toFixed(3)})`;v.el.lastChild.style.opacity=fa.a;v.el.style.zIndex=String(40-PK_LANE[v.lane][0]-R(fa.t*20))}
   {const f=hpShow(e);v.bar.style.visibility=f<1?'':'hidden';v.bar.firstChild.style.width=f*100+'%'}}
  for(const[id,v]of PKV){if(on.has(id)||v.hold)continue;if(v.e===A.mon||v.e.dead||now-v.last>900){v.el.remove();PKV.delete(id)}else if(now-v.last>350)v.el.classList.add('out')}}
 function pkTick(now){pkN++;let i=0;for(const v of PKV.values()){if(i++%2!==pkN%2)continue;monPaint(v.x,v.e,now/1000+v.lane*.37,(now-v.a)/1000,(now-v.h)/1000,v.H,-1)}}
@@ -412,7 +412,7 @@ function monFallback(m,W,H){if(!m||!W||!H)return null;const fa=farOf(m.dist||1),
 const pkPos=id=>{const v=PKV.get(id);if(!v)return null;const r=v.el.lastChild.getBoundingClientRect(),s=$('scene').getBoundingClientRect();return{x:r.left-s.left+r.width*.5,y:r.top-s.top+r.height*.66,feet:r.bottom-s.top}};
 function fxAdd(o){if(!fxOn())return;if(FX.length>60)FX.shift();o.t0=performance.now()+(o.delay||0)*1000;FX.push(o);if(o.k&&FXS[o.k])fxImg(FXS[o.k][0]);frWake()}
 // 角色出手：依技能放特效（預先記住目標位置與 uid，魔物被擊殺後爆炸與連擊仍會完整播完，也不會跳到下一隻怪身上）
-function fxSkill(sid,hit,c,D,tg){if(!fxOn()||c&&FX.length>18)return;
+function fxSkill(sid,hit,c,D,tg){if(!fxOn()||c&&FX.length>(fxDen()?18:8))return;
  // 大招有自己的大圖：傷害型由 bigUlt 播，削弱型（終曲・晨鐘）在這裡播
  if(ULTS[sid]&&bigOn()){if(SK[sid].debuff)fxUlt(sid,(D||swDur())*.48,animSpd(),fxPos().mon||monFallback(A.mon,fxPos().W,fxPos().H),!!c);return}
  const P=fxPos(),uid=tg||(A.mon&&A.mon.uid)||0,last=tg?pkPos(tg):(P.mon||monFallback(A.mon,P.W,P.H));
@@ -420,13 +420,13 @@ function fxSkill(sid,hit,c,D,tg){if(!fxOn()||c&&FX.length>18)return;
  const s=animSpd(),sw=D||swDur(),cls=c?c.cls:S.cls,src=c?c.id:null;
  let e=SKFX[sid];if(sid==='atk'||!e)e=cls==='sw'?{i:'slash'}:cls==='ar'?{p:'arrow',i:'hit'}:{p:'mbolt',i:'hit'};
  const w=c||S;if(w.cls==='ar'&&w.adv&&w.route==='sup'&&w.g==='m'){if(e.p)e={...e,p:'note'};else if(e.a==='rain')e={p:'note',i:'boom',n:3,pre:1,b:e.b}}   // 男吟遊詩人用魯特琴攻擊：飛出去的是音符
- const n=e.n||1;if(e.b)fxAdd({k:e.b,type:'b',dur:1/s,src});
+ const n=e.n||1,sc=c?[.65,.75,1][fxDen()]:[.8,1,1][fxDen()],fa=c?[.4,.55,1][fxDen()]:1;if(e.b)fxAdd({k:e.b,type:'b',dur:1/s,src});   // 同伴的特效小一點、前面的光淡一點
  for(let j=0;j<n;j++){const lag=j*.10/s;
   if(e.p){const fl=(e.slow?.40:cls==='ar'?.24:.26)/s,rel=Math.max(0,sw*.48-(e.pre?fl:0))+lag;
-   fxAdd({k:e.p,type:'p',delay:rel,dur:fl,src,tg,uid,last});
-   if(hit&&e.i)fxAdd({k:e.i,type:'i',delay:Math.max(0,rel+fl-.06/s),dur:.46/s,tg,uid,last})}
-  else if(e.a){const L12=FXS[e.a][2];fxAdd({k:e.a,type:'a',delay:Math.max(0,sw*.42+lag-(L12?.34/s:0)),dur:(L12?1.15:.72)/s,tg,uid,last})}
-  else if(hit&&e.i){fxAdd({k:e.i,type:'i',delay:Math.max(0,sw*.44+lag-.08/s),dur:.48/s,tg,uid,last});if(e.i2)fxAdd({k:e.i2,type:'i',delay:sw*.49+lag,dur:.42/s,tg,uid,last})}}}
+   fxAdd({k:e.p,type:'p',delay:rel,dur:fl,src,tg,uid,last,sc:c?Math.max(.8,sc):1});
+   if(hit&&e.i)fxAdd({k:e.i,type:'i',delay:Math.max(0,rel+fl-.06/s),dur:.46/s,tg,uid,last,sc,fa})}
+  else if(e.a){const L12=FXS[e.a][2];fxAdd({k:e.a,type:'a',delay:Math.max(0,sw*.42+lag-(L12?.34/s:0)),dur:(L12?1.15:.72)/s,tg,uid,last,sc,fa})}
+  else if(hit&&e.i){fxAdd({k:e.i,type:'i',delay:Math.max(0,sw*.44+lag-.08/s),dur:.48/s,tg,uid,last,sc,fa});if(e.i2)fxAdd({k:e.i2,type:'i',delay:sw*.49+lag,dur:.42/s,tg,uid,last,sc,fa})}}}
 function fxBuff(id){if(id==='echo'||!fxOn())return;if(ULTS[id]&&bigOn()){fxUlt(id,.35/animSpd(),animSpd(),null,false);return}const s=animSpd(),k=BUFFX[id]||'buff';fxAdd({k,type:'b',dur:(k==='shield'?.8:.9)/s});if(id==='shadow'||id==='echo'){const h=$('hero');h.classList.remove('ghost');void h.offsetWidth;h.classList.add('ghost');setTimeout(()=>h.classList.remove('ghost'),1200)}}
 // 音符：三個金色音符順著五線譜的波浪飛向魔物（直接畫，不用圖）
 function fxNote(x,p,a,b,h){const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,s=h*.085,at=q=>{const w=Math.sin(q*8)*s*.55;return[a.x+dx*q+nx*w,a.y+dy*q+ny*w]};
@@ -464,19 +464,30 @@ function fxProc(x,o,p,P,of){
  }
  x.restore();
 }
-function fxTick(now){const cv=$('fxL');if(!cv)return;
- if(!FX.length){if(cv._dirty){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);cv._dirty=0}return}
- const P=fxPos(),of=id=>{if(!id||id==='hero'||id==='me')return P.hero;const m=P.c||(P.c={});if(m[id])return m[id];const e=cpEl(id),h=e&&e.querySelector('.cpic');if(!h)return P.hero;const r=h.getBoundingClientRect(),s=$('scene').getBoundingClientRect();return m[id]={x:r.left-s.left+r.width*.5,y:r.top-s.top+r.height*.5,feet:r.bottom-s.top,hand:{x:r.left-s.left+r.width*.72,y:r.top-s.top+r.height*.42}}},dpr=Math.min(2,devicePixelRatio||1),W=Math.round(P.W*dpr),H=Math.round(P.H*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
- const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(dpr,0,0,dpr,0,0);cv._dirty=1;const sH=P.H;
+// 特效濃度：0 簡潔、1 標準、2 華麗
+const fxDen=()=>S&&S.set&&S.set.fxD!=null?S.set.fxD:1;
+// 前層（蓋在角色和魔物上）的亮度：平常只留一點光，打中的瞬間亮約 0.1 秒就退掉。飛行物、瞬移光柱和蓄力提示整個畫在前層
+const FXF_LO=[.1,.26,.5],FXF_HI=[.32,.6,.95],FXF_PROC=new Set(['column','halo','beam','gather','shatter']);
+function fxFront(o,t){const d=fxDen();if(o.type==='p')return 1;if(o.type==='b')return[.2,.36,.6][d];
+ const L12=o.k&&FXS[o.k]&&FXS[o.k][2],th=o.type==='u'?o.pre:o.dur*(L12?.48:.3),q=t-th,lit=q<-.05?0:q<0?1+q/.05:Math.max(0,1-Math.max(0,q-.06)/.14),lo=FXF_LO[d]*Math.min(1,(o.dur-t)/(o.dur*.35));
+ return(lo+(FXF_HI[d]*(o.type==='u'?.75:1)-FXF_LO[d])*lit)*(o.fa||1)}
+function fxTick(now){const cv=$('fxL'),cb=$('fxB');if(!cv||!cb)return;
+ if(!FX.length){if(cv._dirty){for(const c of[cv,cb])c.getContext('2d').clearRect(0,0,c.width,c.height);cv._dirty=0}return}
+ const P=fxPos(),of=id=>{if(!id||id==='hero'||id==='me')return P.hero;const m=P.c||(P.c={});if(m[id])return m[id];const e=cpEl(id),h=e&&e.querySelector('.cpic');if(!h)return P.hero;const r=h.getBoundingClientRect(),s=$('scene').getBoundingClientRect();return m[id]={x:r.left-s.left+r.width*.5,y:r.top-s.top+r.height*.5,feet:r.bottom-s.top,hand:{x:r.left-s.left+r.width*.72,y:r.top-s.top+r.height*.42}}},dp0=devicePixelRatio||1;
  if(FX.some(o=>o.z))FX.sort((a,b)=>(b.z||0)-(a.z||0));   // 從後面開始畫：z 越小越早畫，墊在下面
- for(let i=FX.length-1;i>=0;i--){const o=FX[i],t=(now-o.t0)/1000;
-  const now0=o.tg?pkPos(o.tg):(!o.uid||shownMon&&shownMon.uid===o.uid?P.mon:null);if(now0)o.last=now0;
-  if(t<0)continue;if(t>o.dur){FX.splice(i,1);continue}
+ for(let i=FX.length-1;i>=0;i--){const o=FX[i];const now0=o.tg?pkPos(o.tg):(!o.uid||shownMon&&shownMon.uid===o.uid?P.mon:null);if(now0)o.last=now0;if((now-o.t0)/1000>o.dur)FX.splice(i,1)}
+ // 特效圖一格約 256 點，後層用 1.25 倍、前層用 1.5 倍解析度就夠清楚，手機比較省力
+ for(const c of[cb,cv]){const k=Math.min(c===cv?1.5:1.25,dp0),W=Math.round(P.W*k),H=Math.round(P.H*k);if(c.width!==W||c.height!==H){c.width=W;c.height=H}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(k,0,0,k,0,0);fxDraw(x,P,of,now,c===cv)}
+ cv._dirty=1}
+// 畫其中一層：front 前層（依 fxFront 的亮度），不然就是後層（主體，不透明）
+function fxDraw(x,P,of,now,front){const sH=P.H;
+ for(let i=FX.length-1;i>=0;i--){const o=FX[i],t=(now-o.t0)/1000;if(t<0)continue;
   const p=t/o.dur;
-  if(o.proc){if(!o.big||!bigDraw(x,o,p,P,now0||o.last))fxProc(x,o,p,P,of);continue}
-  if(o.type==='u'){ultDraw(x,o,t,P);continue}
+  if(o.proc){if(FXF_PROC.has(o.type)===front&&(!o.big||!bigDraw(x,o,p,P,o.last)))fxProc(x,o,p,P,of);continue}
+  const A=front?fxFront(o,t):o.type==='p'?0:1;if(A<=.01)continue;
+  if(o.type==='u'){ultDraw(x,o,t,P,A);continue}
   let [sn,row,N6]=FXS[o.k];N6=N6||6;const img=fxImg(sn);if(!img.ok&&o.k!=='note')continue;const cw=img.im.naturalWidth/6,ch=img.im.naturalHeight/4;
-  const tgt=o.at||now0||o.last;
+  const tgt=o.at||o.last;
   if(o.k==='note'){if(tgt)fxNote(x,p,of(o.src).hand,tgt,sH);continue}
   let fr,cx,cy,sz,ax=.5,ay=.5;
   if(o.type==='p'){if(!tgt)continue;const a=of(o.src).hand,b={x:tgt.x,y:tgt.y};fr=Math.floor(t/.06)%6;const isA=o.k==='arrow'||o.k==='farrow'||o.k==='warrow'||o.k==='parrow';sz=sH*(o.k==='falcon'?.5:isA?.26:.42);
@@ -489,7 +500,7 @@ function fxTick(now){const cv=$('fxL');if(!cv)return;
   else{fr=Math.min(N6-1,Math.floor(p*N6));sz=sH*(o.k==='shield'?.7:.8);const h=of(o.src);if(o.src)sz*=.8;cx=h.x;cy=o.k==='shield'?h.y+sz*.08:h.feet+sz*.06;ay=o.k==='shield'?.55:.9}
   const O=FXO[o.k];if(O){const s0=sz;sz=O.sz?sH*O.sz*(o.type==='b'&&o.src?.8:1):sz;if(o.type==='b')cy+=(sz-s0)*.06;else if(O.gy&&o.type!=='p'){cy=tgt.feet-sH*.02;ay=O.gy}if(O.dy)cy+=sz*O.dy;ax=O.ax||ax;ay=O.ay||ay}
   if(o.sc)sz*=o.sc;if(fr>5){fr-=6;row++}
-  x.globalAlpha=o.type==='p'?Math.min(1,p*6,(1-p)*8+.4):1;
+  x.globalAlpha=o.type==='p'?Math.min(1,p*6,(1-p)*8+.4):A;
   if(o.type==='p'&&o.ang){x.save();x.translate(cx,cy);x.rotate(o.ang);x.drawImage(img.im,fr*cw,row*ch,cw,ch,-sz*ax,-sz*ay,sz,sz);x.restore()}
   else x.drawImage(img.im,fr*cw,row*ch,cw,ch,cx-sz*ax,cy-sz*ay,sz,sz)}
  x.globalAlpha=1}
@@ -732,7 +743,7 @@ const rolePill=(route,pre)=>`<span class="pill ${ROLE[route].p}">${ROLE[route].n
 // ── 每個人身上的增益：自己的、全隊的、道具的（只對主角有效）、連殺氣勢。i 圖示、n 名稱、d 效果、t 剩餘秒數、tag 沒有時間時顯示的字 ──
 const bufT=(t,long)=>t>=100?`${Math.ceil(t/60)}${long?' 分鐘':'分'}`:`${Math.ceil(t)}${long?' 秒':''}`;
 function bufsOf(x){const o=[];if(x.dead||x.hp<=0)return o;
- for(const k in x.ail||{})o.push({id:'!'+k,bad:1,i:`<span class="bfm">${AIL[k].c}</span>`,n:AIL[k].n,d:AIL[k].d,t:x.ail[k].t});
+ for(const k in x.ail||{})o.push({id:'!'+k,bad:1,i:sIc(k),n:AIL[k].n,d:AIL[k].d,t:x.ail[k].t});
  const r=A&&A.rt?rt(x):null;
  if(r&&r.potHK&&(r.potH||0)>S.gt&&ITEMS[r.potHK])o.push({id:'@h'+r.potHK,pot:1,i:itIcon(r.potHK,22),n:ITEMS[r.potHK].n+'（冷卻中）',d:'HP 藥水冷卻中',t:r.potH-S.gt});
  if(r&&r.potSK&&(r.potS||0)>S.gt&&ITEMS[r.potSK])o.push({id:'@s'+r.potSK,pot:1,i:itIcon(r.potSK,22),n:ITEMS[r.potSK].n+'（冷卻中）',d:'SP 藥水冷卻中',t:r.potS-S.gt});
@@ -786,7 +797,7 @@ function render(){
  const m=A.mon,ph=A.ph,pc0=rt(S).cast;
  const act={idle:S.sitIdle?'坐下休息':'待命',search:'搜尋獵物',fight:'交戰中',loot:'拾取中',rest:'歇腳中',travel:`趕路中 → ${A.to?MAPS[A.to].n:''}`,dead:`倒地（${Math.ceil(A.t)} 秒後回城）`,town:A.fromDead?`城裡休養（${Math.ceil(A.t)} 秒）`:'城裡補給',twNext:A.tw?`前往第 ${A.tw.floor} 層`:'準備中'}[ph]||ph;
  // 名單結構沒變就只改血條和文字，不重建：否則戰鬥中一直重畫，名字會點不到
- {const L=[{x:S,k:'',n:S.name,cls:S.cls,sub:`Lv ${S.blv}・${cn()}`,dead:S.hp<=0,bdg:av?'!':(S.pts+S.skp)?String(S.pts+S.skp):'',st:A.ph==='dead'?`<span class="warnt">倒地・${Math.ceil(A.t)} 秒後回城</span>`:A.ph==='town'&&A.fromDead?`<span class="warnt">城裡休養・${Math.ceil(A.t)} 秒</span>`:S.hp<=0?'<span class="warnt">倒地</span>':act,hp:S.hp,sp:S.sp,d},...S.party.map(m=>({x:m,k:m.id,n:m.name,cls:m.cls,sub:`Lv ${m.lv}・${m.adv&&m.route?rName(m.cls,m.route):CLS[m.cls].n}`,dead:m.dead,bdg:mcAdvOK(m)?'!':(mcPts(m)+mcSkp(m))?String(mcPts(m)+mcSkp(m)):'',st:m.dead?`<span class="warnt">倒地・${Math.ceil(m.rt)} 秒後歸隊</span>`:`<span class="onl"></span>同行中`,hp:m.hp,sp:m.sp,d:der(chOf(m))}))],p=S.party.length>0;if(p)formSort(L,x=>x.x);
+ {const L=[{x:S,k:'',n:S.name,cls:S.cls,sub:`Lv ${S.blv}・${cn()}`,dead:S.hp<=0,bdg:av?'!':(S.pts+S.skp)?String(S.pts+S.skp):'',st:A.ph==='dead'?`<span class="warnt">倒地・${Math.ceil(A.t)} 秒後回城</span>`:A.ph==='town'&&A.fromDead?`<span class="warnt">城裡休養・${Math.ceil(A.t)} 秒</span>`:A.hd?'<span class="warnt">倒地・等待復活</span>':S.hp<=0?'<span class="warnt">倒地</span>':act,hp:S.hp,sp:S.sp,d},...S.party.map(m=>({x:m,k:m.id,n:m.name,cls:m.cls,sub:`Lv ${m.lv}・${m.adv&&m.route?rName(m.cls,m.route):CLS[m.cls].n}`,dead:m.dead,bdg:mcAdvOK(m)?'!':(mcPts(m)+mcSkp(m))?String(mcPts(m)+mcSkp(m)):'',st:m.dead?`<span class="warnt">倒地・${bossOn()?'等待復活':Math.ceil(m.rt)+' 秒後歸隊'}</span>`:`<span class="onl"></span>同行中`,hp:m.hp,sp:m.sp,d:der(chOf(m))}))],p=S.party.length>0;if(p)formSort(L,x=>x.x);
   setH0('pmini',L.map(x=>`<li class="pm${x.k?'':' me'}">${clsBadge(x.cls,x.x)}<div class="pmb"><div class="pmt"><button type="button" class="pmn" data-a="mcopen" data-k="${x.k}" data-m="char">${esc(x.n)}</button><button type="button" class="pmbdg" data-a="mcopen" data-k="${x.k}" data-m="char" title="有未分配點數或可轉職，點擊前往"></button><small>${x.sub}</small></div><div class="pmr"><div class="pmc" id="sk-${x.k||'me'}"></div><div class="pml"></div><div class="pmf"></div></div><div class="tb"><span><i style="background:var(--hp)"></i><b></b></span><span><i style="background:var(--sp)"></i><b></b></span></div><div class="pmbuf" hidden></div></div></li>`).join(''));
   const lockId=m&&m.bChg&&m.bChg.tg?aid(m.bChg.tg):((A.pk||[]).find(e=>!e.dead&&e.ambush&&e.ini)?.ini?aid((A.pk||[]).find(e=>!e.dead&&e.ambush&&e.ini).ini):'');
   [...$('pmini').children].forEach((e,i)=>{const x=L[i],q=e.querySelector('.pml'),b=e.querySelectorAll('.tb i'),bt=e.querySelectorAll('.tb b'),bg=e.querySelector('.pmbdg');const hpP=clamp(x.hp/x.d.maxhp,0,1)*100,spP=clamp(x.sp/x.d.maxsp,0,1)*100;e.classList.toggle('dead',!!x.dead);e.classList.toggle('low',!x.dead&&hpP<30);e.classList.toggle('locked',!!lockId&&lockId===(x.k||'me'));if(bg&&bg.textContent!==x.bdg)bg.textContent=x.bdg;if(q._t!==x.st){q._t=x.st;q.innerHTML=x.st}bufDraw(e.querySelector('.pmf'),x.x,x.k,e.querySelector('.pmbuf'));b[0].style.width=hpP+'%';b[1].style.width=spP+'%';const hpT=`HP ${R(x.hp)}/${x.d.maxhp} (${R(hpP)}%)`,spT=`SP ${R(x.sp)}/${x.d.maxsp} (${R(spP)}%)`;if(bt[0]&&bt[0].textContent!==hpT)bt[0].textContent=hpT;if(bt[1]&&bt[1].textContent!==spT)bt[1].textContent=spT});
@@ -828,7 +839,7 @@ function render(){
  hitSettle();skCastDraw('me',pc0);
  syncMon(base);
  pkRender(base);
- $('hero').style.opacity=ph==='dead'?.35:1;
+ $('hero').style.opacity=ph==='dead'||A.hd?.35:1;
  mapDock();
  svcArrive();renderMap();
  if(typeof P!=='undefined'&&P==='status'){const now=performance.now();if(now-(render._stT||0)>=500){render._stT=now;$('db').innerHTML=PANELS.status()}}
@@ -854,8 +865,9 @@ function syncMon(base){
     if(on){const mx=vm.bshMax||vm.bsh;sb.style.width=clamp(vm.bsh/Math.max(1,mx),0,1)*100+'%';
      sw.classList.toggle('urg',vm.bshT<=3);st.textContent=`🛡 ${R(vm.bsh).toLocaleString()} (${Math.ceil(vm.bshT)}s)`}}}
   mo.classList.toggle('dying',!m&&!dyMon);{const fa=farOf(vm.dist||1),fresh=mo._u!==vm.uid;if(fresh){mo._u=vm.uid;mo.style.transition='none'}   // 換了一隻：直接出現在牠的位置，不要從上一隻那裡滑過去
-   mo.style.left=monLeft(base,vm.dist)-fa.x+'%';mo.style.transform=`translate(-50%,${-fa.up}px) scale(${fa.k.toFixed(3)})`;mo.style.setProperty('--tk',(1/fa.k).toFixed(3));$('monSvg').style.opacity=fa.a;mo.classList.toggle('far',fa.t>0);
-   if(fresh){void mo.offsetWidth;mo.style.transition='';mo.animate&&mo.animate([{opacity:0},{opacity:1}],{duration:fa.t>0?280:140})}}{const f=hpShow(vm);$('mhp').style.width=f*100+'%';set('mName',`${mName(vm)} Lv.${MON[vm.id].lv}${f<1?`・${Math.ceil(f*100)}%`:''}`)}
+   mo.style.left=monLeft(base,vm.dist)-fa.x+'%';mo.style.transform=`translate(-50%,${-(fa.up/figK).toFixed(1)}px) scale(${fa.k.toFixed(3)})`;mo.style.setProperty('--tk',(1/fa.k).toFixed(3));$('monSvg').style.opacity=fa.a;mo.classList.toggle('far',fa.t>0);
+   if(fresh){void mo.offsetWidth;mo.style.transition='';mo.animate&&mo.animate([{opacity:0},{opacity:1}],{duration:fa.t>0?280:140})}}{const f=hpShow(vm);$('mhp').style.width=f*100+'%';set('mName',`${mName(vm)} Lv.${MON[vm.id].lv}${f<1?`・${Math.ceil(f*100)}%`:''}`);
+   const nb=$('mName'),bi=vm===m&&vm.bbuf?SIC[vm.bbuf.n]:null;if(nb._b!==bi){nb._b=bi;nb.classList.toggle('hasb',bi!=null);if(bi!=null)nb.style.setProperty('--bp',jPos(bi).slice(20))}}
   const pn=m&&!pkOff()?(A.pk||[]).filter(e=>!e.dead&&e!==m).length:0;set('scDs',m?`${m.kind==='boss'&&!m.angry?'前往首領巢穴・':''}距離 ${m.dist} 格${pn?`・另有 ${pn} 隻圍攻`:''}${bossNote(m)}`:'')}
  else{mo.hidden=true;shownMon=null;set('scDs','')}
 }

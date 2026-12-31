@@ -33,9 +33,9 @@ const pkGone=(e,why)=>{if(!Q&&pkHurt(e))log('battle',`${mName(e)}還沒倒下，
 function pkClear(why){if(A.rio)A.rio.k=A.rio.mx=A.rio.s=0;if(why)for(const e of A.pk||[])if(e!==A.mon)pkGone(e,why);A.pk=[];A.tire=false}
 function pkJoin(e,why){if(pkOff()||pkBoss()&&!e.slave||e===A.mon||e.dead||!(e.hp===undefined||e.hp>0)||e.kind==='boss'||!eligible(e))return false;const L=A.pk||(A.pk=[]);if(L.includes(e)||L.length>=pkMax())return false;
  if(!e.splashed){prepMon(e);e.splashed=true}
- const ini=softTarget(e),back=living().length>1&&formSlot(ini)>0;
- Object.assign(e,{angry:true,mAcc:0,atkT:back?rnd(.85,1.2):rnd(.2,1),taunt:null,chg:0,cT:9,ini,iniT:4,ambush:back});A.pk.push(e);
- if(why)log('battle',`${mName(e)}${why}${back?`（盯上後排 ${nmOf(ini)}！）`:''}`);
+ const rear=MON[e.id].lv>=45&&living().length>1?living().filter(y=>formSlot(y)>0):[],sly=rear.length>0&&Math.random()<MPR.sly,ini=sly?pick(rear):softTarget(e),back=living().length>1&&formSlot(ini)>0;
+ Object.assign(e,{angry:true,mAcc:0,atkT:back?rnd(.85,1.2):rnd(.2,1),taunt:null,chg:0,cT:9,ini,iniT:sly?MPR.slyT:4,ambush:back});A.pk.push(e);
+ if(why)log('battle',`${mName(e)}${why}${back?`（${sly?'繞過前排，緊盯':'盯上'}後排 ${nmOf(ini)}！）`:''}`);
  if(back)emit('packWarn',{m:e,tgtId:aid(ini),tgtName:nmOf(ini)});
  return true}
 // 軟保護初始目標：群怪與主動怪進場時依 1～4 號位權重與距離加權鎖定，前排吸收多數火力但高壓時後排仍有風險
@@ -56,7 +56,7 @@ function pkStep(dt,D){if(pkOff()){if(A.pk&&A.pk.length)pkClear();return}
  for(const e of pkLive()){if(e.iniT>0)e.iniT-=dt;if(e.taunt){e.taunt.t-=dt;if(e.taunt.t<=0)e.taunt=null}mTickDeb(e,dt);const tg=target(e),p=mcAt(tg);
   if(cheb(e.x,e.y,p[0],p[1])>1){e.mAcc+=dt;while(e.mAcc>=e.spd&&cheb(e.x,e.y,p[0],p[1])>1){e.mAcc-=e.spd;monStep(e,p[0],p[1])}}
   else{const sl=1-mDeb(e,'slow');e.atkT-=dt*sl;if(e.atkT<=0){e.atkT=Math.max(.05,e.atkT+e.aspd);monAtk(e,tg)}}
-  if(e.hp<=0&&!e.dead)sweep([e]);if(S.hp<=0)return}}
+  if(e.hp<=0&&!e.dead)sweep([e]);if(S.hp<=0&&!A.hd||!living().length)return}}
 // 有魔物倒下時，附近的主動魔物會被驚動（同種的比較容易）
 function pkAlarm(m){if(pkOff()||A.tire||m.kind==='boss')return;for(const e of A.mons)if(e!==m&&!e.dead&&e.kind!=='boss'&&MON[e.id].ag&&(e.ign||0)<=S.gt&&cheb(e.x,e.y,m.x,m.y)<=PK_HR&&Math.random()<PK_HELP*helpK(e)*(e.id===m.id?1:.5))pkJoin(e,'被同伴倒下的動靜驚動，衝了過來。')}
 // 打倒目標後，先對付已經圍上來的（優先獵物排最前，再來是最近的）

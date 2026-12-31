@@ -31,12 +31,12 @@ function cmpCard(t,k,own){if(!k)return`<div class="cmc"><small>${t}</small><div 
   <ul>${eqParts(k).slice(1).filter(x=>!/^(卡片 \d|需求 Lv|.+系專用$)/.test(x)).map(x=>`<li>${x}</li>`).join('')}${G.cards.map(c=>`<li>${ITEMS[c].n}：${fxText(CARD_FX[cardMon(c)])}</li>`).join('')}${si!=null?`<li>${SETS[si].n}套裝</li>`:''}</ul></div>`}
 function cmpHTML(){const{k,src}=CMP,it=IT(k),n=cmpBox()[k],L=cmpList(),at=L.indexOf(k),c=cmpCh(CMP.w),lk=!!S.lock[k],town=inCity(),bag=src==='bag',zy=it.price||0;if(at>=0)CMP.i=at;
  const who=(x,id)=>{const no=cmpNo(x,k),g=no?0:CMP.w===id&&cmpSlots(k).includes(CMP.s)?cmpG(x,k,CMP.s):cmpBest(x,k)[1];return`<button type="button" class="chip" data-a="cmW" data-k="${id}" aria-pressed="${CMP.w===id}"><span>${esc(x.name)}</span><small class="${no?'':cmpC(g)}">${no||cmpPc(g)}</small></button>`};
- const no=cmpNo(c,k),low=c.blv<it.lv,sl=cmpSlots(k),s=sl.includes(CMP.s)?CMP.s:no?sl[0]:cmpBest(c,k)[0],worn=eqOf(c)[s],own=!!worn&&!c.eq[s],nmC=esc(c.name);
+ const no=cmpNo(c,k),low=c.blv<needLv(k),sl=cmpSlots(k),s=sl.includes(CMP.s)?CMP.s:no?sl[0]:cmpBest(c,k)[0],worn=eqOf(c)[s],own=!!worn&&!c.eq[s],nmC=esc(c.name);
  let mid='';
  if(it.cls&&it.cls!==c.cls)mid=`<p class="dn">${CLS[it.cls].n}系專用，${nmC}不能用。</p>`;
  else if(no)mid=`<p class="dn">${nmC}右手拿著雙手武器，要先換成單手武器才能拿盾。</p>`;
  else{const t=cmpTry(c,k,s),rows=cmpRows(der(c),der(t)),st=setCount(eqOf(t)),si=SET_OF[bid(k)];
-  mid=`${low?`<p class="dn">要 Lv ${it.lv} 才能穿，${nmC}現在 Lv ${c.blv}。</p>`:''}
+  mid=`${low?`<p class="dn">要 Lv ${needLv(k)} 才能穿，${nmC}現在 Lv ${c.blv}。</p>`:''}
    ${it.slot==='weapon'&&it.hd===2&&eqOf(c).lh?`<p class="dn">這是雙手武器，換上時左手的${nm(eqOf(c).lh)}會收起來。</p>`:''}
    ${rows.length?`<table class="cmt"><thead><tr><th scope="col">能力</th><th scope="col">現在</th><th scope="col">換上後</th><th scope="col">差多少</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="sub">能力值沒有變化。</p>'}
    ${si!=null?`<p class="sub">${SETS[si].n}套裝，換上後共 ${st[si]||0} 件：${Object.keys(SETS[si].fx).map(x=>`${x} 件 ${fxText(SETS[si].fx[x])}`).join('；')}</p>`:''}<p class="sub">名字下面的百分比是綜合評分：輸出、耐打、回復、經驗和掉寶加權算在一起，只供參考。</p>`}
@@ -67,7 +67,7 @@ function cmpAct(a,k,n){if(!CMP)return false;const id=CMP.k,o=cmpBox(),it=IT(id),
  case'cmDep':{if(!svcOK('stor')||soon)break;const c=deposit(id,99999);CMP.msg=c?`把${nm(id)}${c>1?` ×${c}`:''}存進倉庫了。`:'倉庫滿了，存不進去。';if(c)log('sys',CMP.msg);break}
  case'cmWd':{if(!svcOK('stor')||soon)break;const c=withdraw(id,n||1);CMP.msg=c?`把${nm(id)}${c>1?` ×${c}`:''}拿到行囊了。`:'負重不夠，拿不了。';if(c)log('sys',CMP.msg);break}
  case'cmSalv':{if(!svcOK('smith')||lk||soon||!canSalv(id))break;const r=salvage([[id,S.inv[id]]]);if(r.n){CMP.msg=`分解了 ${r.n} 件，得到 ${gotTxt(r.got)}，已存進倉庫。`;log('sys',CMP.msg)}break}
- case'cmEq':{const c=cmpCh(CMP.w);if(soon||cmpNo(c,id)||c.blv<it.lv||CMP.src==='stor'&&!svcOK('stor'))break;const sl=cmpSlots(id),s=sl.includes(CMP.s)?CMP.s:cmpBest(c,id)[0],old=c.eq[s];
+ case'cmEq':{const c=cmpCh(CMP.w);if(soon||cmpNo(c,id)||c.blv<needLv(id)||CMP.src==='stor'&&!svcOK('stor'))break;const sl=cmpSlots(id),s=sl.includes(CMP.s)?CMP.s:cmpBest(c,id)[0],old=c.eq[s];
   if(CMP.src==='stor'){o[id]--;if(o[id]<=0)delete o[id];addItem(id)}const go=()=>wearOne(id,s==='acc2'?2:1);if(c===S)go();else asMerc(c,go);delete S.newIt[id];CMP.s='';CMP.msg=`${esc(c.name)}換上了${nm(id)}${old?`，${nm(old)}放回行囊`:''}。`;break}
  default:return false}
  return true}

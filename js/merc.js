@@ -103,7 +103,7 @@ const mcTodo=c=>mcAdvOK(c)||mcPts(c)>0||mcSkp(c)>0;
 const mcAdvOK=c=>!c.adv&&c.blv>=ADV.blv&&c.jlv>=ADV.jlv;
 // ── 自動換裝：主角用不到、傭兵穿了會變強的裝備（可傳入新掉落候選清單 cand，避免重掃整個行囊） ──
 function mcEquip(cand,st){if(!A||A.ph==='fight')return;const src=cand||Object.keys(S.inv);if(!src.length&&!st)return;if(st)OFF_CAP=der().cap;const hm=S.set.agEquip?.5:0,hb=st?upBox(S):null,sg=st?Object.keys(S.stor).filter(k=>IT(k).t==='eq'&&!noTouch(k)&&!(canEq(k)&&upG(S,hb,k)>hm)):[];for(const c of S.party){if(!c.mc||!c.set.agEquip)continue;
-  const L=src.filter(k=>S.inv[k]>0&&IT(k).t==='eq'&&!S.lock[k]&&!loIn(k)&&(!IT(k).cls||IT(k).cls===c.cls)&&c.blv>=IT(k).lv&&!(eqGain(k)>(S.set.agEquip?.5:0))&&eqGainOf(c,k)>.5),cb=sg.length?upBox(c):null,x0=sg.filter(k=>S.stor[k]&&(!IT(k).cls||IT(k).cls===c.cls)&&c.blv>=IT(k).lv),x=x0.some(k=>upG(c,cb,k)>.5)?x0:[];
+  const L=src.filter(k=>S.inv[k]>0&&IT(k).t==='eq'&&!S.lock[k]&&!loIn(k)&&(!IT(k).cls||IT(k).cls===c.cls)&&c.blv>=needLv(k)&&!(eqGain(k)>(S.set.agEquip?.5:0))&&eqGainOf(c,k)>.5),cb=sg.length?upBox(c):null,x0=sg.filter(k=>S.stor[k]&&(!IT(k).cls||IT(k).cls===c.cls)&&c.blv>=needLv(k)),x=x0.some(k=>upG(c,cb,k)>.5)?x0:[];
   if(L.length||x.length)asMerc(c,()=>auEquip([...new Set([...L,...x])],x.length?2:0))}}
 // ── 打誰：選「先清旁邊的怪」時，找主角目標 2 格內的另一隻 ──
 function mcTarget(x,m){if(!x.mc||x.tg!=='side')return m;const r=rt(x);let e=r.side;if(!e||e.dead||e.hp<=0||e===m||!A.mons.includes(e)||cheb(e.x,e.y,m.x,m.y)>2&&!(A.pk||[]).includes(e)){if(r.cast)return m;e=null;let bd=9;

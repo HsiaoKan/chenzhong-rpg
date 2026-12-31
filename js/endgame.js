@@ -8,9 +8,9 @@ for(const e of ELS){const id=EL_ID[e];
 Object.assign(ITEMS,{
  sc_exp:{n:'經驗卷軸',t:'buff',fx:{exp:.3},dur:3600,price:1500,w:1},
  sc_drop:{n:'掉寶卷軸',t:'buff',fx:{drop:.3},dur:3600,price:1500,w:1},
- fd_meat:{n:'烤野豬肉',t:'buff',fx:{atkP:.05},dur:3600,grp:'food',price:150,buy:500,w:1},
- fd_soup:{n:'蘑菇湯',t:'buff',fx:{matkP:.05},dur:3600,grp:'food',price:150,buy:500,w:1},
- fd_stew:{n:'甲殼濃湯',t:'buff',fx:{hpP:.08,def:5},dur:3600,grp:'food',price:200,buy:700,w:1}});
+ fd_meat:{n:'烤野豬肉',t:'buff',fx:{atkP:.12},dur:3600,grp:'food',price:150,buy:500,w:1},
+ fd_soup:{n:'蘑菇湯',t:'buff',fx:{matkP:.12},dur:3600,grp:'food',price:150,buy:500,w:1},
+ fd_stew:{n:'甲殼濃湯',t:'buff',fx:{hpP:.15,def:10},dur:3600,grp:'food',price:200,buy:700,w:1}});
 for(const e of ELS){const id=EL_ID[e];RECIPES.push({id:'rp_'+id,m:{['cr_'+id]:2,berry:3},z:300})}
 RECIPES.push({id:'sc_exp',m:{coin:1,moss:6,wing:4},z:2000},{id:'sc_drop',m:{coin:1,cap:8,fur:8},z:2000},
  {id:'fd_meat',m:{boarmeat:3,berry:4},z:200},{id:'fd_soup',m:{cap:8,berry:4},z:200},{id:'fd_stew',m:{shell:6,goo:6},z:300});
@@ -41,12 +41,28 @@ const mEl=m=>m.var||MON[m.id].el;
 // 轉生門檻固定在 REB_LV，不跟著等級上限（LV_CAP）提高，補充包開放更高等級後老玩家照樣能轉生
 const REB_LV=99;
 const REB_MAX=10,REB_EXP=.8,REB_ST=3,REB_HP=.05,REB_PTS=20;
-const rebFx=()=>{const r=S.reb||0;if(!r)return null;const o={hpP:REB_HP*r,spP:REB_HP*r};for(const k of STATS)o[k]=REB_ST*r;return o};
+const rebFx=()=>{const r=S.reb||0;if(!r)return null;const o={hpP:REB_HP*r,spP:REB_HP*r};for(const k of STATS)o[k]=REB_ST*r;const a=talN('tough'),b=talN('loot');if(a)o.aoeRed=TAL.tough.v*a;if(b)o.drop=TAL.loot.v*b;return o};
+// 轉生天賦：每次轉生選一個，同一種最多 TAL_MAX 次，主角和傭兵共用（S.tal）。數值都在這裡調
+const TAL_MAX=4,TAL_FEE=50000;
+const TAL={ref:{n:'匠心',v:.05,d:'裝備強化的效果'},card:{n:'卡魂',v:.05,d:'插卡的效果'},swift:{n:'迅捷',v:.05,d:'裝備和附魔的攻速、詠唱效果'},tough:{n:'堅韌',v:.04,d:'首領大招與蓄力減傷'},loot:{n:'尋寶',v:.04,d:'掉寶率'}};
+const talN=k=>clamp(F((S.tal&&S.tal[k])||0),0,TAL_MAX),talUsed=()=>Object.keys(TAL).reduce((a,k)=>a+talN(k),0),talLeft=()=>Math.max(0,(S.reb||0)-talUsed());
+const talKey=()=>S.reb?Object.keys(TAL).map(talN).join(''):'';
+let talArm=false;
+const talClr=()=>{upC.clear();gnC.clear();talArm=false};
+function talAdd(k){if(!TAL[k]||talLeft()<1||talN(k)>=TAL_MAX)return;S.tal={...S.tal,[k]:talN(k)+1};talClr();log('sys',`✦ 選擇了轉生天賦「${TAL[k].n}」（第 ${talN(k)} 階）。`,1)}
+const talFee=()=>TAL_FEE*talUsed();
+function talReset(){const f=talFee();if(!f||!inCity()||S.zeny<f)return;pay('重選轉生天賦',f);S.tal={};talClr();log('sys',`轉生天賦已重置，花費 ${f.toLocaleString()} 銀鐘幣，可以重新選擇。`,1)}
+// 職業特色強化：第 1、3、5、10 次轉生各升一階，二轉後生效
+const CTR_AT=[1,3,5,10],ctrTier=()=>CTR_AT.filter(v=>(S.reb||0)>=v).length;
+const CTR_UP={sw:{v:.01,t:v=>`每多一隻魔物的傷害再 +${v}%（最多再 +${v*CTR.sw.max}%）`},ar:{v:.04,t:v=>`對菁英與首領傷害再 +${v}%`},mg:{v:.04,t:v=>`範圍魔法波及三隻以上時威力再 +${v}%`},tank:{v:.02,t:v=>`受到傷害再 -${v}%`},sup:{v:.05,t:v=>`治療量再 +${v}%`}};
+const ctrUp=ch=>{const u=ch.adv&&CTR_UP[ch.route==='dps'?ch.cls:ch.route];return u?R(u.v*ctrTier()*100)/100:0};
+// 裝備等級需求：每次轉生降 REB_LVD 級
+const REB_LVD=2,needLv=k=>Math.max(1,(IT(k).lv||1)-REB_LVD*(S.reb||0));
 const rebOK=()=>S.blv>=REB_LV&&S.adv&&(S.reb||0)<REB_MAX;
 const rebBusy=()=>!!(A&&(A.tw||A.ph==='fight'||A.ph==='dead'||(A.ph==='travel'&&A.tp)))||!!S.bbk;
 let rebArm=false;
 // 等級需求超過 1 的裝備收進倉庫（倉庫滿了就放行囊並自動鎖定，避免回城整理誤賣／誤拆）
-function rebGear(eq){for(const s in eq){const k=eq[s];if(!k||(IT(k).lv||1)<=1)continue;if(storUsed()<STOR_CAP||S.stor[k])S.stor[k]=(S.stor[k]||0)+1;else{addItem(k);S.lock[k]=1}eq[s]=null}}
+function rebGear(eq){for(const s in eq){const k=eq[s];if(!k||needLv(k)<=1)continue;if(storUsed()<STOR_CAP||S.stor[k])S.stor[k]=(S.stor[k]||0)+1;else{addItem(k);S.lock[k]=1}eq[s]=null}}
 function doRebirth(){if(!rebOK())return;
  if(A&&A.tw)towerEnd('轉生中斷挑戰');
  S.bbk=null;if(S.loadout)delete S.loadout['#bk'];S.curB=null;S.running=false;
@@ -58,14 +74,22 @@ function doRebirth(){if(!rebOK())return;
  if(S.map!=='town')enterMap('town');A.ph='idle';A.mon=null;clearCasts();
  const d=der();S.hp=d.maxhp;S.sp=d.maxsp;
  for(const m of S.mcs){mcGrow(m);const e=der(m);m.hp=e.maxhp;m.sp=e.maxsp}
- log('sys',`✦ ${S.name}完成了第 ${S.reb} 次轉生！回到 Lv 1，全屬性 +${REB_ST*S.reb}、HP／SP +${R(REB_HP*S.reb*100)}%、經驗 ×${(1+REB_EXP*S.reb).toFixed(1)}，並多了 ${REB_PTS*S.reb} 點屬性點，還拿到一把傳說之錘。${S.mcs.length?`${S.mcs.map(m=>m.name).join('、')}也一起轉生，得到同樣的加成。`:''}原本的裝備收進倉庫了。`,1);
- notify('gain',`第 ${S.reb} 次轉生`,'回到 Lv 1，永久加成提高了','reb'+S.reb)}
+ log('sys',`✦ ${S.name}完成了第 ${S.reb} 次轉生！回到 Lv 1，全屬性 +${REB_ST*S.reb}、HP／SP +${R(REB_HP*S.reb*100)}%、經驗 ×${(1+REB_EXP*S.reb).toFixed(1)}，並多了 ${REB_PTS*S.reb} 點屬性點，還拿到一把傳說之錘，也可以選一個轉生天賦（在「角色 → 屬性」）。${S.mcs.length?`${S.mcs.map(m=>m.name).join('、')}也一起轉生，得到同樣的加成。`:''}原本的裝備收進倉庫了。`,1);
+ talClr();notify('gain',`第 ${S.reb} 次轉生`,'永久加成提高了，可以到「角色」選一個天賦','reb'+S.reb)}
+function talHTML(ro){const n=talLeft(),t=ctrTier(),nt=CTR_AT[t],u=S.adv&&CTR_UP[S.route==='dps'?S.cls:S.route],P100=v=>R(v*100);
+ let h=`<div class="tal"><b>轉生天賦</b>${n&&!ro?` <span class="pill gd">可以選 ${n} 個</span>`:''}`;
+ for(const k in TAL){const T=TAL[k],v=talN(k);if(ro&&!v)continue;h+=`<div class="talr"><div class="g"><b>${T.n}</b> <small style="display:inline">${v}／${TAL_MAX} 階</small><br><small>${T.d} +${P100(T.v*v)}%${!ro&&v<TAL_MAX?`（每階 +${P100(T.v)}%）`:''}</small></div>${ro?'':B('talAdd',v>=TAL_MAX?'已滿':'選這個',`data-k="${k}" aria-label="選擇天賦${T.n}"`,!n||v>=TAL_MAX,'btn sm')}</div>`}
+ if(ro&&!talUsed())h+='<br><small>還沒有選天賦。</small>';
+ if(!ro&&talUsed()){const f=talFee(),no=!inCity()?'回城才能重選':S.zeny<f?'銀鐘幣不夠':'';h+=`<div class="talb">${talArm&&!no?B('talRst',`確定重選（${f.toLocaleString()} 銀鐘幣）`,'',false,'btn sm hot')+B('talNo','再想想','',false,'btn sm'):B('talArm',`重選天賦（${f.toLocaleString()} 銀鐘幣）`,'',!!no,'btn sm')}${no?` <small style="display:inline">${no}</small>`:''}</div>`}
+ h+=`<small>職業特色強化 ${t}／${CTR_AT.length} 階：${u?(t?u.t(P100(u.v*t)):'尚未強化'):'二轉後生效'}${nt?`；第 ${nt} 次轉生再升一階`:''}。<br>裝備等級需求 -${REB_LVD*(S.reb||0)} 級。</small>`;
+ return h+'</div>'}
 function rebHTML(){const r=S.reb||0;if(!r&&(S.mc||!rebOK()))return'';const nx=r+1,dis=rebBusy();
  let h=`<div class="trt"><b>轉生</b>${r?`（已轉生 ${r} 次：全屬性 +${REB_ST*r}、HP／SP +${R(REB_HP*r*100)}%、經驗 ×${(1+REB_EXP*r).toFixed(1)}）`:''}<br>`;
- if(S.mc)return h+'<small>轉生次數和加成跟主角共用；主角轉生時會一起回到 Lv 1。</small></div>';
+ if(S.mc)return h+`<small>轉生次數、加成和天賦跟主角共用；主角轉生時會一起回到 Lv 1。</small>${talHTML(1)}</div>`;
+ if(r)h+=talHTML();
  if(r>=REB_MAX)return h+'已經轉生到上限 10 次。</div>';
  if(!rebOK())return h+`<small>Lv ${REB_LV} 並完成二轉後，可以再次轉生。</small></div>`;
- h+=`<small>回到 Lv 1、屬性重新分配（另外多 ${REB_PTS*nx} 點），技能、職業等級、物品與圖鑑都保留；等級需求超過 1 的裝備會收進倉庫；每次轉生送一把傳說之錘。${S.mcs.length?`名冊上的傭兵（${S.mcs.map(m=>esc(m.name)).join('、')}）會一起轉生：同樣回到 Lv 1、屬性重新分配，加成和送的點數也一樣，借給他們的裝備收進倉庫。`:''}轉生後：全屬性 +${REB_ST*nx}、HP／SP +${R(REB_HP*nx*100)}%、經驗 ×${(1+REB_EXP*nx).toFixed(1)}。</small>${dis?'<p class="warnt">▲ 戰鬥中、試煉塔挑戰中或傳送中無法轉生，請先暫停冒險或結束挑戰。</p>':''}<div class="crow">`;
+ h+=`<small>回到 Lv 1、屬性重新分配（另外多 ${REB_PTS*nx} 點），技能、職業等級、物品與圖鑑都保留；等級需求超過 1 的裝備會收進倉庫；每次轉生送一把傳說之錘，並可以選一個永久天賦，裝備等級需求也會再降 ${REB_LVD} 級。${S.mcs.length?`名冊上的傭兵（${S.mcs.map(m=>esc(m.name)).join('、')}）會一起轉生：同樣回到 Lv 1、屬性重新分配，加成和送的點數也一樣，借給他們的裝備收進倉庫。`:''}轉生後：全屬性 +${REB_ST*nx}、HP／SP +${R(REB_HP*nx*100)}%、經驗 ×${(1+REB_EXP*nx).toFixed(1)}。</small>${dis?'<p class="warnt">▲ 戰鬥中、試煉塔挑戰中或傳送中無法轉生，請先暫停冒險或結束挑戰。</p>':''}<div class="crow">`;
  h+=rebArm&&!dis?`${B('rebGo','確定轉生（無法復原）','',dis,'btn hot')}${B('rebNo','再想想')}`:B('rebArm',`進行第 ${nx} 次轉生`,'',dis,'btn pri');
  return h+'</div></div>'}
 
