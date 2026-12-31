@@ -242,7 +242,7 @@ const POT_LOW=10,potAuto=k=>{const o=S.irule[k];return S.set.potMax>0&&IT(k).t==
 const potKeep=(k,hv)=>Math.max(hv?Math.min(S.set.potMax,POT_LOW):S.set.potMax,supTo(k));
 function bagPlan(){const out=[],cap=+S.set.matCap||0;let hv=null,sl=0;for(const k in S.inv){const n=S.inv[k];if(!n||S.lock[k])continue;
   if(potAuto(k)){if(n<=POT_LOW&&n<=S.set.potMax)continue;if(hv==null)hv=wt()>=der().cap*S.set.wtPct/100;const c=n-potKeep(k,hv);if(c<=0)continue;
-   if(S.stor[k]||storUsed()+sl<STOR_CAP){if(!S.stor[k])sl++;out.push({k,r:'stor',n:c,pot:1})}else if(IT(k).price>0)out.push({k,r:'sell',n:c,pot:1});continue}
+   if(S.stor[k]||storUsed()+sl<storCap()){if(!S.stor[k])sl++;out.push({k,r:'stor',n:c,pot:1})}else if(IT(k).price>0)out.push({k,r:'sell',n:c,pot:1});continue}
   const ru=ruleOf(k),r=ru.r,c=Math.max(0,n-Math.max(supTo(k),irKeep(k),useKeepN(k)));if(r==='keep'||c<=0)continue;const cp=S.irule[k]==='stor'?0:ru.cap||cap;
   // 材料存倉上限（只管「依規則」的；個別指定存倉的全部存）：倉庫裡已經有這麼多就不再存，多的賣掉
   if(r==='stor'&&cp&&IT(k).t==='mat'&&!IT(k).rare){const room=Math.max(0,cp-(S.stor[k]||0)),d=Math.min(c,room);if(d)out.push({k,r:'stor',n:d});if(c-d)out.push({k,r:'sell',n:c-d,cap:1})}
@@ -259,7 +259,7 @@ let matOpen=false,matV=null;
 const sellable=()=>bagPlan().reduce((z,q)=>z+(q.r==='sell'?(IT(q.k).price||0)*q.n:0),0);
 // 倉庫滿格時的最高階保護清單：卡片、特有秘寶、傳說品質裝備、首領稀有材料（溢倉時絕不誤賣／誤拆）
 const isStorProtected=k=>{const it=IT(k);if(!it)return false;return it.t==='card'||!!it.uniq||!!it.rare||(it.t==='eq'&&qOf(k)>=4)};
-const canClearPlanItem=q=>q.pot?true:q.kr||q.up===2?!!S.stor[q.k]||storUsed()<STOR_CAP:q.r==='sell'||q.r==='salv'||(q.r==='stor'&&(!!S.stor[q.k]||storUsed()<STOR_CAP||((S.set.storFull==='salv'||S.set.storFull==='sell')&&!isStorProtected(q.k))));
+const canClearPlanItem=q=>q.pot?true:q.kr||q.up===2?!!S.stor[q.k]||storUsed()<storCap():q.r==='sell'||q.r==='salv'||(q.r==='stor'&&(!!S.stor[q.k]||storUsed()<storCap()||((S.set.storFull==='salv'||S.set.storFull==='sell')&&!isStorProtected(q.k))));
 // 回城整理能清出多少重量；不到負重上限的 3% 就算「清不掉」，不為了幾件小東西一直來回跑
 const CLR_MIN=.03,clrW=pl=>pl.reduce((a,q)=>a+(canClearPlanItem(q)?(IT(q.k).w||0)*q.n:0),0);
 const ovStuck=pl=>!(S.set.autoSell&&S.set.tidy&&clrW(pl||bagPlan())>=der().cap*CLR_MIN);
@@ -268,7 +268,7 @@ const ovStuck=pl=>!(S.set.autoSell&&S.set.tidy&&clrW(pl||bagPlan())>=der().cap*C
 const storOld=()=>Object.keys(S.stor).filter(k=>{const it=IT(k);return it.t==='eq'&&!it.uniq&&!noTouch(k)&&qOf(k)<4&&!rf(k)&&!gi(k).cards.length&&S.irule[k]!=='stor'&&S.irule[bid(k)]!=='stor'&&!upAny(k)&&!upOwners().some(c=>(!it.cls||it.cls===c.cls)&&needLv(k)>c.blv+UP_AHEAD)}).sort((a,b)=>IT(a).lv-IT(b).lv||qOf(a)-qOf(b)||affQ(a)-affQ(b));
 // 自動清理：倉庫超過九成時，從最舊的開始分解，清到八成
 const ST_HI=.9,ST_LO=.8;
-function storTrim(){if(!S.set.storCl||storUsed()<=STOR_CAP*ST_HI)return;const L=storOld().slice(0,Math.ceil(storUsed()-STOR_CAP*ST_LO));if(!L.length)return;
+function storTrim(){if(!S.set.storCl||storUsed()<=storCap()*ST_HI)return;const L=storOld().slice(0,Math.ceil(storUsed()-storCap()*ST_LO));if(!L.length)return;
  const o=salvage(L.map(k=>[k,S.stor[k]]),S.stor);if(Q)Q.trim=(Q.trim||0)+o.n;log('sys',`倉庫快滿了，分解了 ${o.n} 件過時的裝備，得到 ${gotTxt(o.got)}。`)}
 function tidyBag(plan){if(!plan)storTrim();let sn=0,sz=0,dn=0,full=0,ovf=0,upn=0,storStop=false;const pl=plan||bagPlan(),svL=pl.filter(q=>q.r==='salv').map(q=>[q.k,q.n]),ovSalv=[],sf=S.set.storFull||'salv';
  for(const q of pl){if(q.r==='sell'){const z=(IT(q.k).price||0)*q.n;sn+=q.n;sz+=z;sold(q.k,q.n,z);addItem(q.k,-q.n)}
@@ -284,12 +284,12 @@ function tidyBag(plan){if(!plan)storTrim();let sn=0,sz=0,dn=0,full=0,ovf=0,upn=0
     else full++}}}
  const sv=salvage([...svL,...ovSalv]);
  if(ovf&&Q)Q.ovf=(Q.ovf||0)+ovf;
- if(sn||dn)log('sys',`整理行囊：${sn?`賣出 ${sn} 件，進帳 ${sz.toLocaleString()} 銀鐘幣`:''}${sn&&dn?'；':''}${dn?`存入倉庫 ${dn} 件（${storUsed()} / ${STOR_CAP} 格）`:''}。`);
+ if(sn||dn)log('sys',`整理行囊：${sn?`賣出 ${sn} 件，進帳 ${sz.toLocaleString()} 銀鐘幣`:''}${sn&&dn?'；':''}${dn?`存入倉庫 ${dn} 件（${storUsed()} / ${storCap()} 格）`:''}。`);
  if(upn){log('sys',`有 ${upn} 件比身上好的裝備沒有照規則處理掉，先替你留著。`);if(!plan){S.upN=(S.upN||0)+upn;notify('loot',`留下 ${upn} 件比身上好的裝備`,'點這裡查看、換上','up',60000)}}
  if(sv.n)log('sys',`分解了 ${sv.n} 件裝備，得到 ${gotTxt(sv.got)}，已存進倉庫。`);
- if(ovf)log('warn',`倉庫已滿（${STOR_CAP} 格），${ovf} 件溢倉物品依設定改為${sf==='salv'?'分解／賣出':'賣出'}。`);
+ if(ovf)log('warn',`倉庫已滿（${storCap()} 格），${ovf} 件溢倉物品依設定改為${sf==='salv'?'分解／賣出':'賣出'}。`);
  if(full)log('warn',`倉庫放滿了，有 ${full} 種物品沒存進去，先留在行囊裡。`);
- if(storStop&&S.running){if(Q)Q.storHalt=true;stopRun(`倉庫已滿（${STOR_CAP} 格），依行動方針停止掛機。`);notify('warn','倉庫已滿',`倉庫已達 ${STOR_CAP} 格，依行動方針停止掛機`,'storfull')}
+ if(storStop&&S.running){if(Q)Q.storHalt=true;stopRun(`倉庫已滿（${storCap()} 格），依行動方針停止掛機。`);notify('warn','倉庫已滿',`倉庫已達 ${storCap()} 格，依行動方針停止掛機`,'storfull')}
  return sn+dn+sv.n}
 
 
@@ -541,7 +541,7 @@ function castBuffs(who,m){
    if(sk.pbuff&&S.pbuffs[id]&&S.pbuffs[id].t>(bossF?3:0)&&!(psh&&living().some(y=>!rt(y).absorb)))continue;
    if(set){const c=spCost(x,sk,lv),r=set.skA[id];if(set.buffSp&&(x.sp-c)/dx.maxsp*100<set.buffSp)continue;
     // 指定了對象的增益只在遇到那種怪物時施放；首領戰中會自動維持增益不斷檔；一般戰沒開「也補增益」時只在破盾重補
-    const lim=skLim(r);if(m?!set.buffIn&&!bossF&&!lim&&!skHasSh(sk):lim)continue;if(r&&!ruleOK(r,sk,lv,x,dx,m,skCtx(x,null,m)))continue}
+    const fr=set.buffIn||bossF||skHasSh(sk),cx=r&&skCtx(x,null,m);if(r?!skSets(r).some(q=>(m?fr||skIn(q):!skLim(q))&&skOne(q,sk,lv,x,dx,m,cx)):m&&!fr)continue}
    x.sp-=spCost(x,sk,lv);if(sk.cd)rx.cd[id]=sk.cd;skSt(x,id,1);const du=R(bDur(sk,lv)*dx.buffDur);
    if(sk.pbuff)S.pbuffs[id]={t:du,lv};else x.buffs[id]=du;
    if(sk.absorb){rx.absorb=Math.max(rx.absorb||0,R(dx.matk*sk.absorb(lv)));if(skPureSh(sk))rx.shId=id}
@@ -585,9 +585,9 @@ function checks(){
  const wl9=d.cap*S.set.wtPct/100;
  const plNow=S.set.tidy?bagPlan():[],canClr=clrW(plNow)>=d.cap*CLR_MIN;
  if(S.set.ovAct==='stop'&&wt()>=d.cap*S.set.pickPct/100&&ovStuck(plNow)){A.ovStop=1;log('warn',`負重到了 ${S.set.pickPct}%，回城也清不出空間，依行動方針回${MAPS[svcCity()].n}停止掛機。`,1);travel(svcCity());return true}
- if(wt()>=wl9&&!(S.set.autoSell&&S.set.tidy&&canClr))notify('warn','行囊快滿了',storUsed()>=STOR_CAP?'倉庫已滿，沒有可以再清掉的物品；超過 90% 會有懲罰，請整理行囊或倉庫':'沒有可以賣或存的物品；超過 90% 會有懲罰，請到行囊整理','bag',300000);
+ if(wt()>=wl9&&!(S.set.autoSell&&S.set.tidy&&canClr))notify('warn','行囊快滿了',storUsed()>=storCap()?'倉庫已滿，沒有可以再清掉的物品；超過 90% 會有懲罰，請整理行囊或倉庫':'沒有可以賣或存的物品；超過 90% 會有懲罰，請到行囊整理','bag',300000);
  if(S.set.autoSell&&wt()>=(bz?Math.max(wl9,d.cap*OVW):wl9)&&S.set.tidy&&canClr){log('warn',`行囊快塞不下了（超過 ${S.set.wtPct}%），先回${MAPS[svcCity()].n}整理行囊。`);notify('warn','行囊快滿了',`負重超過 ${S.set.wtPct}%，先回城整理`,'bag');travel(svcCity());return true}
- if(S.set.tidy&&S.set.storFull==='stop'&&storUsed()>=STOR_CAP&&plNow.some(q=>q.r==='stor'&&!q.kr&&!q.pot&&q.up!==2&&!S.stor[q.k])){log('warn',`倉庫已滿（${STOR_CAP} 格），回${MAPS[svcCity()].n}停止掛機。`);travel(svcCity());return true}
+ if(S.set.tidy&&S.set.storFull==='stop'&&storUsed()>=storCap()&&plNow.some(q=>q.r==='stor'&&!q.kr&&!q.pot&&q.up!==2&&!S.stor[q.k])){log('warn',`倉庫已滿（${storCap()} 格），回${MAPS[svcCity()].n}停止掛機。`);travel(svcCity());return true}
  if(supCheck())return true;
  if(!over())for(const x of living()){const dx=x===S?d:der(chOf(x));
   if(restSP(x)&&x.sp/dx.maxsp*100<S.set.rest||x.hp/dx.maxhp*100<S.set.restHp||restSP(x)&&x.sp<skNeed(dx,x)){
@@ -614,14 +614,14 @@ function decide(x,ch,d,m,D){
  const all=living(),n=all.length,hf=y=>y.hp/D.get(aid(y)).maxhp;
  const low=all.reduce((a,y)=>hf(y)<hf(a)?y:a,all[0]),lf=hf(low);
  // 自己的技能要另外符合「技能規則」的條件；補血技能有設定 HP 條件時，用玩家設的門檻
- const set=setOf(x),me=!!set,A_=me?set.skA:{},cx=me?skCtx(x,D,m):null,usable=(x,ch,id)=>{const lv=usable0(x,ch,id),r=A_[id];return lv&&r&&!ruleOK(r,SK[id],lv,x,d,m,cx)?0:lv},hAt=(id,v)=>A_[id]&&A_[id].hp<100?A_[id].hp/100:v;
+ const set=setOf(x),me=!!set,A_=me?set.skA:{},cx=me?skCtx(x,D,m):null,usable=(x,ch,id)=>{const lv=usable0(x,ch,id),r=A_[id];return lv&&r&&!ruleOK(r,SK[id],lv,x,d,m,cx)?0:lv},hit=id=>{const r=A_[id];return r&&(r.or?skHit(r,SK[id],ch.skills[id],x,d,m,cx):r)},hAt=(id,v)=>{const r=hit(id);return!r?v:r.hp<100?r.hp/100:r.tl<100?Math.max(v,r.tl/100+.001):v};
  const healer=x===S||(ch.adv&&ch.route==='sup'),hth=healer?.78:.35;
  if(downs().length>0&&usable(x,ch,'revive'))return{type:'revive',id:'revive',range:99};
  if(lf<hAt('rally',.68)&&usable(x,ch,'rally'))return{type:'heal',id:'rally',range:99};
  if((lf<hAt('miracle',.55)||downs().length>0||(lf<.82&&all.filter(y=>y.ail).length>=2))&&usable(x,ch,'miracle'))return{type:'heal',id:'miracle',range:99};
  if((lf<hAt('victory',.62)||all.filter(y=>y.ail).length>=2)&&usable(x,ch,'victory'))return{type:'heal',id:'victory',range:99};
- if(healer&&(A_.mass&&A_.mass.hp<100?lf<A_.mass.hp/100:all.filter(y=>hf(y)<.85).length>=2)&&usable(x,ch,'mass'))return{type:'heal',id:'mass',range:99};
- {const h=['heal2','heal1'].find(i=>lf<hAt(i,hth)&&usable(x,ch,i));if(h)return{type:'heal',id:h,range:99,tgt:low}}
+ if(healer&&((q=>q&&(q.hp<100||q.tl<100))(hit('mass'))?lf<hAt('mass',0):all.filter(y=>hf(y)<.85).length>=2)&&usable(x,ch,'mass'))return{type:'heal',id:'mass',range:99};
+ {const h=['heal2','heal1'].find(i=>lf<hAt(i,hth)&&usable(x,ch,i));if(h)return{type:'heal',id:h,range:99,tgt:me?tmLow(hit(h),x,cx):low}}
  // 純減益與群體牽制技能（坦克優先群挑牽制，輔助優先補尚未生效的減益）
  const tankRole=ch.adv?ch.route==='tank':ch.cls==='sw';
  for(const id in ch.skills){const sk=SK[id];if(!sk||!sk.debuff)continue;const lv=usable(x,ch,id);if(!lv)continue;
@@ -632,7 +632,7 @@ function decide(x,ch,d,m,D){
  const el=mEl(m);const fl=flatDef(MON[m.id].lv,m.defM)*(1-d.crit/100),net=v=>Math.max(v*.15,v*d.dmgMul*.6-fl);const only=me&&set.skOnly,pureSup=ch.adv&&ch.route==='sup';let best=null,bv=only?-1:(net(d.atk*elm(d.el,el))+(d.falconP?d.falconP*net(d.atk*d.falconM*elm(d.el,el)):0))/d.aspd; // 比較每秒傷害：普攻看攻速（含獵鷹追擊期望），技能看詠唱加施放間隔
  for(const id in ch.skills){const sk=SK[id];if(!sk||!isAtk(sk))continue;const lv=usable(x,ch,id);if(!lv)continue;
   if(pureSup&&x.sp-spCost(x,sk,lv)<d.maxsp*.45)continue; // 二轉純輔助保留 SP 給治療、護盾與減益
-  if(!only&&m.kind==='normal'&&!(A_[id]&&(A_[id].sp||A_[id].spg))&&x.sp-spCost(x,sk,lv)<d.maxsp*SP_KEEP)continue; // 打一般怪時保留 SP，避免一直坐下休息
+  if(!only&&m.kind==='normal'&&!(q=>q&&(q.sp||q.spg))(hit(id))&&x.sp-spCost(x,sk,lv)<d.maxsp*SP_KEEP)continue; // 打一般怪時保留 SP，避免一直坐下休息
   let v=net(skMul(sk,lv)*(d.ct==='mg'?ctMul(d,m,sk):1)*elm(skEl(sk,d),el)*(sk.magic?d.matk*d.mMul:d.atk));{const ct=skCast(sk,lv,d);v/=ct>.05?ct+Math.max(.6,d.aspd*.6):Math.max(.5,d.aspd*.6)}
   if(sk.deb&&Object.keys(sk.deb(lv)).some(k=>!mDeb(m,k)))v*=1.6;
   if(sk.aoe){const c=A.mons.filter(e=>e!==m&&!e.dead&&e.kind!=='boss'&&inAoe(e,m)).length;v*=1+sk.aoe(lv)*Math.min(c,4)}
@@ -941,14 +941,14 @@ function pickSupport(x,ch,d,D,allowHeal){
  const hf=y=>y.hp/D.get(aid(y)).maxhp,low=all.reduce((a,y)=>hf(y)<hf(a)?y:a,all[0]),lf=hf(low);
  const set=setOf(x),me=!!set,A_=me?set.skA:{},cx=me?skCtx(x,D,null):null;
  const rOf=id=>!me?null:auList(x)?set.skR.find(q=>q.id===id&&q.on):A_[id];
- const ok=(id,ignHp)=>{const lv=usable0(x,ch,id);if(!lv)return 0;if(auList(x)){const r=set.skR.find(q=>q.id===id&&q.on);return r&&ruleOK(ignHp?{...r,hp:100}:r,SK[id],lv,x,d,null,cx)?lv:0}const r=A_[id];return r&&!ruleOK(ignHp?{...r,hp:100}:r,SK[id],lv,x,d,null,cx)?0:lv};
+ const ok=(id,ignHp)=>{const lv=usable0(x,ch,id);if(!lv)return 0;if(auList(x)){const r=set.skR.find(q=>q.id===id&&q.on);return r&&skSets(r).some(q=>skOne(ignHp?{...q,hp:100,tl:100,tg:0}:q,SK[id],lv,x,d,null,cx))?lv:0}const r=A_[id];return r&&!skSets(r).some(q=>skOne(ignHp?{...q,hp:100,tl:100,tg:0}:q,SK[id],lv,x,d,null,cx))?0:lv};
  if(!inCity()&&downs().length>0){
   if(ok('revive',false))return{type:'revive',id:'revive',range:99};
   if(ok('miracle',true))return{type:'heal',id:'miracle',range:99};
  }
  if(!allowHeal)return null;
  const baseTgt=A.ph==='rest'?restTo(S.set):.95;
- const limOf=id=>{const r=rOf(id);return r&&r.hp<100?Math.max(baseTgt,r.hp/100):baseTgt};
+ const limOf=id=>{const r=rOf(id);return r?Math.max(baseTgt,...skSets(r).filter(q=>q.hp<100).map(q=>q.hp/100)):baseTgt};
  const hurt2=id=>all.filter(y=>hf(y)<limOf(id)).length>=2;
  for(const id of['mass','rally','victory','miracle'])if(hurt2(id)&&ok(id,true))return{type:'heal',id,range:99};
  for(const id of['heal2','heal1','mass','rally','victory','miracle'])if(lf<limOf(id)&&ok(id,true))return{type:'heal',id,range:99,tgt:low};
@@ -1034,7 +1034,7 @@ function fightStep(dt){
  const D=new Map();D.get0=D.get;D.get=k=>{let v=D.get0(k);if(!v){const y=byId(k);v=der(chOf(y));D.set(k,v)}return v};
  autoPot(D.get('me')||der());
  for(const c of S.party)if(c.mc&&!c.dead&&!A.tw)autoPot(D.get(c.id),c);
- A.bfT=(A.bfT||0)+dt;if(A.bfT>=1.5){A.bfT=0;const w=living().filter(x=>{const s=setOf(x),ch=chOf(x);return s&&(s.buffIn||s.autoBuff&&(m.kind==='boss'||Object.keys(ch.skills).some(id=>ch.skills[id]>0&&skHasSh(SK[id])&&(SK[id].pbuff?living().some(y=>!rt(y).absorb):!rt(x).absorb))||Object.keys(s.skA).some(id=>(SK[id].buff||SK[id].pbuff)&&skLim(s.skA[id]))))});if(w.length)castBuffs(w,m)}
+ A.bfT=(A.bfT||0)+dt;if(A.bfT>=1.5){A.bfT=0;const w=living().filter(x=>{const s=setOf(x),ch=chOf(x);return s&&(s.buffIn||s.autoBuff&&(m.kind==='boss'||Object.keys(ch.skills).some(id=>ch.skills[id]>0&&skHasSh(SK[id])&&(SK[id].pbuff?living().some(y=>!rt(y).absorb):!rt(x).absorb))||Object.keys(s.skA).some(id=>(SK[id].buff||SK[id].pbuff)&&skInA(s.skA[id]))))});if(w.length)castBuffs(w,m)}
  if(auFlee(dt,m,D.get('me')||der(),D))return;
  if(m.taunt){m.taunt.t-=dt;if(m.taunt.t<=0)m.taunt=null}
  mTickDeb(m,dt);
@@ -1229,11 +1229,11 @@ function offlineHTML(off,q){
  ${Object.keys(q.bu).length?`<p class="sub">用掉的增益道具：${Object.entries(q.bu).map(([k,n])=>`${ITEMS[k].n} ×${n}`).join('、')}</p>`:''}
  ${q.sv?`<p class="sub">依整理規則分解了 ${q.sv.toLocaleString()} 件裝備：${gotTxt(q.svG)}（已存進倉庫）</p>`:''}
  ${q.trim?`<p class="sub">倉庫快滿時，自動分解了 ${q.trim.toLocaleString()} 件過時的裝備。</p>`:''}
- ${q.ovf?`<p class="sub">倉庫已滿（${STOR_CAP} 格），${q.ovf.toLocaleString()} 件溢倉裝備已依設定改為${S.set.storFull==='sell'?'賣出':'分解／賣出'}（卡片、秘寶與傳說裝已保護留存）。</p>`:''}
+ ${q.ovf?`<p class="sub">倉庫已滿（${storCap()} 格），${q.ovf.toLocaleString()} 件溢倉裝備已依設定改為${S.set.storFull==='sell'?'賣出':'分解／賣出'}（卡片、秘寶與傳說裝已保護留存）。</p>`:''}
  ${q.au&&q.au.length?`<p class="sub">執行的自訂規則：<br>${q.au.slice(0,12).map(esc).join('<br>')}${q.au.length>12?`<br>……共 ${q.au.length} 次`:''}</p>`:''}
  ${(()=>{const L=Object.entries(q.mlv||{}).map(([id,l])=>[mcById(id),l]).filter(x=>x[0]);return L.length?`<p class="sub">傭兵：${L.map(([c,l])=>`${esc(c.name)} Lv ${l}${c.blv>l?` → <b>${c.blv}</b>`:''}`).join('、')}</p>`:''})()}
  ${q.halt?'<p class="sub">▲ 倒下次數到了行動方針設定的上限，角色已經停手回到城裡。</p>':''}
- ${q.ovHalt?`<p class="sub">▲ 負重超過 ${S.set.pickPct}%，整理後還是清不出空間，角色已依行動方針停手回到城裡。</p>`:q.storHalt?`<p class="sub">▲ 倉庫已滿（${STOR_CAP} 格），角色已依行動方針停手回到城裡。</p>`:''}
+ ${q.ovHalt?`<p class="sub">▲ 負重超過 ${S.set.pickPct}%，整理後還是清不出空間，角色已依行動方針停手回到城裡。</p>`:q.storHalt?`<p class="sub">▲ 倉庫已滿（${storCap()} 格），角色已依行動方針停手回到城裡。</p>`:''}
  ${rest.length?`<details class="offo"><summary>其他收穫（${rest.length} 種）</summary><div class="offi">${rest.map(chip).join('')}</div></details>`:''}
  ${q.left?`<div class="offup"><span>▲ 行囊滿了，有 <b>${q.left.toLocaleString()}</b> 件掉落沒撿（從賣價低的開始放棄）。把「保留」改成賣出或存倉就不會浪費。</span><button type="button" class="btn sm" data-p="set" data-tidy="1">改整理規則</button></div>`:''}
  ${q.ovw?'<p class="sub">▲ 這段時間行囊超過 90%，全隊放不出技能也不會自然回復，收穫比平常少。</p>':''}

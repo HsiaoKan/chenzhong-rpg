@@ -55,14 +55,14 @@ function offCfgHash(mapId,dry=false){
  const ptKey=S.pt?'pt:'+S.pt.id:allies().map(x=>{
   if(x===S)return`me:${S.cls}:${S.adv?S.route:''}:${_skUnlockKey(S)}:${d0.el}`;
   const dx=der(x),cs=x.set||{};
-  return`${x.id}:${x.cls}:${x.adv?x.route:''}:${x.tg||'main'}:${_skUnlockKey(x)}:${dx.el}:${cs.skMode||'auto'}:${cs.skOnly?1:0}:${cs.hpPot||0}:${cs.spPot||0}:${cs.fleeHp||0}:${cs.fleeOne?1:0}:${cs.mom||''}`;
+  return`${x.id}:${x.cls}:${x.adv?x.route:''}:${x.tg||'main'}:${_skUnlockKey(x)}:${dx.el}:${cs.skMode||'auto'}:${cs.skOnly?1:0}:${cs.hpPot||0}:${cs.spPot||0}:${cs.fleeHp||0}:${cs.fleeOne?1:0}:${cs.mom||''}${cs.skA?skSig(cs):''}`;
  }).join('|');
  const raw=[
   mapId,dry?1:0,S.reb||0,S.mcx||'even',formSync().join(','),
   s.skMode,s.skOnly?1:0,skR,s.tgt,s.tgtR||0,s.teleN||0,s.noElite?1:0,s.noVar?1:0,
   s.fleeHp||0,s.fleeOne?1:0,s.fleeBy,s.fleeT||0,s.hpPot,s.spPot,s.rest,s.restHp,s.restTo,s.restToS,
   s.mom||'',s.autoBuff?1:0,s.buffIn?1:0,wl,pri,ptKey
- ].join('#');
+ ].join('#')+skSig(s);
  return hsh(raw).toString(36);
 }
 function offBossHash(mapId){
@@ -311,7 +311,7 @@ function _sim1DFight(m,maxSec,dry){
    for(const c of S.party)if(c.mc&&!c.dead)autoPot(D.get(c.id),c);
   }
   A.bfT=(A.bfT||0)+dt;
-  if(A.bfT>=1.5){A.bfT=0;const w=living().filter(x=>{const sx=setOf(x),ch=chOf(x);return sx&&(sx.buffIn||sx.autoBuff&&(m.kind==='boss'||Object.keys(ch.skills).some(id=>ch.skills[id]>0&&skHasSh(SK[id])&&(SK[id].pbuff?living().some(y=>!rt(y).absorb):!rt(x).absorb))||Object.keys(sx.skA).some(id=>(SK[id].buff||SK[id].pbuff)&&skLim(sx.skA[id]))))});if(w.length)castBuffs(w,m)}
+  if(A.bfT>=1.5){A.bfT=0;const w=living().filter(x=>{const sx=setOf(x),ch=chOf(x);return sx&&(sx.buffIn||sx.autoBuff&&(m.kind==='boss'||Object.keys(ch.skills).some(id=>ch.skills[id]>0&&skHasSh(SK[id])&&(SK[id].pbuff?living().some(y=>!rt(y).absorb):!rt(x).absorb))||Object.keys(sx.skA).some(id=>(SK[id].buff||SK[id].pbuff)&&skInA(sx.skA[id]))))});if(w.length)castBuffs(w,m)}
   // 1D 脫身判斷（沿用 lethalNext 與設定門檻）
   if(s.fleeHp||s.fleeOne||s.fleeT||squad().some(c=>c.mc&&!c.dead&&(c.set.fleeHp||c.set.fleeOne))){
    const dMe=D.get('me')||der();
@@ -655,7 +655,7 @@ function _batchSalvageQ(baseId,q,cnt,qOut){
  for(const m in SALV[q])got[m]=SALV[q][m]*cnt;
  if(q===3){const hm=oBinom(cnt,SALV_H);if(hm)got.hammer=(got.hammer||0)+hm}
  for(const m in got){
-  if(S.stor[m]||storUsed()<STOR_CAP)S.stor[m]=(S.stor[m]||0)+got[m];
+  if(S.stor[m]||storUsed()<storCap())S.stor[m]=(S.stor[m]||0)+got[m];
   else addItem(m,got[m]);
  }
  qOut.sv=(qOut.sv||0)+cnt;
@@ -689,7 +689,7 @@ function _resolveDropsLazy(dropSpec,qOut){
    const cnt=qCnts[qi];if(cnt<=0)continue;
    const ru=_eqQualityRule(id,qi);
    const canUp=buyers.length?_canQualUpgrade(id,qi,buyers,upCache):false;
-   const storFullNow=storUsed()>=STOR_CAP;
+   const storFullNow=storUsed()>=storCap();
    // 情況 A：整理開啟、不可能觸發自動換裝、且該品質規則為固定賣出／分解 → 0 次 rollEq！
    if(tidy&&!canUp&&ru==='sell'){
     const z=(it.price||0)*cnt;

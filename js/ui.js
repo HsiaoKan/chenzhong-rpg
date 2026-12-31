@@ -185,17 +185,21 @@ const pickClr=()=>{invPick.clear();stPick.clear();ibArm=''};
 // 「全選」不會選到的：鎖定、裝備組、插了卡片、特有秘寶、傳說品質
 const pickSafe=k=>{const it=IT(k);return!S.lock[k]&&!loIn(k)&&!it.uniq&&!(it.t==='eq'&&(gi(k).cards.length||qOf(k)>=4||refKeep(k)))};
 // 指南最上面的「最近更新」：[標題, 說明, 按鈕文字, 按鈕屬性]。新的加在前面，舊的刪掉，維持十條以內
+// 擴充倉庫：按兩次才付錢；做別的動作就取消
+let storXArm=0;
+const zenyT=z=>z>=1e8?`${z/1e8} 億`:`${(z/1e4).toLocaleString()} 萬`;
+const storXBar=ok=>{const n=S.storX||0,z=STOR_X[n];return`<div class="row storx"><div class="g">${z?`<b>擴充倉庫 +${STOR_ADD} 格</b><br><small>${zenyT(z)}銀鐘幣${S.zeny<z?`（還差 ${Math.ceil((z-S.zeny)/1e4).toLocaleString()} 萬）`:''}・已擴充 ${n} / ${STOR_X.length} 次，最多 ${STOR_BASE+STOR_ADD*STOR_X.length} 格</small>`:`<small>倉庫已經擴充到上限 ${storCap()} 格。</small>`}</div>${z?B('storx',storXArm===z?`確定花 ${zenyT(z)}？`:'擴充','',!ok||S.zeny<z,storXArm===z?'btn hot':'btn'):''}</div>`};
 const NEWS=[
+ ['技能設定重新整理過','每個技能直接寫這招做什麼、什麼時候放。改時機時只列出加了的條件，每條一句話；同一招可以設最多三種情況，任何一種到了都會放。也能把設定複製給同職業的隊友。','調整技能','data-p="set" data-st="combat"'],
+ ['看得到技能為什麼沒放','行動方針的每個技能會即時顯示現在的狀況，例如 SP 不夠、冷卻中、坦克 HP 80%，要低於 50%。增益設了「自己的 HP 低於」，打一般怪時也會照條件施放。','看技能','data-p="set" data-st="combat"'],
+ ['倉庫可以擴充了','在倉庫頁花銀鐘幣擴充，每次 +50 格，最多 600 格。轉生後也會保留。','看倉庫','data-p="stor"'],
+ ['淬火石可以熔煉成霸主之心','鍛造坊的「製作與分解」可以用 300 顆淬火石和 50 萬銀鐘幣做一顆霸主之心，用在 +10 以上的強化；打首領取得仍然比較划算。','',''],
+ ['升級節奏前快後慢','Lv 30 以前不變，之後升級需要的經驗慢慢增加，Lv 80 以後約是原本的 3.2 倍，職業經驗也一起調整。已經升上去的等級和累積的經驗都保留，只有進度條的百分比會變少。','看角色','data-p="char"'],
+ ['技能設定看得更清楚','行動方針的每個技能都寫上效果說明；施放條件可以看隊友的 HP、SP、倒下、異常狀態和護盾，還能指定只看坦克、輔助或輸出。','調整技能','data-p="set" data-st="combat"'],
  ['藥水不再塞爆行囊','撿到的回復品每種最多帶 30 個（可以調整），多的回城時存進倉庫，倉庫滿了才賣；身上不夠時會自動拿回來。','調整數量','data-p="set" data-tidy="1"'],
  ['「適合我」排得更準','推薦獵場會算進菁英的經驗、主角自己撐不撐得住，最近常倒下的獵場也會往後排。','看獵場','data-p="map"'],
  ['輔助派系更有用','隊伍裡有輔助派系時，全隊傷害和 SP 回復都會提高（打首領時不計）。傭兵在一般戰鬥倒下後，歸隊時間變成 45 秒，補師的復活更重要。','看隊伍','data-p="status"'],
- ['組隊練功更有壓力','中後期的魔物打坦克更痛，偶爾會繞過前排緊盯後排，坦克的挑釁可以拉回來；料理效果提高到約 12～15%。','看隊伍','data-p="status"'],
- ['技能與狀態圖示補齊','21 個還沒有圖的技能、中毒等減益、首領機制、「先找哪一隻」和選單按鈕都換成新圖。放大畫面時，遠方的魔物也站回地上了。','看技能','data-p="char"'],
- ['看得清楚的技能特效','特效的主體改到角色和魔物後面，打中的瞬間才亮到前面，範圍技能不再疊成一團。設定裡可以選華麗、標準或簡潔。','調整濃度','data-p="sys"'],
- ['首領戰更看重裝備','等級比首領高時，首領也會跟著變強，裝備和準備很重要。主角倒下後同伴會繼續打，補師可以復活主角。','看獵場','data-p="map"'],
- ['轉生天賦','每次轉生可以選一個永久天賦，裝備等級需求也會降低；轉生過的角色已經補上可以選的次數。','看角色','data-p="char"'],
- ['三種輸出各有所長','狂刃戰士被圍住越強、星咒術士波及越多威力越大、風行獵手專打菁英和首領。說明在角色頁的職業特性。','看角色','data-p="char"'],
- ['裝備更重要了','升級帶來的攻速、詠唱和攻擊力變少，武器、強化、詞條和卡片給的變多。配點規則沒有變，不用重配。Lv 10 以前不受影響。','看裝備','data-p="inv"']];
+ ['組隊練功更有壓力','中後期的魔物打坦克更痛，偶爾會繞過前排緊盯後排，坦克的挑釁可以拉回來；料理效果提高到約 12～15%。','看隊伍','data-p="status"']];
 const newsHTML=()=>`<details class="hfold news" open><summary>最近更新<small>${NEWS.length} 項</small></summary><ul>${NEWS.map(([t,d,b,a])=>`<li><span><b>${t}</b>：${d}</span>${b?`<button type="button" class="btn sm" ${a}>${b}</button>`:''}</li>`).join('')}</ul></details>`;
 // 按下「全選」後跳出的說明：選了什麼、哪些沒選到、為什麼。做任何其他動作就收起來
 let allNote=null;
@@ -620,7 +624,7 @@ const PANELS={
   if(skTab==='route'&&!S.adv)return h+`<p class="sub">Lv ${ADV.blv}、職業 Lv ${ADV.jlv} 後，可以到「角色 → 轉職」從下面三條派系選一條（之後可付費更換）：</p><div class="routes">${Object.keys(ROLE).map(r=>routeCard(S.cls,r,false)).join('')}</div>`;
   if(skTab==='respec'){const fee=S.freeRespec?0:20000;return h+`<p class="sub">${S.freeRespec?'這次可以<b>免費</b>更換一次。':`更換派系要 ${fee.toLocaleString()} 銀鐘幣，`}目前派系技能的點數會全部退還。</p><div class="routes">${Object.keys(ROLE).filter(r=>r!==S.route).map(r=>routeCard(S.cls,r,false,B('respec',`改走${rName(S.cls,r)}`,`data-k="${r}"`,S.zeny<fee,'btn pri'))).join('')}</div>`}
   const st=((S.st.who||{}).me||{}).sk||{},tot=Object.values(st).reduce((a,v)=>a+v[1],0),pct=v=>tot?` (${R(v/tot*100)}%)`:'',sl=spLeft();
-  h+=`<p class="sub">什麼時候施放，按技能上的「施放規則」設定。被動技能學了就生效。用「＋」暫配技能點，按「確定」才會學會。</p>`;
+  h+=`<p class="sub">什麼時候施放，按技能上的「什麼時候放」設定。被動技能學了就生效。用「＋」暫配技能點，按「確定」才會學會。</p>`;
   if(skTab==='base'&&st.atk)h+=`<p class="sub">普通攻擊：本次 ${st.atk[0].toLocaleString()} 次・傷害 ${st.atk[1].toLocaleString()}${pct(st.atk[1])}</p>`;
   const card=id=>{const sk=SK[id],lv=S.skills[id]||0,p=SPEND[id]||0,lk=skLock(id),tg=lv+p,pre=skPreTxt(sk);
    const nxOf=q=>{const g=lv+q;if(!g)return`學會後：${skInfo(sk,1)}`;if(!lv)return`學會後（Lv ${q}）：<b class="up">${skInfo(sk,q)}</b>`;const t=q?g:lv+1;return`<span class="klv2">Lv ${lv} → ${t}</span>${diffInfo(skInfo(sk,lv),skInfo(sk,t))}`};
@@ -631,7 +635,7 @@ const PANELS={
    return`<div class="kc${lk?' lk':''}" data-cd="${id}"><div class="kh">${skIcon(id,34)}<b>${sk.n}</b>${typePill(sk)}${areaPill(sk)}<span style="flex:1"></span><span class="klv">${lk||lv>=10?'':`<span class="pend${p?'':' vh'}">+${p}</span> `}Lv ${lv}<small> / 10</small></span></div>
     <div class="pips">${Array.from({length:10},(_,i)=>`<i class="${i<lv?'f':i<tg?'p':''}"></i>`).join('')}</div>${pre&&!lk?`<div class="kh2">前置：${pre}</div>`:''}
     <div class="nx">${rs?`<div>${nx}</div><div class="vh" aria-hidden="true">${rs}</div>`:nx}</div>${lk?'':elHint(sk)}${use}
-    <div class="kf">${lv&&!sk.pas?`<button type="button" class="krl${skUse(id)?'':' off'}" data-p="set" data-rule="${id}"><b>施放規則</b><small>${skUse(id)?skTxt(skRuleOf(id)):'目前不使用'}</small></button>`:'<span style="flex:1"></span>'}${lk?'':B('skdec','−',`data-k="${id}" aria-label="${sk.n} 退回 1 點"`,!p,'btn sm sb')+B('skinc','＋',`data-k="${id}" aria-label="${sk.n} 加 1 點"`,sl<1||tg>=10,'btn sm sb')}</div></div>`};
+    <div class="kf">${lv&&!sk.pas?`<button type="button" class="krl${skUse(id)?'':' off'}" data-p="set" data-rule="${id}"><b>什麼時候放</b><small>${skUse(id)?skTxt(skRuleOf(id)):'目前不使用'}</small></button>`:'<span style="flex:1"></span>'}${lk?'':B('skdec','−',`data-k="${id}" aria-label="${sk.n} 退回 1 點"`,!p,'btn sm sb')+B('skinc','＋',`data-k="${id}" aria-label="${sk.n} 加 1 點"`,sl<1||tg>=10,'btn sm sb')}</div></div>`};
   h+=`<div class="kgrid">${skList(skTab).map(card).join('')}</div>`;
   h+=`<div class="stbar"><span>剩餘技能點 <b>${sl}</b>${spSum()?`・暫配 <b class="pend">${spSum()}</b>`:''}</span><span style="flex:1"></span>${B('skAuto',S.adv?'依派系自動配':'平均分配','',sl<1,'btn')}${B('skUndo','還原','',!spSum(),'btn')}${B('skOK','確定','',!spSum(),'btn pri')}</div>`;
   return h},
@@ -665,7 +669,7 @@ const PANELS={
  inv(){gnC.clear();oldC=null;const d=der(),inTown=inCity(),shopOK=svcOK('shop'),storOK=svcOK('stor'),smithOK=svcOK('smith'),w=wt(),pc=w/d.cap;
   if(invSel&&!((invSel.src==='stor'?S.stor:S.inv)[invSel.k]))invSel=null;
   for(const k of[...invPick])if(!S.inv[k])invPick.delete(k);for(const k of[...stPick])if(!S.stor[k])stPick.delete(k);
-  let h=ctabs('invtab',invTab,[['bag',`行囊 ${R(pc*100)}%`],['stor',`倉庫 ${storUsed()}/${STOR_CAP}`]]);
+  let h=ctabs('invtab',invTab,[['bag',`行囊 ${R(pc*100)}%`],['stor',`倉庫 ${storUsed()}/${storCap()}`]]);
   h+=`<div class="wbar ${pc>=.9?'hi':pc>=.75?'mid':''}"><div class="wl"><span>負重 <b>${w}</b> / ${d.cap}${d.mcCap?`<span class="hidm">（含傭兵 +${d.mcCap}）</span>`:''}（${R(pc*100)}%）${pc>OVW?'・超重：移動變慢、不能放技能、不會自然回復':''}</span><span><img src="物品圖示/銀鐘幣.webp" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:4px" onerror="this.remove()">銀鐘幣 <b>${S.zeny.toLocaleString()}</b></span></div><span class="wt"><i style="width:${Math.min(100,pc*100)}%"></i></span></div>`;
   if(pc>.7&&recOld()&&!S.recNo){const t=recTry(),L=[t.stor?`${t.stor} 件存倉`:'',t.salv?`${t.salv} 件分解`:'',t.sell?`${t.sell} 件賣掉`:''].filter(Boolean);h+=`<div class="offup rech"><span><b>▲ 精工以上的裝備設成「保留」，行囊快滿了。</b><br>建議改成：精工看詞條（詞條好的存倉，其他分解），極品以上存倉。${L.length?`套用後，下次回城會多處理：${L.join('、')}。鎖定的和裝備組裡的不會動。`:''}</span><span class="crow">${B('recgo','套用建議規則','',false,'btn sm pri')}${B('recno','不用，維持現在的')}</span></div>`}
   const cnt=o=>{const ks=Object.keys(o);return{all:ks.length,eq:ks.filter(k=>IT(k).t==='eq').length,use:ks.filter(k=>invCat(IT(k).t)==='use').length,mat:ks.filter(k=>IT(k).t==='mat').length,card:ks.filter(k=>IT(k).t==='card').length}};
@@ -684,7 +688,7 @@ const PANELS={
   let main='';
   if(invTab==='stor'){
    main+=svcGate('stor');const all=src=>B('iball','全選'+(fOn?'符合的':''),`data-k="${src}"`);
-   main+=`<div class="ish"><b>倉庫 <small>${storUsed()} / ${STOR_CAP} 格<span class="hidm">・各城共用、不佔負重</span></small></b><span>${all('stor')}</span>${allNoteHTML('stor')}</div>`+oldBar()+grid(S.stor,'stor',none('倉庫裡'));
+   main+=`<div class="ish"><b>倉庫 <small>${storUsed()} / ${storCap()} 格<span class="hidm">・各城共用、不佔負重</span></small></b><span>${all('stor')}</span>${allNoteHTML('stor')}</div>`+storXBar(storOK)+oldBar()+grid(S.stor,'stor',none('倉庫裡'));
    main+=`<div class="ish"><b>行囊</b><span>${all('bag')}${fOn?B('depFil',`存入符合的 ${fBag.length} 種`,'',!storOK||!fBag.length):[['mat','材料'],['eq','裝備'],['card','卡片'],['use','補給品']].map(([t,x])=>B('depAll',t==='use'?'多的補給品存入':`${x}全部存入`,`data-k="${t}"`,!storOK||!Object.keys(S.inv).some(k=>depQ(k,t)>0))).join('')}</span>${allNoteHTML('bag')}</div>`+grid(S.inv,'bag',none('行囊裡'));
   }else{
    const jk=junk(),jm=junk0().length-jk.length,arm=k=>cleanArm===k+junkSig(jk),jz=jk.reduce((a,k)=>a+IT(k).price*S.inv[k],0),jn=jk.reduce((a,k)=>a+S.inv[k],0);
@@ -758,7 +762,7 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
    ${kpc>=1?`<p class="${kpc>=50?'warnt':'sub'}">${kpc>=50?'▲ ':''}設定留在身上的數量全部放滿時，約佔負重 ${kpc}%${kpc>=50?'，會比較常因為太重而回城':''}。</p>`:''}
    <div class="srow"><label for="s-matCap">「依規則」存倉的材料，每種最多存幾個<small>存滿後多出來的賣掉；0 = 不限。個別指定「存倉」的不受這個上限影響</small></label><span class="nwrap"><input class="num" type="number" id="s-matCap" data-s="matCap" min="0" max="9999" value="${S.set.matCap}"><small>個</small></span></div>
    ${ov?B('iruleclr','全部改回依規則','',false,'btn sm'):''}</details></div>`},
- set(){const c=whoC();return whoBar('set')+(c?mcHead(c)+asMerc(c,()=>PANELS.setMe()):PANELS.setMe())},
+ set(){const c=whoC();return whoBar('set')+(c?mcHead(c)+asMerc(c,()=>PANELS.setMe()):PANELS.setMe())+skCpHTML()},
  setMe(){const s=S.set,M=!!S.mc,T=setTabNorm();
   const
   rng=(k,label,max,unit='%')=>`<div class="srow"><label for="s-${k}">${label}</label><input class="rng" type="range" id="s-${k}" data-s="${k}" min="0" max="${max}" step="5" value="${s[k]}"><output for="s-${k}">${s[k]}${unit}</output></div>`,
@@ -790,8 +794,8 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
    const tidyBody=ck('tidy','回城時依下面的規則整理行囊','賣給市集、存進倉庫；鎖定的物品一律保留')+ck('autoSell','負重太高時自動回城整理')+num('wtPct','負重超過多少時回城<small>超過 90% 會移動變慢、不能放技能、不會自然回復，所以最高只能設 90%</small>',90,'%')
      +`<div class="potord"><span>回城也清不出空間時<small>規則都是「保留」、倉庫滿了，或沒開自動回城整理時</small></span>${auSeg2('ovAct',s.ovAct,[['skip','停止撿取，繼續打'],['stop','停止掛機'],['take','照撿，承受懲罰']])}</div>`+(s.ovAct==='take'?'':num('pickPct',s.ovAct==='stop'?'負重到多少就停止掛機':'負重到多少就不再撿<small>卡片、秘寶、首領稀有材料和傳說裝備照撿</small>',90,'%'))
      
-     +`<div class="potord"><span>倉庫滿了（${STOR_CAP} 格）時<small>倉庫裡已有同款（可堆疊）的材料與卡片仍會照常存入；卡片、特有秘寶、傳說裝備與首領稀有材料一律保護留存，不會被溢倉賣掉或分解</small></span>${auSeg2('storFull',s.storFull||'salv',[['salv','溢倉改分解'],['sell','溢倉改賣出'],['skip','不存倉繼續'],['stop','停止掛機']])}</div>`
-     +ck('storCl','倉庫快滿時，自動分解過時的裝備',`超過 ${STOR_CAP*ST_HI} 格時，從最舊的開始分解，清到 ${STOR_CAP*ST_LO} 格；只動隊伍裡沒人用得到的，鎖定、裝備組、插卡、強化過、秘寶和傳說不會動`)
+     +`<div class="potord"><span>倉庫滿了（${storCap()} 格）時<small>倉庫裡已有同款（可堆疊）的材料與卡片仍會照常存入；卡片、特有秘寶、傳說裝備與首領稀有材料一律保護留存，不會被溢倉賣掉或分解</small></span>${auSeg2('storFull',s.storFull||'salv',[['salv','溢倉改分解'],['sell','溢倉改賣出'],['skip','不存倉繼續'],['stop','停止掛機']])}</div>`
+     +ck('storCl','倉庫快滿時，自動分解過時的裝備',`超過 ${storCap()*ST_HI} 格時，從最舊的開始分解，清到 ${storCap()*ST_LO} 格；只動隊伍裡沒人用得到的，鎖定、裝備組、插卡、強化過、秘寶和傳說不會動`)
      +`<div class="rules${s.tidy?'':' off'}">`+rr('mat','材料','怪物掉落的素材（下方可逐項設定）')+rr('ref','淬火石','強化裝備用')+rr('use','回復品','藥水、野莓、旅人聖牌')+(ru.use==='keep'?num('potMax','回復品每種最多帶幾個<small>多的回城時存進倉庫，倉庫沒空格就賣掉；身上不夠時會再拿回來。負重超過回城門檻時，沒設補貨的先降到 '+POT_LOW+' 個。0 = 不限；鎖定、個別指定的不受影響</small>',999,'個'):'')+rr('buff','增益道具','料理、抗性藥水、增益卷軸')+((ru.use!=='keep'||ru.buff!=='keep')?num('useKeep','補給品每種身上留幾個<small>超過的才存倉或賣出；「補給」裡設定要補到更多的，以補給為準。存倉的回城時會先從倉庫拿回來補足</small>',999,'個'):'')+rr('card','卡片','存倉後，鍛造坊一樣可以直接拿來插入和兌換',['keep','stor'])+PANELS.matList()
      +`<div class="rhd rspan">裝備：依品質<small>${s.upKeep?'比身上好的先存倉，其他照這裡的設定':'完全照這裡的設定處理，比身上好的也一樣；想留的請鎖定，或開啟自動換裝'}。先看品質；選「${s.afOn?'看詞條':'看等級'}」就改用下面的規則</small></div>`
      +[1,2,3,4].map(i=>`<div class="srow rule"><span><i class="rdot" style="background:${QC[i]}"></i>${QN[i]}</span>${qseg(i)}</div>`).join('')
@@ -878,7 +882,7 @@ function syncMapHost(){
  else{parkMap();dockState=null;mapDock()}
 }
 let openN=0;
-function openP(p,opts){allNote=null;cxRes=null;cleanArm='';salvArm='';if(p==='inv'||p==='stor')S.upN=0;
+function openP(p,opts){allNote=null;cxRes=null;storXArm=0;cleanArm='';salvArm='';if(p==='inv'||p==='stor')S.upN=0;
  if(p==='skill'){if(WHO==='_merc')setWho('');charTab='skill';p='char'}
  else if(p==='party'&&!ONLINE){setWho('_merc');p='char'}
  else if(p==='codex'){mapTop='codex';p='map'}
@@ -915,7 +919,7 @@ function act(a,k,n,el){if(!S)return act0(a,k,n,el);if(a!=='iball')allNote=null;i
  if(!SMITH_ACT.has(a))return act0(a,k,n,el);const o={...S.eq},fx=smFxPre(a==='refine4'?'refine':a,k,S.eq);const r=act0(a,k,n,el);for(const s in o)rekeyLo(o[s],S.eq[s]);smFxPost(fx,S.eq,n);return r}
 // 清理要按兩次：第一次記下清單，中間內容變了就要重新確認
 const junkSig=l=>l.map(k=>k+'×'+S.inv[k]).sort().join('|');
-function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(a!=='salvqgo')salvArm='';
+function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(a!=='salvqgo')salvArm='';if(a!=='storx')storXArm=0;if(a!=='skcp')skCpArm='';
 
  const d=der();
  switch(a){
@@ -943,7 +947,7 @@ function act0(a,k,n,el){if(a!=='clean'&&a!=='oldgo'&&a!=='cxall')cleanArm='';if(
  case'ibnote':break;
  case'iblock':{const all=[...invPick,...stPick];if(!all.length)break;const allLk=all.every(x=>!!S.lock[x]);for(const x of all){if(allLk)delete S.lock[x];else S.lock[x]=1}pickClr();break}
  case'ibwd':{if(!svcOK('stor')||!stPick.size)break;let c=0,t=0;for(const x of[...stPick]){const q=S.stor[x]?withdraw(x,S.stor[x]):0;if(q){c+=q;t++}else if(S.stor[x])break}pickClr();if(c)log('sys',`批次取出 ${t} 種物品（共 ${c} 件）。`);break}
- case'ibdep':{if(!svcOK('stor')||!invPick.size)break;let c=0,t=0;for(const x of[...invPick]){if(!S.inv[x])continue;if(!S.stor[x]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);break}const d0=deposit(x,S.inv[x]);if(d0){c+=d0;t++}}pickClr();if(c)log('sys',`批次存入 ${t} 種物品（共 ${c} 件）。`);break}
+ case'ibdep':{if(!svcOK('stor')||!invPick.size)break;let c=0,t=0;for(const x of[...invPick]){if(!S.inv[x])continue;if(!S.stor[x]&&storUsed()>=storCap()){log('warn',`倉庫已經放滿 ${storCap()} 格了。`);break}const d0=deposit(x,S.inv[x]);if(d0){c+=d0;t++}}pickClr();if(c)log('sys',`批次存入 ${t} 種物品（共 ${c} 件）。`);break}
  case'ibsell':{if(!svcOK('shop')||!(invPick.size+stPick.size))break;if(ibArm!=='sell'){ibArm='sell';break}let c=0,zz=0;for(const x of[...invPick]){if(!S.inv[x]||S.lock[x])continue;const q=S.inv[x];c+=q;zz+=IT(x).price*q;sold(x,q,IT(x).price*q);addItem(x,-q);delete S.newIt[x]}for(const x of stPick){const q=S.stor[x];if(!q||S.lock[x])continue;c+=q;zz+=IT(x).price*q;sold(x,q,IT(x).price*q);delete S.stor[x]}pickClr();if(c)log('sys',`批次賣出 ${c} 件物品，進帳 ${zz.toLocaleString()} 銀鐘幣。`);break}
  case'ibsalv':{if(!svcOK('smith')||!(invPick.size+stPick.size))break;if(ibArm!=='salv'){ibArm='salv';break}const l=[...invPick].filter(x=>S.inv[x]&&!S.lock[x]&&canSalv(x)).map(x=>[x,S.inv[x]]),o=salvage(l),l2=[...stPick].filter(x=>S.stor[x]&&!S.lock[x]&&canSalv(x)).map(x=>[x,S.stor[x]]),o2=salvage(l2,S.stor);o.n+=o2.n;for(const x in o2.got)o.got[x]=(o.got[x]||0)+o2.got[x];pickClr();if(o.n)log('sys',`批次分解 ${o.n} 件裝備，得到 ${gotTxt(o.got)}，已存進倉庫。`);else toast('勾選的物品裡沒有可分解的未鎖定裝備');break}
  case'rstArm':rstArm=k;break;case'rstNo':rstArm='';break;
@@ -1025,9 +1029,9 @@ case'npc':npcOpen(k);return;
   if(c)log('sys',`清掉 ${c} 件用不到的舊裝備，進帳 ${zz.toLocaleString()} 銀鐘幣。`);break}
  case'dep':if(!svcOK('stor'))break;{const c=deposit(k,n||1);if(c)log('sys',`把${nm(k)} ×${c} 寄放進倉庫。`)}break;
  case'wd':if(!svcOK('stor'))break;{const c=withdraw(k,n||1);if(c)log('sys',`從倉庫取出${nm(k)} ×${c}。`)}break;
- case'depFil':{if(!svcOK('stor')||!iflOn().length)break;let c=0,t=0;for(const id of Object.keys(S.inv).filter(k=>invPass(k))){if(!S.stor[id]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);break}const q=Math.max(0,S.inv[id]-(IT(id).t==='mat'?irKeep(id):0));if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
+ case'depFil':{if(!svcOK('stor')||!iflOn().length)break;let c=0,t=0;for(const id of Object.keys(S.inv).filter(k=>invPass(k))){if(!S.stor[id]&&storUsed()>=storCap()){log('warn',`倉庫已經放滿 ${storCap()} 格了。`);break}const q=Math.max(0,S.inv[id]-(IT(id).t==='mat'?irKeep(id):0));if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
   if(c)log('sys',`把符合篩選的 ${t} 種物品（共 ${c} 件）寄放進倉庫。`);break}
- case'depAll':{if(!svcOK('stor'))break;let c=0,t=0;for(const id of Object.keys(S.inv)){if(!depQ(id,k))continue;if(!S.stor[id]&&storUsed()>=STOR_CAP){log('warn',`倉庫已經放滿 ${STOR_CAP} 格了。`);break}const q=depQ(id,k);if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
+ case'depAll':{if(!svcOK('stor'))break;let c=0,t=0;for(const id of Object.keys(S.inv)){if(!depQ(id,k))continue;if(!S.stor[id]&&storUsed()>=storCap()){log('warn',`倉庫已經放滿 ${storCap()} 格了。`);break}const q=depQ(id,k);if(q){const d0=deposit(id,q);if(d0){c+=d0;t++}}}
   if(c)log('sys',`把 ${t} 種${{mat:'材料',eq:'裝備',card:'卡片',use:'補給品'}[k]}（共 ${c} 件）寄放進倉庫${k==='mat'&&Object.keys(S.inv).some(i=>IT(i).t==='mat'&&irKeep(i))?'，設定要留的先留在身上':''}。`);break}
  case'skinc':{const sk=SK[k];if(!sk||skLock(k)||spLeft()<1||(S.skills[k]||0)+(SPEND[k]||0)>=10)break;SPEND[k]=(SPEND[k]||0)+1;break}
  case'skdec':if(SPEND[k]){SPEND[k]--;if(!SPEND[k])delete SPEND[k];let ch=1;while(ch){ch=0;for(const id of Object.keys(SPEND))if(skLock(id)){delete SPEND[id];ch=1}}}break;
@@ -1075,6 +1079,8 @@ case'npc':npcOpen(k);return;
  case'smeqclr':smEqCls='';smEqSlot='';smEqLv='';break;
  case'salvqgo':{if(!svcOK('smith'))break;const pk=salvPick(),sg=salvSig(pk);if(!pk.length)break;if(salvArm!==sg){salvArm=sg;break}salvArm='';const l=pk.map(x=>[x,S.inv[x]]),o=salvage(l);if(o.n){smFxSalv(l[0][0],o);log('sys',`批次分解了 ${o.n} 件裝備，得到 ${gotTxt(o.got)}，已存進倉庫。`);if(invSel&&!S.inv[invSel.k])invSel=null}break}
  case'craft':doCraft(k,n);break;
+ case'skcp':{const a=whoC()||S,b=k==='me'?S:mcById(k),ar=aid(a)+'>'+k;if(!b||a===b)break;if(skCpArm!==ar){skCpArm=ar;break}skCpArm='';const n=skCopy(a,b);if(n)toast(`已複製 ${n} 個技能的設定給${b.name}`);break}
+ case'storx':{const z=STOR_X[S.storX||0];if(!z||!svcOK('stor')||S.zeny<z)break;if(storXArm!==z){storXArm=z;break}storXArm=0;pay('擴充倉庫',z);S.storX=(S.storX||0)+1;log('sys',`倉庫擴充到 ${storCap()} 格，花費 ${z.toLocaleString()} 銀鐘幣。`,1);break}
  case'enchant':doEnchant(k,n);break;
  case'reforge':doReforge(k);break;
  case'rflock':rfToggle(k,n);break;
@@ -1153,7 +1159,7 @@ const cardPool={};const cardPoolOf=rg=>cardPool[rg]||(cardPool[rg]=[...new Set(O
 const cxPlan=()=>{let m=F(S.zeny/CARDX_FEE);return[...new Set([...Object.keys(S.inv),...Object.keys(S.stor)])].filter(c=>IT(c).t==='card'&&!S.lock[c]&&!MON[ITEMS[c].mon].boss&&cardPoolOf(cardReg(c)).length>1).sort((a,b)=>own(b)-own(a)).map(c=>{const n=Math.min(m,F(Math.max(0,own(c)-S.set.cxKeep)/3));m-=n;return[c,n]}).filter(x=>x[1]>0)};
 let cxRes=null;const cxSig=p=>'|cx|'+S.set.cxKeep+p.map(x=>x.join('×')).join('|');
 function cxAll(p){const got={},nw=new Set();let n=0;for(const[c,k]of p){const pool=cardPoolOf(cardReg(c)).filter(x=>x!==c);takeMat(c,k*3);n+=k;for(let i=0;i<k;i++){const g=pick(pool);got[g]=(got[g]||0)+1;if(!(S.cards||{})[ITEMS[g].mon])nw.add(g);gotCard(g)}}
- for(const g in got){if(S.stor[g]||storUsed()<STOR_CAP)S.stor[g]=(S.stor[g]||0)+got[g];else addItem(g,got[g])}
+ for(const g in got){if(S.stor[g]||storUsed()<storCap())S.stor[g]=(S.stor[g]||0)+got[g];else addItem(g,got[g])}
  pay('兌換卡片',CARDX_FEE*n,n);cxRes={n,L:Object.entries(got).map(([g,k])=>[g,k,nw.has(g)]).sort((a,b)=>b[2]-a[2]||b[1]-a[1])};log('sys',`批次兌換了 ${n} 次卡片，得到 ${n} 張${nw.size?`，其中 ${nw.size} 種是第一次拿到`:''}，已存進倉庫。`,1)}
 function cxHTML(ok){const p=cxPlan(),n=p.reduce((a,x)=>a+x[1],0),arm=n&&cleanArm===cxSig(p);
  return`<div class="cxb"><div class="srow" style="flex-wrap:wrap"><span style="flex:1 1 220px">每種卡片先留<small>插卡、湊卡片組合用；鎖定的和首領卡不會換</small></span><span class="seg" role="group">${[0,1,3,5,10].map(v=>`<button type="button" class="keep" data-a="cxkeep" data-k="${v}" aria-pressed="${S.set.cxKeep===v}">${v} 張</button>`).join('')}</span></div>
@@ -1215,7 +1221,7 @@ function tick(){
  if(document.hidden&&(el>8||bgT)){bgT+=el;if(bgT>=BG_MAX)bgFlush();return}
  if(bgT||el>8){bgT+=el;bgFlush()}
  else simulate(el*S.speed);
- document.body.classList.toggle('eco',eco());if(!eco()||(tick.n=(tick.n||0)+1)%2)render(); // 省電模式：數值和血條每秒更新 5 次
+ document.body.classList.toggle('eco',eco());if(!eco()||(tick.n=(tick.n||0)+1)%2){render();skWTick()} // 省電模式：數值和血條每秒更新 5 次
  saveT+=el;if(saveT>10){saveT=0;save()}
 }
 function init(fresh){

@@ -11,8 +11,21 @@ const AU_MAX={fxD:2,potMax:999,hpPot:100,spPot:100,rest:100,restHp:100,deathStop
 const TGT_N={near:['最近','走最少路，殺怪最穩定'],exp:['經驗高','優先打經驗值高的，順便考慮距離'],elite:['菁英優先','先找菁英怪、再找屬性變種，賺淬火石與結晶'],el:['剋屬性','優先打被你的武器屬性剋制的怪'],dense:['怪堆優先','往怪多的地方走，適合範圍技能'],easy:['好打的','優先打血少的，適合裝備還不夠時']};
 // 技能規則的條件。tk 對象種類（n 一般、v 屬性變種、e 菁英、b 首領）、te 對象屬性、el 屬性剋制、st 狀態（要全部符合）
 const SK_K={n:'一般怪',v:'屬性變種',e:'菁英怪',b:'首領'},SK_EL=['不限','有抗性時不用','只在剋制時用'];
-const SK_ST={op:['剛開戰','還沒有人打到牠'],nd:['還沒被削弱','怪物身上沒有削弱效果'],dd:['已被削弱','怪物身上有削弱效果'],nr:['怪物貼身','怪物在 1 格內'],fr:['還沒貼身','怪物還在 2 格以外'],ch:['正在蓄力','菁英怪準備重擊'],rg:['首領狂怒','首領 HP 剩三成以下'],ag:['盯上隊友','怪物正在打別人'],so:['單獨冒險','沒有隊友'],gp:['有隊友','隊伍裡有其他人']};
-const SK_OPP={nd:'dd',dd:'nd',nr:'fr',fr:'nr',so:'gp',gp:'so'};
+const SK_ST={op:['剛開戰','還沒有人打到牠'],nd:['還沒被削弱','怪物身上沒有削弱效果'],dd:['已被削弱','怪物身上有削弱效果'],nr:['怪物貼身','怪物在 1 格內'],fr:['還沒貼身','怪物還在 2 格以外'],ch:['正在蓄力','菁英怪準備重擊'],rg:['首領狂怒','首領 HP 剩三成以下'],ag:['盯上隊友','怪物正在打別人'],so:['單獨冒險','沒有隊友'],gp:['有隊友','隊伍裡有其他人'],
+ td:['有隊友倒下','指定的隊友裡有人倒下'],tu:['沒有隊友倒下','指定的隊友都還站著'],ta:['隊友有異常狀態','指定的隊友裡有人中毒、緩速、破甲、虛弱或詛咒'],sh:['隊友沒有護盾','指定的隊友裡有人身上沒有護盾']};
+const SK_OPP={nd:'dd',dd:'nd',nr:'fr',fr:'nr',so:'gp',gp:'so',td:'tu',tu:'td'};
+// 隊友狀態（隊友＝自己以外的人）：tw 看哪些隊友、tl HP 低於（至少 tn 人）、tg 全部的 HP 都高於、ts SP 低於，加上 st 裡的 TM_ST
+const TM_W={any:'任一隊友',tank:'坦克',sup:'輔助',dps:'輸出',me:'主角'},TM_ST=['td','tu','ta','sh'];
+const tmHas=r=>!!r&&(r.tl<100||r.tg>0||r.ts<100||r.st.some(k=>TM_ST.includes(k)));
+const tmIs=(r,x,y)=>{if(y===x)return false;const w=r.tw==='me'&&x===S?'any':r.tw;if(w==='any')return true;if(w==='me')return y===S;const c=chOf(y);return(c.adv?c.route:c.cls==='sw'?'tank':'dps')===w};
+function tmOK(r,x,c){const L=c.all.filter(y=>tmIs(r,x,y)),dn=downs().some(y=>tmIs(r,x,y));if(!L.length&&!dn)return false;
+ if(r.tl<100&&L.filter(y=>c.hf(y)*100<=r.tl).length<r.tn||r.tg&&(dn||L.some(y=>c.hf(y)*100<r.tg))||r.ts<100&&!L.some(y=>c.sf(y)*100<=r.ts))return false;
+ for(const k of r.st)if(k==='td'?!dn:k==='tu'?dn:k==='ta'?!L.some(y=>y.ail):k==='sh'?!L.some(y=>!rt(y).absorb):false)return false;
+ return true}
+// 設了「隊友 HP 低於」的治療，補指定隊友裡 HP 最低的那位
+const tmLow=(r,x,c)=>{if(!r||r.tl>=100)return c.low();const L=c.all.filter(y=>tmIs(r,x,y));return L.length?L.reduce((a,y)=>c.hf(y)<c.hf(a)?y:a):c.low()};
+// 離線快照用：調過的技能規則（沒調過就是空字串，舊的快照照樣能用）
+const skSig=s=>{const o=[];for(const r of s.skMode==='list'?[...s.skR.filter(r=>r.on),...Object.values(s.skA)]:Object.values(s.skA))if(r.or)o.push(JSON.stringify(skSets(r)));else if(tmHas(r)||r.hp<100&&SK[r.id]&&(SK[r.id].buff||SK[r.id].pbuff))o.push((r.hp<100?'h'+r.hp:'')+r.id+r.tw+r.tl+','+r.tn+','+r.tg+','+r.ts+r.st.join(''));return o.length?'#'+o.join(';'):''};
 const AU_MACN=12,AU_CON={lv:['角色等級到','級'],jlv:['職業等級到','級'],mapT:['在這張獵場待滿','分鐘'],zeny:['銀鐘幣達到',''],dead:['一小時內倒下','次'],exph:['每小時經驗低於','萬（待滿 10 分鐘後計算）'],pot:['HP 藥水剩下',' 瓶以下'],wt:['負重超過','%'],item:['物品達到','個'],inmap:['人在','']
  ,hour:['現實時間在','點之間']},AU_ACT={hunt:'換獵場',build:'換流派方案',prof:'換設定檔',town:'回城補給整理',stop:'停止掛機',note:'提醒我'};
 const PROF_N=4;
@@ -20,9 +33,14 @@ const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},arr=a=>Array.isArray
 const own1=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 const auMap=k=>own1(MAPS,k)&&!MAPS[k].town&&!MAPS[k].tower;
 // sp 放完至少保留；hp/spl/thp 是「低於」、hpg/spg/thg 是「高於」（自己 HP、自己 SP、怪物 HP）；bf 自己有這個增益時；cb 連殺數
-const cleanSk=r=>{const tk=typeof r.tk==='string'?Object.keys(SK_K).filter(k=>r.tk.includes(k)).join(''):{normal:'nv',eb:'eb',boss:'b'}[r.tgt];
+const cleanSk1=r=>{const tk=typeof r.tk==='string'?Object.keys(SK_K).filter(k=>r.tk.includes(k)).join(''):{normal:'nv',eb:'eb',boss:'b'}[r.tgt];
  return{id:r.id,on:r.on!==false,tk:tk||'nveb',te:typeof r.te==='string'?[...ELS,'無'].filter(e=>r.te.includes(e)).join(''):'',el:r.el===true?1:nz(r.el,0,2),st:arr(r.st).filter((k,i,a)=>own1(SK_ST,k)&&a.indexOf(k)===i),
-  sp:nz(r.sp,0,95),spg:nz(r.spg,0,99),spl:nz(r.spl,1,100,100),hp:nz(r.hp,1,100,100),hpg:nz(r.hpg,0,99),thp:nz(r.thp,1,100,100),thg:nz(r.thg,0,99),near:nz(r.near,0,10),iv:nz(r.iv,0,600),max:nz(r.max,0,20),cb:nz(r.cb,0,999),bf:own1(SK,r.bf)&&(SK[r.bf].buff||SK[r.bf].pbuff)?r.bf:''}};
+  sp:nz(r.sp,0,95),spg:nz(r.spg,0,99),spl:nz(r.spl,1,100,100),hp:nz(r.hp,1,100,100),hpg:nz(r.hpg,0,99),thp:nz(r.thp,1,100,100),thg:nz(r.thg,0,99),near:nz(r.near,0,10),iv:nz(r.iv,0,600),max:nz(r.max,0,20),cb:nz(r.cb,0,999),bf:own1(SK,r.bf)&&(SK[r.bf].buff||SK[r.bf].pbuff)?r.bf:'',
+  tw:own1(TM_W,r.tw)?r.tw:'any',tl:nz(r.tl,1,100,100),tn:nz(r.tn,1,5,1),tg:nz(r.tg,0,99),ts:nz(r.ts,1,100,100)}};
+// or：另外幾種也要放的情況（最多 2 組）。每一組裡的條件要全部符合，任何一組符合就能放；沒有條件的那一組不算
+const SK_OR=2,cleanSk=r=>{const q=cleanSk1(r),L=arr(r.or).slice(0,SK_OR).map(o=>cleanSk1({...obj(o),id:r.id}));if(L.length)q.or=L;return q};
+const skEmpty=q=>q.tk==='nveb'&&!q.te&&!q.el&&!q.st.length&&!q.sp&&!q.spg&&q.spl===100&&q.hp===100&&!q.hpg&&q.thp===100&&!q.thg&&!q.near&&!q.iv&&!q.max&&!q.cb&&!q.bf&&q.tl===100&&!q.tg&&q.ts===100;
+const skSets=r=>{if(!r.or)return[r];const L=[r,...r.or].filter(q=>!skEmpty(q));return L.length?L:[r]};
 function cleanCon(c){c=obj(c);if(!own1(AU_CON,c.t))return null;const o={t:c.t,v:0};
  if(c.t==='inmap')o.v=auMap(c.v)?c.v:'meadow';
  else if(c.t==='hour'){o.v=nz(c.v,0,23);o.w=nz(c.w,0,24,8)}
@@ -101,18 +119,23 @@ function cleanSet(o){o=obj(o);const s={};
 const auList=x=>{const s=setOf(x);return!!s&&s.skMode==='list'};
 const skCastable=sk=>!sk.pas&&!sk.buff&&!sk.pbuff&&!sk.esc;
 function auUsed(x,id,m){id=aid(x)+id;(A.skT||(A.skT={}))[id]=S.gt;if(m){const n=m.skN||(m.skN={});n[id]=(n[id]||0)+1}}
-// 指定了對象種類或屬性的規則（增益技能用來判斷要不要等遇到怪物才放）
-const skLim=r=>!!r&&(r.tk!=='nveb'||!!r.te);
-function skCtx(x,D,m){const all=living(),mx=y=>D?D.get(aid(y)).maxhp:der(chOf(y)).maxhp,hf=y=>y.hp/mx(y);let nr=-1,lo=null;
- return{all,hf,low:()=>lo||(lo=all.reduce((a,y)=>hf(y)<hf(a)?y:a,all[0])),near:()=>nr<0?(nr=m?A.mons.filter(e=>e!==m&&!e.dead&&e.kind!=='boss'&&inAoe(e,m)).length:0):nr}}
+// 指定了對象種類、屬性或隊友狀態的規則（增益技能用來判斷要不要等遇到怪物才放）
+const skLim=r=>!!r&&(r.tk!=='nveb'||!!r.te||tmHas(r));
+// 增益在戰鬥中也要判斷的規則：上面那些，加上「自己 HP 低於」
+const skIn=r=>skLim(r)||!!r&&r.hp<100,skInA=r=>!!r&&skSets(r).some(skIn);
+function skCtx(x,D,m){const all=living(),mx=y=>D?D.get(aid(y)).maxhp:der(chOf(y)).maxhp,hf=y=>y.hp/mx(y),sf=y=>y.sp/Math.max(1,D?D.get(aid(y)).maxsp:der(chOf(y)).maxsp);let nr=-1,lo=null;
+ return{all,hf,sf,low:()=>lo||(lo=all.reduce((a,y)=>hf(y)<hf(a)?y:a,all[0])),near:()=>nr<0?(nr=m?A.mons.filter(e=>e!==m&&!e.dead&&e.kind!=='boss'&&inAoe(e,m)).length:0):nr}}
 const skKind=m=>m.kind==='boss'?'b':m.kind==='elite'?'e':m.var?'v':'n';
 // 這條規則的條件是不是都符合。m 可以是空的（戰鬥外補增益時），這時和怪物有關的條件不檢查
-function ruleOK(r,sk,lv,x,d,m,c){
+const ruleOK=(r,sk,lv,x,d,m,c)=>r.or?skSets(r).some(q=>skOne(q,sk,lv,x,d,m,c)):skOne(r,sk,lv,x,d,m,c);
+const skHit=(r,sk,lv,x,d,m,c)=>skSets(r).find(q=>skOne(q,sk,lv,x,d,m,c));   // 現在符合的是哪一組
+function skOne(r,sk,lv,x,d,m,c){
  const sp=x.sp/d.maxsp*100;if(sp<r.spg||r.spl<100&&sp>r.spl||r.sp&&(x.sp-spCost(x,sk,lv))/d.maxsp*100<r.sp)return false;
  if(r.hp<100||r.hpg){const h=c.hf(sk.heal?c.low():x)*100;if(r.hp<100&&h>r.hp||h<r.hpg)return false}
  if(r.cb&&comboN()<r.cb)return false;if(r.bf&&!x.buffs[r.bf]&&!S.pbuffs[r.bf])return false;
  if(r.iv&&A.skT&&S.gt-(A.skT[aid(x)+r.id]??-1e9)<r.iv)return false;
  for(const k of r.st)if(k==='so'?allies().length>1:k==='gp'?allies().length<2:false)return false;
+ if(tmHas(r)&&!tmOK(r,x,c))return false;
  if(!m)return true;
  if(!r.tk.includes(skKind(m)))return false;const el=mEl(m);if(r.te&&!r.te.includes(el))return false;
  if(r.el&&isAtk(sk)){const e=elm(skEl(sk,d),el);if(r.el===1?e<1:e<=1)return false}
@@ -130,7 +153,7 @@ function skNeed(d,x=S){const s=setOf(x);if(!s||!s.skOnly)return 0;const c=skAtkR
 function skWait(x,d,m,D){if(!setOf(x).skOnly)return 0;const c=skCtx(x,D,m),ch=chOf(x),pureSup=ch.adv&&ch.route==='sup';let g=0;
  for(const r of skAtkRules(x)){const sk=SK[r.id],lv=x.skills[r.id],cost=spCost(x,sk,lv);if(cost>d.maxsp)continue;
   if(pureSup&&x.sp-cost<d.maxsp*.45)continue;
-  if(ruleOK({...r,sp:0,spg:0,spl:100,iv:0},sk,lv,x,d,m,c))g=Math.max(g,sk.range)}
+  if(skSets(r).some(q=>skOne({...q,sp:0,spg:0,spl:100,iv:0},sk,lv,x,d,m,c)))g=Math.max(g,sk.range)}
  return g}
 // SP 連最便宜的攻擊技能都放不出來時，改用普攻避免在場上發呆
 const atkOr=(x,ch,d,m,D)=>{const w=!over()&&setOf(x)&&!(x.sp<skNeed(d,x))?skWait(x,d,m,D):0;return w?{type:'wait',range:w}:{type:'atk',range:CLS[ch.cls].range}};
@@ -138,7 +161,7 @@ function decideList(x,ch,d,m,D){
  const c=skCtx(x,D,m),all=c.all,hf=c.hf,low=c.low();
  for(const r of setOf(x).skR){if(!r.on)continue;const sk=SK[r.id];if(!skCastable(sk))continue;const lv=usable(x,ch,r.id);if(!lv||!ruleOK(r,sk,lv,x,d,m,c))continue;
   if(sk.rev){if(squad().some(c=>c.dead))return{type:'revive',id:r.id,range:99};continue}
-  if(sk.heal){if(hf(low)>=1&&!(sk.revAll&&squad().some(c=>c.dead)))continue;return{type:'heal',id:r.id,range:99,tgt:low}}
+  if(sk.heal){if(hf(low)>=1&&!(sk.revAll&&squad().some(c=>c.dead)))continue;return{type:'heal',id:r.id,range:99,tgt:tmLow(skHit(r,sk,lv,x,d,m,c),x,c)}}
   if(sk.tauntS){if(all.length>1&&m.angry&&target(m)!==x)return{type:'taunt',id:r.id,range:sk.range};continue}
   if(sk.debuff)return{type:'debuff',id:r.id,range:sk.range||9};
   return{type:'skill',id:r.id,range:sk.range}}
@@ -387,40 +410,126 @@ const skBuff=sk=>!!(sk.buff||sk.pbuff);
 function skRuleOf(id){return(S.set.skMode==='list'&&skCastable(SK[id])?S.set.skR.find(r=>r.id===id):S.set.skA[id])||cleanSk({id})}
 const skUse=id=>S.set.skMode==='list'&&skCastable(SK[id])?S.set.skR.some(r=>r.id===id&&r.on):skRuleOf(id).on&&(!skBuff(SK[id])||S.set.autoBuff);
 // 依路徑取出規則（skR.0 或 skA.技能代號），skA 沒有時先建立
-function auRule(p){const[a,b]=p.split('.');if(a==='skR')return S.set.skR[+b]||null;if(a!=='skA'||!own1(SK,b)||SK[b].pas)return null;return S.set.skA[b]||(S.set.skA[b]=cleanSk({id:b}))}
+function auRule(p){const[a,b,o,i]=p.split('.');let r=null;if(a==='skR')r=S.set.skR[+b];else if(a==='skA'&&own1(SK,b)&&!SK[b].pas)r=S.set.skA[b]||(S.set.skA[b]=cleanSk({id:b}));return r?o==='or'?r.or&&r.or[+i]||null:r:null}
 // 常用條件：一鍵套用，之後還可以再改
-const SK_PRE={big:['只打菁英與首領',{tk:'eb'}],aoe:['怪多才放',{near:2}],fin:['收尾',{thp:30,thg:0}],deb:['先上削弱',{st:['nd']}],rich:['SP 充足才放',{spg:50,spl:100}]};
+const SK_PRE={big:['只打菁英與首領',{tk:'eb'}],aoe:['怪多才放',{near:2}],fin:['收尾',{thp:30,thg:0}],deb:['先上削弱',{st:['nd']}],rich:['SP 充足才放',{spg:50,spl:100}],
+ tank:['坦克危急',{tw:'tank',tl:50,tn:1,tg:0}],many:['兩名隊友受傷',{tw:'any',tl:70,tn:2,tg:0}],safe:['隊友安全才放',{tw:'any',tg:50,tl:100}],shd:['隊友沒護盾就補',{tw:'any',st:['sh']}]};
+const skPreOK=(k,sk)=>{const t=['tank','many','safe','shd'].includes(k);if(k==='shd')return!!(sk.pabsorb||sk.pabsorbHp);if(isAtk(sk))return k==='safe'||!t&&(k==='aoe'?sk.aoe:k==='deb'?sk.deb:true);return(k==='tank'||k==='many')&&!sk.rev};
 const rgTxt=(n,g,l)=>g&&l<100?`${n} ${g}～${l}%`:g?`${n} 高於 ${g}%`:l<100?`${n} 低於 ${l}%`:'';
-function skTxt(r){const sk=SK[r.id],t=[];if(sk.esc)return'脫身時優先使用';
+const tmTxt=r=>{if(!tmHas(r))return'';const n=r.tw==='any'?'隊友':TM_W[r.tw],t=[r.tl<100?`${r.tn>1?`${r.tn} 名`:''}${n} HP 低於 ${r.tl}%`:'',r.tg?`${n} HP 都高於 ${r.tg}%`:'',r.ts<100?`${n} SP 低於 ${r.ts}%`:'',...r.st.filter(k=>TM_ST.includes(k)).map(k=>SK_ST[k][0].replace('隊友',n))];return t.filter(Boolean).join('・')};
+const skTxt=r=>SK[r.id].esc?'脫身時優先使用':skSets(r).map(skTxt1).join('，或是 ');
+function skTxt1(r){const sk=SK[r.id],t=[];
  if(r.tk!=='nveb')t.push('對'+[...r.tk].map(k=>SK_K[k]).join('、'));if(r.te)t.push(`${[...r.te].join('、')}屬性`);if(r.el&&isAtk(sk))t.push(SK_EL[r.el]);
- t.push(...r.st.map(k=>SK_ST[k][0]),rgTxt(sk.heal?'有人 HP':'自己 HP',r.hpg,r.hp),rgTxt('SP',r.spg,r.spl),r.sp?`放完留 SP ${r.sp}%`:'',rgTxt('怪物 HP',r.thg,r.thp),r.near?`周圍 ${r.near} 隻以上`:'',r.bf?`有「${SK[r.bf].n}」時`:'',r.cb?`連殺 ${r.cb} 以上`:'',r.iv?`每 ${r.iv} 秒一次`:'',r.max?`每隻最多 ${r.max} 次`:'');
- const o=t.filter(Boolean);return o.length?o.join('・'):sk.rev?'有隊友倒下時':sk.tauntS?'怪物盯上隊友時':sk.debuff?(sk.tauntD?'群體挑釁或補減益時':'怪物尚未有此減益時'):sk.heal?(S.set.skMode==='list'?'有人受傷時':'HP 低時自動判斷'):skBuff(sk)?'效果結束就補':'不限條件'}
-function skEd(p,r){const sk=SK[r.id],atk=isAtk(sk),buf=skBuff(sk),
- chip=(f,k,t,on,ti='')=>`<button type="button" class="chip" data-a="au" data-k="chip" data-m="${p}.${f}.${k}" aria-pressed="${!!on}"${ti?` title="${ti}"`:''}>${t}</button>`,
- rg=(n,g,l)=>`<div class="skr"><span>${n}</span><span>高於${auNum(p+'.'+g,r[g],99,'%',`${n}高於`)}</span><span>低於${auNum(p+'.'+l,r[l],100,'%',`${n}低於`,1)}</span></div>`,
- one=(n,f,mx,u,sub)=>`<div class="skr one"><span>${n}${sub?`<small class="sub">${sub}</small>`:''}</span><span>${auNum(p+'.'+f,r[f],mx,u,n)}</span></div>`,
- st=ks=>ks.map(k=>chip('st',k,SK_ST[k][0],r.st.includes(k),SK_ST[k][1])).join(''),
- my=Object.keys(S.skills).filter(id=>SK[id]&&skBuff(SK[id])&&skOK(SK[id],S)&&id!==r.id);
- let h='<div class="ske">';
- if(atk)h+=`<div class="skg"><b>常用條件<small>點一下就套用</small></b><div class="skch">${Object.entries(SK_PRE).filter(([k])=>k==='aoe'?sk.aoe:k==='deb'?sk.deb:true).map(([k,[t]])=>`<button type="button" class="chip pre" data-a="au" data-k="skP" data-m="${p}.${k}">${t}</button>`).join('')}</div></div>`;
- h+=`<div class="skg"><b>對什麼目標<small>${buf?'全選時找怪前就先補；只選部分時，遇到那種怪物才施放':'可以複選'}</small></b><div class="skch">${Object.entries(SK_K).map(([k,t])=>chip('tk',k,t,r.tk.includes(k))).join('')}</div></div>`;
- if(atk)h+=`<div class="skg"><b>怪物的屬性<small>都沒選 = 不限</small></b><div class="skch">${[...ELS,'無'].map(e=>chip('te',e,e,r.te.includes(e))).join('')}</div><span class="seg wrapt" role="group" aria-label="屬性剋制">${SK_EL.map((t,i)=>`<button type="button" class="keep" data-a="au" data-k="chip" data-m="${p}.el.${i}" aria-pressed="${r.el===i}">${['剋制不限','避開抗性','只打剋制'][i]}</button>`).join('')}</span></div>`;
- h+=`<div class="skg"><b>什麼狀態下<small>選了的要全部符合</small></b><div class="skch">${st(buf?['so','gp']:atk?['op','nd','dd','nr','fr','ch','rg','ag','so','gp']:['nr','ch','rg','so','gp'])}</div>${my.length&&!buf?`<div class="skr one"><span>自己有這個增益時</span><span>${auSelct(p+'.bf',r.bf,[['','不限'],...my.map(id=>[id,SK[id].n])],'自己的增益')}</span></div>`:''}</div>`;
- h+=`<div class="skg"><b>HP 與 SP<small>高於 0、低於 100 就是不限</small></b>${sk.heal?`<div class="skr one"><span>隊伍中有人的 HP 低於<small class="sub">100 = ${S.set.skMode==='list'?'有人受傷就用':'交給系統判斷'}</small></span><span>${auNum(p+'.hp',r.hp,100,'%','有人的 HP 低於',1)}</span></div>`:rg('自己的 HP','hpg','hp')}${rg('自己的 SP','spg','spl')}${one('放完至少保留 SP','sp',95,'%')}${buf?'':rg('怪物的 HP','thg','thp')}</div>`;
- h+=`<div class="skg"><b>其他<small>0 = 不限</small></b>${buf?'':one('目標周圍 2 格至少還有','near',10,'隻')}${one('連殺數達到','cb',999,'')}${one('兩次之間至少隔','iv',600,'秒')}${buf?'':one('同一隻怪最多用','max',20,'次')}</div>`;
- return h+`<div class="crow">${auB('skC',p,'清除所有條件')}</div></div>`}
+ t.push(...r.st.filter(k=>!TM_ST.includes(k)).map(k=>SK_ST[k][0]),rgTxt(sk.heal?'有人 HP':'自己 HP',r.hpg,r.hp),rgTxt('SP',r.spg,r.spl),r.sp?`放完留 SP ${r.sp}%`:'',rgTxt('怪物 HP',r.thg,r.thp),r.near?`周圍 ${r.near} 隻以上`:'',r.bf?`有「${SK[r.bf].n}」時`:'',r.cb?`連殺 ${r.cb} 以上`:'',r.iv?`每 ${r.iv} 秒一次`:'',r.max?`每隻最多 ${r.max} 次`:'',tmTxt(r));
+ const o=t.filter(Boolean);return o.length?o.join('，而且'):sk.rev?'有隊友倒下時':sk.tauntS?'怪物盯上隊友時':sk.debuff?(sk.tauntD?'群體挑釁或補減益時':'怪物尚未有此減益時'):sk.heal?(S.set.skMode==='list'?'有人受傷時':'HP 低時自動判斷'):skBuff(sk)?'效果結束就補':'隨時都能放'}
+// ── 技能現在為什麼沒放（只在行動方針開著時每 0.4 秒算一次，和戰鬥共用同一套判斷） ──
+const SKW={};let skWT=0;
+// 把規則拆成一條一條，各自用 ruleOK 檢查，回傳第一條不符合的說明
+function ruleWhy(r,sk,lv,x,d,m,c){
+ const b=cleanSk({id:r.id}),P100=v=>R(v*100)+'%',tms=c.all.filter(y=>tmIs(r,x,y)),n=r.tw==='any'?'隊友':TM_W[r.tw],lo=f=>Math.min(...tms.map(f)),
+ T=[[['spg','spl'],()=>`SP ${P100(x.sp/d.maxsp)}，要${rgTxt('',r.spg,r.spl).trim()}`],[['sp'],()=>`放完會少於保留的 SP ${r.sp}%`],
+  [['hp','hpg'],()=>`${sk.heal?'隊伍最低 HP':'自己 HP'} ${P100(c.hf(sk.heal?c.low():x))}，要${rgTxt('',r.hpg,r.hp).trim()}`],[['cb'],()=>`連殺 ${comboN()}，要 ${r.cb} 以上`],[['iv'],()=>`間隔還沒到（每 ${r.iv} 秒一次）`],
+  [['tw','tl','tn'],()=>tms.length?`${n} HP ${P100(lo(c.hf))}，要${r.tn>1?` ${r.tn} 人`:''}低於 ${r.tl}%`:`隊伍裡沒有${n}`],[['tw','tg'],()=>tms.length?`${n} HP 最低 ${P100(lo(c.hf))}，要全都高於 ${r.tg}%`:`隊伍裡沒有${n}`],[['tw','ts'],()=>tms.length?`${n} SP ${P100(lo(c.sf))}，要低於 ${r.ts}%`:`隊伍裡沒有${n}`],
+  [['thp','thg'],()=>`怪物 HP ${P100(m.hp/m.max)}，要${rgTxt('',r.thg,r.thp).trim()}`],[['near'],()=>`目標周圍有 ${c.near()} 隻，要 ${r.near} 隻以上`],[['tk']],[['te']],[['el']],[['bf']],[['max'],()=>`這隻怪已經用滿 ${r.max} 次`]];
+ for(const k of r.st){const o={...b,tw:r.tw,st:[k]};if(!ruleOK(o,sk,lv,x,d,m,c))return'條件沒符合：'+skTxt(o)}
+ for(const[fs,f]of T){const o={...b};for(const k of fs)o[k]=r[k];if(!ruleOK(o,sk,lv,x,d,m,c))return f?f():'條件沒符合：'+skTxt(o)}
+ return''}
+// 回傳 [狀態, 說明]：ok 正在生效或馬上會放、w 還在等
+function skWhy(x,id){const sk=SK[id],ch=chOf(x),lv=ch.skills[id],s=setOf(x);if(!sk||!lv||!s)return['',''];
+ const list=s.skMode==='list'&&skCastable(sk),r=(list?s.skR.find(q=>q.id===id):s.skA[id])||cleanSk({id}),buf=skBuff(sk);if(!r.on||buf&&!s.autoBuff)return['',''];
+ if(x!==S&&!squad().includes(x))return['w','沒有出戰'];if(!alive(x))return['w','倒下了，等復活或歸隊'];
+ const d=der(ch),rx=rt(x);
+ if(buf){const t=sk.pbuff?S.pbuffs[id]&&S.pbuffs[id].t:x.buffs[id];if(t>0)return['ok',`生效中，還有 ${Math.ceil(t)} 秒`]}
+ if(inCity())return['w','在城裡不施放'];if(over())return['w',`負重超過 ${R(OVW*100)}%，放不出技能`];
+ if(rx.cast&&rx.cast.ac.id===id)return['ok','正在詠唱'];
+ const cost=spCost(x,sk,lv);if(rx.cd[id]>0)return['w',`冷卻中，還有 ${Math.ceil(rx.cd[id])} 秒`];if(x.sp<cost)return['w',`SP 不夠：要 ${cost}，現在 ${R(x.sp)}`];
+ if(sk.magic&&sk.aoe&&(rx.brkT||0)>S.gt)return['w','剛被打斷，暫時放不出範圍魔法'];
+ if(buf&&s.buffSp&&(x.sp-cost)/d.maxsp*100<s.buffSp)return['w',`要保留 SP ${s.buffSp}%`];
+ const D=new Map(allies().map(y=>[aid(y),der(chOf(y))])),m=A.ph==='fight'&&A.mon&&A.mon.hp>0?A.mon:null,c=skCtx(x,D,m),sets=skSets(r),no=sets.map(q=>ruleWhy(q,sk,lv,x,d,m,c)),yes=sets.filter((q,i)=>!no[i]),q0=yes[0];
+ if(!q0)return['w',no[0]+(no.length>1?`（另外 ${no.length-1} 種情況也還沒）`:'')];
+ if(buf)return m?s.buffIn||m.kind==='boss'||yes.some(skIn)||skHasSh(sk)?['ok','馬上施放']:['w','打完這場就補']:yes.every(skLim)?['w','等遇到魔物再判斷']:['ok','準備施放'];
+ if(sk.rev&&!downs().length)return['w','沒有隊友倒下'];
+ if(sk.heal&&!(sk.revAll&&downs().length)&&c.hf(c.low())>=1)return['w','沒有人受傷'];
+ if(!m)return['w','等遇到魔物'];
+ const ac=decide(x,ch,d,m,D);if(ac.id===id)return['ok','下一個就放'];
+ if(sk.heal)return['w',`最低 HP ${R(c.hf(c.low())*100)}%，還不用治療`];
+ if(sk.tauntS)return['w',living().length<2?'沒有隊友，不需要挑釁':'魔物已經盯著自己'];
+ if(sk.debuff)return['w',ac.id&&SK[ac.id]?`先放「${SK[ac.id].n}」`:'減益還在，或不需要牽制'];
+ if(!list&&!s.skOnly&&m.kind==='normal'&&!q0.sp&&!q0.spg&&x.sp-cost<d.maxsp*SP_KEEP)return['w',`打一般怪時保留 SP ${R(SP_KEEP*100)}%`];
+ return['w',ac.id&&SK[ac.id]?`${list?'排在前面的':'比較適合放'}「${SK[ac.id].n}」${list?'先放':''}`:ac.type==='wait'?'等技能可以放':'普攻比較划算']}
+const skWTxt=(x,id)=>{const[k,t]=skWhy(x,id),l=A.skT&&A.skT[aid(x)+id];return[k,t&&`${t}${k!=='ok'&&l!=null?`（上次 ${durTxt(Math.max(0,S.gt-l))}前）`:''}`]};
+function skWTick(){const n=performance.now();if(P!=='set'||!S||!A||S.mc||n-skWT<400)return;const L=document.querySelectorAll('#db .skw');if(!L.length)return;skWT=n;const x=mcView()||S;
+ for(const e of L){const id=e.dataset.sk,[k,t]=skWTxt(x,id);SKW[aid(x)+id]=[k,t];if(e.textContent!==t)e.textContent=t;e.className='skw '+k}}
+// ── 施放時機的編輯：只列出加了的條件，每一條是一句話；沒加的收在「＋ 加條件」裡 ──
+// g 分類、n 選單上的名字、on 有沒有設、set 加入時的預設值、clr 拿掉、row 這一條的句子、for 哪些技能能用（a 攻擊、b 增益、o 其他）
+let auAddP='';
+const CD_G={self:'自己',team:'隊友',mon:'怪物',pace:'節奏'};
+const cdNum=(f,mx,u,mn=1)=>(r,p,lab)=>auNum(p+'.'+f,r[f],mx,u,lab,mn);
+const cdTw=(r,p)=>auSelct(p+'.tw',!S.mc&&r.tw==='me'?'any':r.tw,Object.entries(TM_W).filter(([k])=>k!=='me'||S.mc),'看哪些隊友');
+const cdChip=(p,f,k,t,on)=>`<button type="button" class="chip" data-a="au" data-k="chip" data-m="${p}.${f}.${k}" aria-pressed="${!!on}">${t}</button>`;
+const cdSt=(k,g,n,t,f)=>({g,n,for:f,on:r=>r.st.includes(k),st:k,row:t});
+const CD={
+ hp:{g:'self',n:'HP 低於',heal:'有人 HP 低於',for:'abo',on:r=>r.hp<100,set:{hp:50,hpg:0},clr:{hp:100},row:(r,p,sk)=>`${sk.heal?'隊伍中有人的':'自己的'} HP 低於 ${cdNum('hp',99,'%')(r,p,'HP 低於')}`},
+ hpg:{g:'self',n:'HP 高於',for:'abo',no:sk=>sk.heal,on:r=>r.hpg>0,set:{hpg:50,hp:100},clr:{hpg:0},row:(r,p)=>`自己的 HP 高於 ${cdNum('hpg',99,'%')(r,p,'HP 高於')}`},
+ spg:{g:'self',n:'SP 高於',for:'abo',on:r=>r.spg>0,set:{spg:50,spl:100},clr:{spg:0},row:(r,p)=>`自己的 SP 高於 ${cdNum('spg',99,'%')(r,p,'SP 高於')}`},
+ spl:{g:'self',n:'SP 低於',for:'abo',on:r=>r.spl<100,set:{spl:50,spg:0},clr:{spl:100},row:(r,p)=>`自己的 SP 低於 ${cdNum('spl',99,'%')(r,p,'SP 低於')}`},
+ sp:{g:'self',n:'放完要留 SP',for:'abo',on:r=>r.sp>0,set:{sp:20},clr:{sp:0},row:(r,p)=>`放完至少還有 SP ${cdNum('sp',95,'%')(r,p,'放完保留 SP')}`},
+ bf:{g:'self',n:'有某個增益',for:'ao',no:()=>!cdBf().length,on:r=>!!r.bf,set:()=>({bf:cdBf()[0]}),clr:{bf:''},row:(r,p)=>`自己身上有 ${auSelct(p+'.bf',r.bf,[...new Set([r.bf,...cdBf()])].map(id=>[id,SK[id].n]),'自己的增益')}`},
+ so:cdSt('so','self','單獨冒險','單獨冒險，沒有隊友','abo'),gp:cdSt('gp','self','有隊友','隊伍裡有其他人','abo'),
+ tl:{g:'team',n:'HP 低於',for:'abo',on:r=>r.tl<100,set:{tl:50,tn:1,tg:0},clr:{tl:100,tn:1},row:(r,p,sk)=>`${cdTw(r,p)} 的 HP 低於 ${cdNum('tl',99,'%')(r,p,'隊友 HP 低於')}，至少 ${cdNum('tn',5,'人')(r,p,'至少幾個人')}${sk.heal&&!sk.all?'<small class="sub">會補這位隊友，自己受傷時不算</small>':''}`},
+ tg:{g:'team',n:'HP 全都高於',for:'abo',on:r=>r.tg>0,set:{tg:60,tl:100},clr:{tg:0},row:(r,p)=>`${cdTw(r,p)} 的 HP 全都高於 ${cdNum('tg',99,'%')(r,p,'隊友 HP 高於')}`},
+ ts:{g:'team',n:'SP 低於',for:'abo',on:r=>r.ts<100,set:{ts:40},clr:{ts:100},row:(r,p)=>`${cdTw(r,p)} 的 SP 低於 ${cdNum('ts',99,'%')(r,p,'隊友 SP 低於')}`},
+ td:cdSt('td','team','有人倒下',(r,p)=>`${cdTw(r,p)} 有人倒下`,'abo'),tu:cdSt('tu','team','沒有人倒下',(r,p)=>`${cdTw(r,p)} 都還站著`,'abo'),
+ ta:cdSt('ta','team','有異常狀態',(r,p)=>`${cdTw(r,p)} 有人中毒、緩速、破甲、虛弱或詛咒`,'abo'),sh:cdSt('sh','team','沒有護盾',(r,p)=>`${cdTw(r,p)} 有人身上沒有護盾`,'abo'),
+ tk:{g:'mon',n:'怪物種類',for:'abo',on:r=>r.tk!=='nveb',set:{tk:'eb'},clr:{tk:'nveb'},row:(r,p)=>`對象是 <span class="skch">${Object.entries(SK_K).map(([k,t])=>cdChip(p,'tk',k,t,r.tk.includes(k))).join('')}</span>`},
+ te:{g:'mon',n:'怪物屬性',for:'a',on:r=>!!r.te,set:{te:'火'},clr:{te:''},row:(r,p)=>`怪物屬性是 <span class="skch">${[...ELS,'無'].map(e=>cdChip(p,'te',e,e,r.te.includes(e))).join('')}</span>`},
+ el:{g:'mon',n:'屬性剋制',for:'a',on:r=>r.el>0,set:{el:1},clr:{el:0},row:(r,p)=>`<span class="skch">${cdChip(p,'el',1,'怪物不抗這個屬性',r.el===1)}${cdChip(p,'el',2,'剛好剋制怪物',r.el===2)}</span>`},
+ thp:{g:'mon',n:'HP 低於',for:'ao',on:r=>r.thp<100,set:{thp:30,thg:0},clr:{thp:100},row:(r,p)=>`怪物的 HP 低於 ${cdNum('thp',99,'%')(r,p,'怪物 HP 低於')}`},
+ thg:{g:'mon',n:'HP 高於',for:'ao',on:r=>r.thg>0,set:{thg:50,thp:100},clr:{thg:0},row:(r,p)=>`怪物的 HP 高於 ${cdNum('thg',99,'%')(r,p,'怪物 HP 高於')}`},
+ near:{g:'mon',n:'周圍怪物數量',for:'ao',on:r=>r.near>0,set:{near:2},clr:{near:0},row:(r,p)=>`目標身邊至少還有 ${cdNum('near',10,'隻')(r,p,'周圍幾隻')}`},
+ op:cdSt('op','mon','剛開戰','剛開戰，還沒有人打到牠','a'),nd:cdSt('nd','mon','還沒被削弱','怪物身上沒有削弱效果','a'),dd:cdSt('dd','mon','已被削弱','怪物身上有削弱效果','a'),
+ nr:cdSt('nr','mon','貼身','怪物就在身邊（1 格內）','ao'),fr:cdSt('fr','mon','還沒貼身','怪物還在 2 格以外','a'),
+ ch:cdSt('ch','mon','正在蓄力','菁英怪正準備重擊','ao'),rg:cdSt('rg','mon','首領狂怒','首領 HP 剩三成以下','ao'),ag:cdSt('ag','mon','盯上隊友','怪物正在打別人','a'),
+ iv:{g:'pace',n:'每隔幾秒',for:'abo',on:r=>r.iv>0,set:{iv:10},clr:{iv:0},row:(r,p)=>`距離上次施放超過 ${cdNum('iv',600,'秒')(r,p,'間隔秒數')}`},
+ max:{g:'pace',n:'每隻怪幾次',for:'ao',on:r=>r.max>0,set:{max:1},clr:{max:0},row:(r,p)=>`同一隻怪最多放 ${cdNum('max',20,'次')(r,p,'最多幾次')}`},
+ cb:{g:'pace',n:'連殺數',for:'abo',on:r=>r.cb>0,set:{cb:20},clr:{cb:0},row:(r,p)=>`連殺達到 ${cdNum('cb',999,'')(r,p,'連殺數')}`}};
+const cdBf=()=>Object.keys(S.skills).filter(id=>SK[id]&&S.skills[id]>0&&skBuff(SK[id])&&skOK(SK[id],S));
+const cdOK=(k,sk)=>CD[k].for.includes(isAtk(sk)?'a':skBuff(sk)?'b':'o')&&!(CD[k].no&&CD[k].no(sk));
+function cdAdd(q,k){const c=CD[k];if(!c)return;if(c.st)q.st=[...q.st.filter(x=>x!==c.st&&x!==SK_OPP[c.st]),c.st];else Object.assign(q,typeof c.set==='function'?c.set():c.set)}
+function cdDel(q,k){const c=CD[k];if(!c)return;if(c.st)q.st=q.st.filter(x=>x!==c.st);else Object.assign(q,c.clr)}
+function skEd(p,r){const sk=SK[r.id],L=[r,...(r.or||[])],many=L.length>1,PR=Object.entries(SK_PRE).filter(([k])=>skPreOK(k,sk));
+ const pres=pp=>PR.length?`<div class="skq"><small>常用</small>${PR.map(([k,[t]])=>`<button type="button" class="chip pre" data-a="au" data-k="skP" data-m="${pp}.${k}">${t}</button>`).join('')}</div>`:'';
+ const menu=(pp,q)=>`<div class="skm">${Object.entries(CD_G).map(([g,t])=>{const ks=Object.keys(CD).filter(k=>CD[k].g===g&&cdOK(k,sk)&&!CD[k].on(q));return ks.length?`<div class="skq"><small>${t}</small>${ks.map(k=>`<button type="button" class="chip" data-a="au" data-k="cAdd" data-m="${pp}.${k}">${sk.heal&&CD[k].heal||CD[k].n}</button>`).join('')}</div>`:''}).join('')}</div>`;
+ const box=(q,i)=>{const pp=i?`${p}.or.${i-1}`:p,on=Object.keys(CD).filter(k=>CD[k].on(q)),op=auAddP===pp;
+  return`${i?'<div class="skor"><span>或是</span></div>':''}<div class="skx">${many?`<div class="skxh"><b>情況 ${i+1}</b>${auB('orDel',`${p}.${i}`,'刪除',false,'btn sm',`刪除情況 ${i+1}`)}</div>`:''}
+   ${on.length?on.map((k,j)=>`<div class="skc">${auB('cDel',pp+'.'+k,'✕',false,'btn sm sb','拿掉這個條件')}<i>${j?'而且':'當'}</i><span>${typeof CD[k].row==='function'?CD[k].row(q,pp,sk):CD[k].row}</span></div>`).join(''):`<p class="sub">${many&&L.some(o=>!skEmpty(o))?'還沒加條件，這種情況先不算。':`還沒加條件，現在是：${skTxt1(cleanSk1({id:r.id}))}。`}</p>${pres(pp)}`}
+   <div class="crow">${auB('cMenu',pp,op?'收起':'＋ 加條件',false,op?'btn sm':'btn sm pri')}</div>${op?(on.length?pres(pp):'')+menu(pp,q):''}</div>`};
+ return`<div class="ske">${L.map(box).join('')}<div class="crow">${L.length<=SK_OR&&!L.some(skEmpty)?auB('orAdd',p,'＋ 另一種情況也要放'):''}${many||!skEmpty(r)?auB('skC',p,'全部清除'):''}</div>${skBuff(sk)?'<p class="sub">看隊友、怪物種類或自己的 HP 低於多少時，會在戰鬥中判斷；其他的在找怪時就先補好。</p>':''}</div>`}
+// 技能說明拆成「做什麼」和 SP、詠唱這些數字
+function skPart(sk,lv){const t=[`SP ${skSP(sk,lv)}`],c=castOf(sk,lv),b=skBuff(sk);if(b)t.push(`維持 ${bDur(sk,lv)} 秒`);if(!b&&c)t.push(`詠唱 ${c.toFixed(1)} 秒`);if(sk.cd)t.push(`冷卻 ${sk.cd} 秒`);if(isAtk(sk))t.push(`射程 ${sk.range} 格`);
+ let w=skInfo(sk,lv);for(const x of[b?`・${bDur(sk,lv)} 秒・SP ${skSP(sk,lv)}`:`・SP ${skSP(sk,lv)}`,c&&!b?`・詠唱 ${c.toFixed(1)} 秒`:'',sk.cd?`・冷卻 ${sk.cd} 秒`:'',isAtk(sk)?`・射程 ${sk.range}`:'','・單體傷害'])if(x)w=w.replace(x,'');
+ if(b&&!sk.pbuff)w='自己：'+w;return[w.replace(/・/g,'；').replace(/^；/,''),t]}
+const skDesc=(sk,lv)=>{const[w,t]=skPart(sk,lv);return`<small class="skd">${w}</small><small class="sktg">${t.map(x=>`<i>${x}</i>`).join('')}</small>`};
 function skCard(id,p,r,i,n){const sk=SK[id],lv=S.skills[id]||0,op=auSel==='sk:'+id,list=i!=null,off=!r.on||!lv;
- return`<div class="aur${off?' off':''}" id="rule-${id}"><div class="auh">${list?`<b class="aun">${i+1}</b>`:''}${skIcon(id,34)}<div class="g"><b>${sk.n}</b> ${typePill(sk)}<small class="aut">${lv?(r.on?skTxt(r):'不使用'):'還沒學會'}</small></div>
+ return`<div class="aur${off?' off':''}" id="rule-${id}"><div class="auh">${list?`<b class="aun">${i+1}</b>`:''}${skIcon(id,34)}<div class="g"><b>${sk.n}</b> ${typePill(sk)}${areaPill(sk)} <small class="skl">Lv ${lv}</small>${skDesc(sk,lv||1)}<small class="aut"><b>什麼時候放</b>${lv?(r.on?skTxt(r):'不使用'):'還沒學會'}</small>${lv&&r.on&&!sk.esc?(w=>`<small class="skw ${w[0]}" data-sk="${id}">${w[1]}</small>`)(SKW[(S.mc?S.id:'me')+id]||['','']):''}</div>
   <label class="sw"><input type="checkbox" id="au-${p}.on" data-au="${p}.on" ${r.on?'checked':''} aria-label="使用${sk.n}"><span></span></label></div>
-  ${sk.esc?'':`<div class="crow">${auB('sel','sk:'+id,op?'收起':'設定條件')}${list?auMove('skR',i,n):''}</div>`}${op&&!sk.esc?skEd(p,r):''}</div>`}
+  ${sk.esc?'':`<div class="crow">${auB('sel','sk:'+id,op?'收起':'改施放時機')}${list?auMove('skR',i,n):''}</div>`}${op&&!sk.esc?skEd(p,r):''}</div>`}
+// ── 把技能設定複製給同職業的隊友（只複製對方也學會的技能） ──
+let skCpArm='';
+const skCpTo=x=>[S,...S.mcs].filter(y=>y!==x&&y.cls===x.cls),skCpN=(a,b)=>Object.keys(a.skills).filter(id=>SK[id]&&!SK[id].pas&&a.skills[id]>0&&b.skills[id]>0);
+function skCopy(a,b){const ids=skCpN(a,b),s=a.set,t={...b.set,skA:{...b.set.skA}},cl=o=>JSON.parse(JSON.stringify(o));if(a.cls!==b.cls||!ids.length)return 0;
+ for(const k of['skMode','skOnly','autoBuff','buffIn','buffSp'])t[k]=s[k];for(const id of ids)if(s.skA[id])t.skA[id]=cl(s.skA[id]);else delete t.skA[id];
+ t.skR=cl(s.skR.filter(r=>ids.includes(r.id)));b.set=cleanSet(t);b.curP=null;log('sys',`把${a.name}的技能設定複製給了${b.name}（${ids.length} 個技能）。`);return ids.length}
+function skCpHTML(){const x=whoC()||S,L=skCpTo(x);if(setTab!=='combat'||!S.mcs.length)return'';
+ return`<section class="scard wide"><h3><span aria-hidden="true">⇉</span>把${esc(x.name)}的技能設定複製給別人</h3>${L.length?`<p class="sub">施放時機、順序和增益的設定都會複製，會蓋掉對方原本的；對方沒學會的技能會跳過。</p><div class="crow">${L.map(y=>{const id=aid(y),n=skCpN(x,y).length,ar=skCpArm===aid(x)+'>'+id;return B('skcp',ar?`確定蓋掉${esc(y.name)}的設定？`:`${esc(y.name)}（${n} 個技能）`,`data-k="${id}"`,!n,ar?'btn hot':'btn sm')}).join('')}</div>`:`<p class="sub">只能複製給同職業的人，隊伍裡沒有其他${CLS[x.cls].n}。</p>`}</section>`}
 function auSkillHTML(ck){const s=S.set,on=s.skMode==='list',my=Object.keys(SK).filter(id=>S.skills[id]>0&&!SK[id].pas&&skOK(SK[id],S)),cs=my.filter(id=>skCastable(SK[id])),bs=my.filter(id=>skBuff(SK[id])),es=my.filter(id=>SK[id].esc),miss=cs.filter(id=>!s.skR.some(r=>r.id===id));
  const A_=id=>skCard(id,'skA.'+id,s.skA[id]||cleanSk({id}));
  let h=`<section class="scard wide"><h3><span aria-hidden="true">✦</span>攻擊與治療</h3>${auSeg2('skMode',s.skMode,[['auto','智慧判斷'],['list','照我的順序']])}
-  <p class="sub">${on?'由上往下檢查，第一個條件全部符合的技能就會施放；都不符合就'+(s.skOnly?'等到有技能可以放':'普通攻擊')+'。治療、復活、挑釁也照這份清單，記得放在前面。':'在符合條件的技能裡，自動挑每秒傷害最高的；HP 低時優先治療。關掉開關的技能不會施放。'}</p>`;
+  <p class="sub">${on?'從第 1 招往下看，輪到第一個「時機到了」的技能就放；都還沒到就'+(s.skOnly?'等':'普通攻擊')+'。治療、復活、挑釁記得排在前面。':'不用排順序：時機到了的技能裡，自動挑傷害最高的放，有人 HP 低時先治療。不想用的技能把開關關掉。'}</p>`;
  h+=ck('skOnly','只用技能攻擊，不普通攻擊','SP 不夠或技能冷卻中就等，不會補普攻；SP 不夠放一次技能時會先坐下休息再找怪。沒有任何技能能對這隻怪使用，或 SP 用完卻還被魔物圍著時，才會普攻，避免卡住')+(s.skOnly&&!skAtkRules().length?'<p class="warnt">▲ 現在沒有開啟中的攻擊技能，所以還是會普攻。</p>':'');
  if(on)h+=s.skR.map((r,i)=>skCard(r.id,'skR.'+i,r,i,s.skR.length)).join('')
    +(s.skR.length?'':'<p class="sub">清單是空的，現在只會普通攻擊。</p>')
-   +(miss.length?`<div class="rhd">還沒排進清單的技能<small>不加進來就不會施放</small></div><div class="crow">${miss.map(id=>auB('skAdd',id,`＋ ${SK[id].n}`)).join('')}</div>`:'')
+   +(miss.length?`<div class="rhd">還沒排進清單的技能<small>不加進來就不會施放</small></div>${miss.map(id=>`<div class="aur"><div class="auh">${skIcon(id,34)}<div class="g"><b>${SK[id].n}</b> ${typePill(SK[id])}${areaPill(SK[id])}${skDesc(SK[id],S.skills[id])}</div>${auB('skAdd',id,'＋ 加入',false,'btn sm',`把${SK[id].n}加入清單`)}</div></div>`).join('')}`:'')
    +`<div class="crow">${auB('skGen','','依目前學會的技能重新產生')}</div>`;
  else h+=cs.map(A_).join('')||'<p class="sub">還沒有學會攻擊或治療技能。</p>';
  h+=`</section><section class="scard wide"><h3><span aria-hidden="true">◈</span>增益技能</h3>${ck('autoBuff','自動施放增益技能','總開關；關掉後下面的增益都不會施放')}${ck('buffIn','戰鬥中也補自己的增益','打首領或久戰時效果不會斷')}<div class="srow"><label for="au-buffSp">放完增益至少保留 SP<small>所有增益共用；SP 不夠時先不補</small></label>${auNum('buffSp',s.buffSp,95,'%','保留 SP')}</div>${bs.length?bs.map(A_).join(''):'<p class="sub">還沒有學會增益技能。</p>'}</section>`;
@@ -515,7 +624,7 @@ function auSum(){const s=S.set,t=[`連殺氣勢「${MOM[momK()].n}」`,s.skMode=
 // 依「skR.0.sp」這種路徑寫入，寫完一律重新清理整份設定
 function auSet(path,v){const ks=path.split('.');if(ks[0]==='prof'){const p=S.prof[+ks[1]];if(p&&ks[2]==='n')p.n=String(v).trim().slice(0,12)||`設定檔 ${+ks[1]+1}`;return}
  if(ks[0]==='skA')auRule(ks[0]+'.'+ks[1]);let o=S.set;for(let i=0;i<ks.length-1;i++){if(!own1(o,ks[i])||typeof o[ks[i]]!=='object')return;o=o[ks[i]]}const last=ks[ks.length-1];
- if(ks[0]==='skR'||ks[0]==='skA'){const L={hp:'hpg',spl:'spg',thp:'thg'},G={hpg:'hp',spg:'spl',thg:'thp'};if(L[last]&&+v<=o[L[last]])o[L[last]]=0;if(G[last]&&+v>=o[G[last]])o[G[last]]=100}   // 高於和低於互相矛盾時，放掉另一邊
+ if(ks[0]==='skR'||ks[0]==='skA'){const L={hp:'hpg',spl:'spg',thp:'thg',tl:'tg'},G={hpg:'hp',spg:'spl',thg:'thp',tg:'tl'};if(L[last]&&+v<=o[L[last]])o[L[last]]=0;if(G[last]&&+v>=o[G[last]])o[G[last]]=100}   // 高於和低於互相矛盾時，放掉另一邊
  if(ks[0]==='mac'){if(last==='t'){if(ks[2]==='c'){const D={lv:S.blv+5,jlv:S.jlv+5,mapT:120,zeny:1000000,dead:2,exph:100,pot:5,wt:80,item:50,inmap:S.hunt,hour:0};o.v=D[v]??0;delete o.w}else o.v=null}
   else if(v!==''&&!isNaN(+v))v=+v}
  if(ks[0]==='sup'&&last==='lo'&&+v>o.to)o.to=v; // 回城門檻調得比補貨量高時，補貨量跟著調高
@@ -525,13 +634,17 @@ function auAct(k,m){m=m==null||Number.isNaN(m)?'':String(m);const s=S.set,at=()=
  switch(k){
  case'tab':setTab=m;auSel=null;return;
  case'profTog':auProfOpen=!auProfOpen;return;
- case'sel':auSel=auSel===m?null:m;return;
+ case'sel':auSel=auSel===m?null:m;auAddP='';return;
  case'set':{const[p,v]=m.split('=');if(p==='skMode'&&v==='list'&&!s.skR.length)s.skR=auSkGen();if(p==='agStat'&&v==='list'&&!s.agSt.length)s.agSt=statPlan(S.cls,S.route,S.adv).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3).map((k,i)=>({k,v:[80,60,40][i]}));if(p==='agSkill'&&v==='list'&&!s.agSk.length)s.agSk=[...(S.adv?skList('route'):[]),...skList('base')].slice(0,3).map(id=>({id,v:10}));auSet(p,v);return}
  case'up':case'dn':{const[a,i]=at(),j=k==='up'?i-1:i+1;if(a&&a[i]&&a[j]){[a[i],a[j]]=[a[j],a[i]];auSel=null}break}
  case'del':{const[a,i]=at();if(a){a.splice(i,1);auSel=null}break}
- case'chip':{const[a,b,f,c]=m.split('.'),q=auRule(a+'.'+b);if(!q)return;if(f==='st'){q.st=q.st.includes(c)?q.st.filter(x=>x!==c):[...q.st.filter(x=>x!==SK_OPP[c]),c]}else if(f==='tk'){const v=q.tk.includes(c)?q.tk.replace(c,''):q.tk+c;if(v)q.tk=v}else if(f==='te')q.te=q.te.includes(c)?q.te.replace(c,''):q.te+c;else if(f==='el')q.el=+c;break}
- case'skP':{const[a,b,f]=m.split('.'),q=auRule(a+'.'+b);if(q&&own1(SK_PRE,f))Object.assign(q,JSON.parse(JSON.stringify(SK_PRE[f][1])));break}
- case'skC':{const[a,b]=m.split('.'),q=auRule(a+'.'+b);if(q)Object.assign(q,cleanSk({id:q.id,on:q.on}));break}
+ case'chip':{const w=m.split('.'),c=w.pop(),f=w.pop(),q=auRule(w.join('.'));if(!q)return;if(f==='tk'){const v=q.tk.includes(c)?q.tk.replace(c,''):q.tk+c;if(v)q.tk=v}else if(f==='te')q.te=q.te.includes(c)?q.te.replace(c,''):q.te+c;else if(f==='el')q.el=+c;break}
+ case'cMenu':auAddP=auAddP===m?'':m;return;
+ case'cAdd':case'cDel':{const w=m.split('.'),c=w.pop(),q=auRule(w.join('.'));if(!q||!own1(CD,c))return;(k==='cAdd'?cdAdd:cdDel)(q,c);auAddP='';break}
+ case'orAdd':{const q=auRule(m);if(!q||(q.or||[]).length>=SK_OR)return;(q.or=q.or||[]).push(cleanSk1({id:q.id}));auAddP=`${m}.or.${q.or.length-1}`;break}
+ case'orDel':{const w=m.split('.'),i=+w.pop(),q=auRule(w.join('.'));if(!q||!q.or)return;const L=[q,...q.or].map(o=>({...o,or:undefined}));L.splice(i,1);Object.assign(q,cleanSk1({...L[0],id:q.id,on:q.on}),{or:L.slice(1)});auAddP='';break}
+ case'skP':{const w=m.split('.'),f=w.pop(),q=auRule(w.join('.'));if(q&&own1(SK_PRE,f))Object.assign(q,JSON.parse(JSON.stringify(SK_PRE[f][1])));auAddP='';break}
+ case'skC':{const q=auRule(m);if(q){delete q.or;Object.assign(q,cleanSk1({id:q.id,on:q.on}))}auAddP='';break}
  case'skAdd':if(own1(SK,m)&&!s.skR.some(r=>r.id===m))s.skR.push(cleanSk(s.skA[m]?{...s.skA[m],on:true}:{id:m,sp:30}));break;
  case'skGen':s.skR=auSkGen();auSel=null;break;
  case'supAdd':{const e=$('supSel'),id=e&&e.value;if(supOK(id)&&!s.sup.some(r=>r.k===id)){const[lo,to]=SUP_NEW[id]||[1,3];s.sup.push({k:id,back:true,lo,to})}break}

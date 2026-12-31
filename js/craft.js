@@ -12,13 +12,14 @@ Object.assign(ITEMS,{
  hammer:{n:'精工之錘',t:'craft',price:2500,w:2},lhammer:{n:'傳說之錘',t:'craft',price:30000,w:2},
  lordheart:{n:'霸主之心',t:'craft',price:3000,w:.5},
  u_triad:{n:'三域王冠徽章',t:'eq',uniq:1,slot:'acc',b:{str:6,agi:6,vit:6,int:6,dex:6,luk:6},fx:{dmg:.12,eliteDmg:.12,resAll:.08,drop:.1,exp:.1},lv:60,price:150000,w:3}});
-const CRAFT_D={lordheart:'首領的心臟，還帶著餘溫。武器和防具 +10 以後的強化要用，等級越高的首領越常留下（Lv 70 以上必掉）',powder:'在鍛造坊重新洗出裝備的隨機詞條（品質不變，可以鎖定想留的詞條）；分解裝備就能取得',guard:'強化失敗時自動消耗一張，強化等級不會下降',hammer:'在鍛造坊把裝備的品質提升一階（一般→優良→精工→極品）',lhammer:'在鍛造坊把極品裝備升為傳說（成功率 30%）。試煉塔第 50 層起每 10 層首次通過，以及每次轉生時取得，也可以在這裡用大量材料或三區王印打造'};
+const CRAFT_D={lordheart:'首領的心臟，還帶著餘溫。武器和防具 +10 以後的強化要用，等級越高的首領越常留下（Lv 70 以上必掉）；也可以在鍛造坊用大量淬火石熔煉',powder:'在鍛造坊重新洗出裝備的隨機詞條（品質不變，可以鎖定想留的詞條）；分解裝備就能取得',guard:'強化失敗時自動消耗一張，強化等級不會下降',hammer:'在鍛造坊把裝備的品質提升一階（一般→優良→精工→極品）',lhammer:'在鍛造坊把極品裝備升為傳說（成功率 30%）。試煉塔第 50 層起每 10 層首次通過，以及每次轉生時取得，也可以在這裡用大量材料或三區王印打造'};
 // 道具配方：材料 m、銀鐘幣 z（rk 為選填配方鍵，支援同一物品有多套配方；qty 為單次產量；tag 為王印兌換標籤）
 const RECIPES=[
  {id:'en_fire',m:{core:3,ash:3},z:2000},{id:'en_water',m:{goo:10,fang:3},z:2000},{id:'en_wind',m:{wing:8,twig:4},z:2000},{id:'en_earth',m:{ore:8,shell:6},z:2000},
  {id:'en_holy',m:{dust:6,coin:2},z:5000},{id:'en_dark',m:{shard:6,coin:2},z:5000},
  {id:'powder',m:{cap:8,fur:8,moss:4},z:300},{id:'guard',m:{twig:5,moss:5,coin:2},z:3000},{id:'hammer',m:{ore:10,core:3,coin:2},z:5000},
  {id:'lhammer',m:{coin:40,stone:100,cr_holy:20,cr_dark:20},z:10000000},
+ {id:'lordheart',m:{stone:300},z:500000,by:[1,10,50]},
  {rk:'seal_guard',id:'guard',tag:'王印兌換',m:{seal_r1:3},z:2000},
  {rk:'seal_powder',id:'powder',qty:10,tag:'王印兌換',m:{seal_r1:2},z:1000},
  {rk:'seal_exp',id:'sc_exp',tag:'王印兌換',m:{seal_r1:2,seal_r2:1},z:3000},
@@ -76,7 +77,7 @@ const salvTxt=(q,x)=>Object.entries({...SALV[q],...(x&&salvRef(x)?{stone:(SALV[q
 function salvGain(k,n){const q=qOf(k),o={};for(const m in SALV[q])o[m]=SALV[q][m]*n;const b=salvRef(k)*n;if(b)o.stone=(o.stone||0)+b;if(q===3)for(let i=0;i<n;i++)if(Math.random()<SALV_H)o.hammer=(o.hammer||0)+1;return o}
 // 分解一批 [[物品鍵, 數量]…]，產物直接存進倉庫（放不下就進行囊）
 function salvage(list,box=S.inv){const got={};let n=0;for(const[k,c0]of list){const c=Math.min(c0,box[k]||0);if(c<=0||!canSalv(k))continue;if(box===S.inv)addItem(k,-c);else if((box[k]-=c)<=0)delete box[k];led('salv',bid(k),c);n+=c;const o=salvGain(k,c);for(const m in o)got[m]=(got[m]||0)+o[m]}
- for(const m in got){if(S.stor[m]||storUsed()<STOR_CAP)S.stor[m]=(S.stor[m]||0)+got[m];else addItem(m,got[m])}
+ for(const m in got){if(S.stor[m]||storUsed()<storCap())S.stor[m]=(S.stor[m]||0)+got[m];else addItem(m,got[m])}
  if(n&&Q){Q.sv=(Q.sv||0)+n;const g=Q.svG||(Q.svG={});for(const m in got)g[m]=(g[m]||0)+got[m]}
  return{n,got}}
 const gotTxt=g=>Object.entries(g).map(([k,n])=>`${ITEMS[k].n} ×${n.toLocaleString()}`).join('、');
@@ -163,7 +164,7 @@ function refineOneHTML(s,k,ok){
  if(r>=REF_MAX)return`<p><span class="pill gd">已達最高 +${REF_MAX}</span></p>`;
  const rate=REF_RATE[r],st=refStone(r),hc=refCore(r),fee=refFee(IT(k).lv||1,r);
  return`<div class="row" style="border:0;padding:4px 0"><div class="g"><b>${nm(k)}</b> → <b>${nm(setRf(k,r+1))}</b><br><small>強化後：${eqDesc(setRf(k,r+1))}</small><br><small>成功率 ${R(rate*100)}%</small> <span class="rate"><i style="width:${rate*100}%"></i></span><br><small>花費：${matLk('stone')} ×${st}、${hc?`<span class="${own('lordheart')<hc?'warnt':''}">${matLk('lordheart')} ×${hc}</span>、`:''}${fee.toLocaleString()} 銀鐘幣</small></div>${B('refine',`強化至 +${r+1}`,`data-k="${s}"`,!ok||own('stone')<st||own('lordheart')<hc||S.zeny<fee,'btn pri')}</div>${(c=>c.n<2?'':`<div class="row ref4"><div class="g"><b>一次強化到 +${REF_SAFE}</b> <small>連續 ${c.n} 次，每次都一定成功</small><br><small>強化後：${eqDesc(setRf(k,REF_SAFE))}</small><br><small>共花費：<span class="${own('stone')<c.st?'warnt':''}">${matLk('stone')} ×${c.st}</span>、<span class="${S.zeny<c.z?'warnt':''}">${c.z.toLocaleString()} 銀鐘幣</span></small></div>${B('refine4',`一次到 +${REF_SAFE}`,`data-k="${s}"`,!ok||own('stone')<c.st||S.zeny<c.z,'btn pri')}</div>`)(ref4Cost(k))}
-  <label class="ck"><input type="checkbox" data-s="useGuard" ${(smGuard??S.set.useGuard)?'checked':''}> 失敗時自動使用 ${matLk('guard')} 不降級（持有 ${own('guard')} 張）</label>`;
+  <label class="ck"><input type="checkbox" data-s="useGuard" ${(smGuard??S.set.useGuard)?'checked':''}> 失敗時自動使用 ${matLk('guard')} 不降級（持有 ${own('guard')} 張）</label>${hc&&own('lordheart')<hc?`<p class="sub">${ITEMS.lordheart.n}不夠時，可以打首領取得，或到「製作與分解」用淬火石熔煉。</p>`:''}`;
 }
 
 function enchantOneHTML(s,k,ok){
@@ -226,7 +227,7 @@ function craftHTML(ok){
  const items=RECIPES.filter(r=>!smCraftOnly||canCraft(r)),eqShow=eqBase.filter(r=>!smCraftOnly||canCraft(r));
  const sealItems=items.filter(r=>r.tag),normItems=items.filter(r=>!r.tag);
  const rcpRow=r=>{const I=ITEMS[r.id],rk=r.rk||r.id,q=r.qty>1?` ×${r.qty}`:'',desc=r.eq?eqDesc(r.id):(I.en?`替裝備附上${I.en}屬性`:CRAFT_D[r.id]||itNote(r.id));
-  const btns=r.eq?B('craft','製作',`data-k="${rk}" data-n="1"`,!ok||!canCraft(r),'btn sm pri'):B('craft','做 1',`data-k="${rk}" data-n="1"`,!ok||!canCraft(r))+B('craft','做 5',`data-k="${rk}" data-n="5"`,!ok||!canCraft(r,5));
+  const btns=r.eq?B('craft','製作',`data-k="${rk}" data-n="1"`,!ok||!canCraft(r),'btn sm pri'):`<span class="mkb">${(r.by||[1,5]).map(n=>B('craft',`做 ${n}`,`data-k="${rk}" data-n="${n}"`,!ok||!canCraft(r,n))).join('')}</span>`;
   return`<div class="row">${itIcon(r.id)}<div class="g">${matLk(r.id,`<b>${I.uniq?'✦ ':''}${I.n}${q}</b>`)}${r.tag?` <span class="pill gd">${r.tag}</span>`:''} <small>（有 ${r.eq?mapDropCount(r.id,S.inv)+mapDropCount(r.id,S.stor):own(r.id)}）${desc}</small><br><small>${matTxt(r)}</small></div>${btns}</div>`};
  let h=`<div class="ifl">${[['all','全部'],['item','道具與王印'],['eq','裝備']].map(([k,t])=>`<button type="button" class="chip" data-a="smckind" data-k="${k}" aria-pressed="${smCraftKind===k}">${t}</button>`).join('')}<label class="ck" style="margin-left:auto"><input type="checkbox" data-a="smconly" ${smCraftOnly?'checked':''}> 只顯示材料足夠</label></div>`;
  if(smCraftKind==='eq'){

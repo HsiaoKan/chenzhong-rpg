@@ -62,7 +62,7 @@ const rebOK=()=>S.blv>=REB_LV&&S.adv&&(S.reb||0)<REB_MAX;
 const rebBusy=()=>!!(A&&(A.tw||A.ph==='fight'||A.ph==='dead'||(A.ph==='travel'&&A.tp)))||!!S.bbk;
 let rebArm=false;
 // 等級需求超過 1 的裝備收進倉庫（倉庫滿了就放行囊並自動鎖定，避免回城整理誤賣／誤拆）
-function rebGear(eq){for(const s in eq){const k=eq[s];if(!k||needLv(k)<=1)continue;if(storUsed()<STOR_CAP||S.stor[k])S.stor[k]=(S.stor[k]||0)+1;else{addItem(k);S.lock[k]=1}eq[s]=null}}
+function rebGear(eq){for(const s in eq){const k=eq[s];if(!k||needLv(k)<=1)continue;if(storUsed()<storCap()||S.stor[k])S.stor[k]=(S.stor[k]||0)+1;else{addItem(k);S.lock[k]=1}eq[s]=null}}
 function doRebirth(){if(!rebOK())return;
  if(A&&A.tw)towerEnd('轉生中斷挑戰');
  S.bbk=null;if(S.loadout)delete S.loadout['#bk'];S.curB=null;S.running=false;
