@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>晨鐘掛機錄</title>
-<meta name="claude:search" content="原創世界觀的單機文字冒險 RPG。玩家建立劍士、法師或弓手，二轉時選擇坦克、輸出或輔助派系，並可瀏覽各獵場的隊伍、申請加入（仿 RO 的隊伍招募），隊員會實際參戰、分擔仇恨、治療與增益；角色與隊友在程式生成的地圖上走動找怪（障礙物、傳送點、可收合的小地圖，暫停冒險時可點地圖移動），自動詠唱技能、用範圍技能一次掃倒成群怪物並累積連殺、撿取掉落；有菁英怪與定時重生的首領、裝備強化 +10、冒險手記視窗、行囊、市集、地圖「要打」清單和統計。世界分成晨鐘平原、潮鐘海岸、星冠高地三個地區，各有主城（晨鐘城、潮鐘港、星冠城）與在地特產，魔物有十二種體型，獵場面板有可點選的世界地圖；共二十七張獵場一路練到 Lv99，同一等級段有屬性不同的獵場可選；裝備有一般到傳說五級品質、隨機詞條、依裝備等級固定的卡片孔與火水風地聖暗六種屬性，每張獵場可設定裝備組，鍛造坊能用材料附魔、重鑄（可鎖定詞條）、升品、分解與製作裝備，強化最高 +15，還有屬性變種魔物、增益藥水與卷軸、轉生和無盡試煉塔，135 張魔物卡片分六個部位（含對體型、對屬性的條件型效果、首領名卡、同獵場卡片組合與重複卡兌換），收集首領套裝，魔物圖鑑累積永久加成。進度存在瀏覽器，離開遊戲最多補算 24 小時的離線收益，回來時列出稀有物、經驗與銀鐘幣；網址加 ?sim 可開數值模擬器、加 ?check 可檢查資料。可自由配點玩攻速（上限 193）、爆擊、閃避、坦打等流派，能重置屬性技能並存 3 套流派方案。行動方針可自訂技能順序、找怪方式、脫身（HP 過低或下一擊會倒下時，用旅人聖牌或法師技能「餘音」離開）、自動成長與「當……就……」掛機規則，並用代碼分享設定。">
+<meta name="claude:search" content="原創世界觀的單機文字冒險 RPG。玩家建立劍士、法師或弓手，二轉時選擇坦克、輸出或輔助派系，並可瀏覽各獵場的隊伍、申請加入（仿 RO 的隊伍招募），隊員會實際參戰、分擔仇恨、治療與增益；角色與隊友在程式生成的地圖上走動找怪（障礙物、傳送點、可收合的小地圖，暫停冒險時可點地圖移動），自動詠唱技能、用範圍技能一次掃倒成群怪物並累積連殺、撿取掉落；有菁英怪與定時重生的首領、裝備強化 +10、冒險手記視窗、行囊、市集、地圖「要打」清單和統計。世界分成晨鐘平原、潮鐘海岸、星冠高地三個地區，各有主城（晨鐘城、潮鐘港、星冠城）與在地特產，魔物有十二種體型，獵場面板有可點選的世界地圖；共二十七張獵場一路練到 Lv99，同一等級段有屬性不同的獵場可選；裝備有一般到傳說五級品質、隨機詞條、依裝備等級固定的卡片孔與火水風地聖暗六種屬性，每張獵場可設定裝備組，鍛造坊能用材料附魔、重鑄（可鎖定詞條）、升品、分解與製作裝備，強化最高 +15，還有屬性變種魔物、增益藥水與卷軸、轉生和無盡試煉塔，135 張魔物卡片分六個部位（含對體型、對屬性的條件型效果、首領名卡、同獵場卡片組合與重複卡兌換），收集首領套裝，魔物圖鑑累積永久加成。進度存在瀏覽器，離開遊戲最多補算 24 小時的離線收益，回來時列出稀有物、經驗與銀鐘幣；網址加 ?sim 可開數值模擬器、加 ?check 可檢查資料。可自由配點玩攻速（上限 193）、爆擊、閃避、坦打等流派，能重置屬性技能並存 3 套配點方案。行動方針可自訂技能順序、找怪方式、脫身（HP 過低或下一擊會倒下時，用旅人聖牌或法師技能「餘音」離開）、自動成長與「當……就……」掛機規則，並用代碼分享設定。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700&display=swap">
 <style>
@@ -759,7 +759,7 @@ header.top nav.menu :is(button,a){display:inline-flex;align-items:center;gap:5px
 .cc{border:2px solid var(--line);border-radius:12px;padding:10px;display:flex;gap:10px;align-items:center;cursor:pointer}
 .cc:has(input:checked){border-color:var(--acc);background:light-dark(#fff4ef,#2a1a14)}
 .cc input{position:absolute;opacity:0}
-.cc>span:first-of-type .pose{width:56px}.rc .pic .pose{width:96px}
+.cc>span:first-of-type .pose{width:56px}.rcfig .pose{height:320px;width:auto;max-width:100%;object-fit:contain;object-position:50% 100%}
 .gsel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.gsel .cc{justify-content:center;padding:8px;font-weight:600}
 .cc>span:first-of-type{flex:none;width:56px}.cc>span:first-of-type svg{width:56px;height:74px;display:block}
 .cc b{font-family:var(--font-serif);font-size:20px;display:block}
@@ -768,7 +768,7 @@ header.top nav.menu :is(button,a){display:inline-flex;align-items:center;gap:5px
 .rc.on{border:2px solid var(--acc)}
 .rc h4{margin:0;font-family:var(--font-serif);font-size:19px;display:flex;align-items:center;gap:6px}
 .rc ul{margin:0;padding-left:18px;font-size:14px;color:var(--mut)}
-.rc .pic{display:flex;justify-content:center}
+.rcfig{height:320px;display:flex;justify-content:center;align-items:flex-end;overflow:hidden}.rcfig svg{height:280px;width:auto}
 .rc .btn{margin-top:auto}
 .cc small{color:var(--mut);font-size:14px}
 .nm{width:100%;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:0 12px}
@@ -834,42 +834,42 @@ header.top nav.menu :is(button,a){display:inline-flex;align-items:center;gap:5px
   </form>
 </div></div>
 
-<script src="js/data.js?v=1.17.0"></script>
-<script src="js/world.js?v=1.17.0"></script>
+<script src="js/data.js?v=1.17.1"></script>
+<script src="js/world.js?v=1.17.1"></script>
 <!-- 地區檔：補充包在這裡往下加 -->
-<script src="js/region1.js?v=1.17.0"></script>
-<script src="js/region2.js?v=1.17.0"></script>
-<script src="js/region3.js?v=1.17.0"></script>
-<script src="js/sprites.js?v=1.17.0"></script>
-<script src="js/looks.js?v=1.17.0"></script>
-<script src="js/gear.js?v=1.17.0"></script>
-<script src="js/craft.js?v=1.17.0"></script>
-<script src="js/endgame.js?v=1.17.0"></script>
-<script src="js/party.js?v=1.17.0"></script>
-<script src="js/merc.js?v=1.17.0"></script>
-<script src="js/pack.js?v=1.17.0"></script>
-<script src="js/build.js?v=1.17.0"></script>
-<script src="js/auto.js?v=1.17.0"></script>
-<script src="js/core.js?v=1.17.0"></script>
-<script src="js/offline.js?v=1.17.0"></script>
-<script src="js/dispatch.js?v=1.17.0"></script>
-<script src="js/setgoal.js?v=1.17.0"></script>
-<script src="js/state.js?v=1.17.0"></script>
-<script src="js/view.js?v=1.17.0"></script>
-<script src="js/hunt.js?v=1.17.0"></script>
-<script src="js/sim.js?v=1.17.0"></script>
-<script src="js/check.js?v=1.17.0"></script>
-<script src="js/mercui.js?v=1.17.0"></script>
-<script src="js/cmp.js?v=1.17.0"></script>
-<script src="js/cards.js?v=1.17.0"></script>
-<script src="js/worldmap.js?v=1.17.0"></script>
-<script src="js/smithfx.js?v=1.17.0"></script>
-<script src="js/dropfx.js?v=1.17.0"></script>
-<script src="js/npc.js?v=1.17.0"></script>
-<script src="js/bigfx.js?v=1.17.0"></script>
-<script src="js/shadow.js?v=1.17.0"></script>
-<script src="js/rest.js?v=1.17.0"></script>
-<script src="js/ui.js?v=1.17.0"></script>
+<script src="js/region1.js?v=1.17.1"></script>
+<script src="js/region2.js?v=1.17.1"></script>
+<script src="js/region3.js?v=1.17.1"></script>
+<script src="js/sprites.js?v=1.17.1"></script>
+<script src="js/looks.js?v=1.17.1"></script>
+<script src="js/gear.js?v=1.17.1"></script>
+<script src="js/craft.js?v=1.17.1"></script>
+<script src="js/endgame.js?v=1.17.1"></script>
+<script src="js/party.js?v=1.17.1"></script>
+<script src="js/merc.js?v=1.17.1"></script>
+<script src="js/pack.js?v=1.17.1"></script>
+<script src="js/build.js?v=1.17.1"></script>
+<script src="js/auto.js?v=1.17.1"></script>
+<script src="js/core.js?v=1.17.1"></script>
+<script src="js/offline.js?v=1.17.1"></script>
+<script src="js/dispatch.js?v=1.17.1"></script>
+<script src="js/setgoal.js?v=1.17.1"></script>
+<script src="js/state.js?v=1.17.1"></script>
+<script src="js/view.js?v=1.17.1"></script>
+<script src="js/hunt.js?v=1.17.1"></script>
+<script src="js/sim.js?v=1.17.1"></script>
+<script src="js/check.js?v=1.17.1"></script>
+<script src="js/mercui.js?v=1.17.1"></script>
+<script src="js/cmp.js?v=1.17.1"></script>
+<script src="js/cards.js?v=1.17.1"></script>
+<script src="js/worldmap.js?v=1.17.1"></script>
+<script src="js/smithfx.js?v=1.17.1"></script>
+<script src="js/dropfx.js?v=1.17.1"></script>
+<script src="js/npc.js?v=1.17.1"></script>
+<script src="js/bigfx.js?v=1.17.1"></script>
+<script src="js/shadow.js?v=1.17.1"></script>
+<script src="js/rest.js?v=1.17.1"></script>
+<script src="js/ui.js?v=1.17.1"></script>
 <style id="shuicai">
 /* ── 古典奇幻水彩（古典奇幻水彩設計系統）：紙色底、深褐墨線、低飽和大地色；所有顏色、字型、圓角、陰影取自設計系統 tokens ── */
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;

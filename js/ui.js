@@ -468,7 +468,7 @@ function skInfo(sk,lv){
  return`傷害 ${R(skMul(sk,lv)*100)}%${hitsOf(sk,lv)>1?`（${hitsOf(sk,lv)} 段）`:''}・${areaTxt(sk,lv)}・射程 ${sk.range}`+tail+(ex.length?'・'+ex.join('・'):'');
 }
 function routeCard(cls,route,on,btn,g=S.g){const r=CLS[cls].routes[route];
- return`<div class="rc${on?' on':''}"><div class="pic">${heroPic(cls,g,true,route,false)}</div><h4>${r.n}${rolePill(route)}</h4><small class="sub">${r.d}</small><small class="rtr">派系特性「${RTRAIT[route].n}」：${RTRAIT[route].d}</small><small class="rtr"><b>${ROLE[route].tip}</b></small><ul>${Object.keys(SK).filter(k=>SK[k].c===cls&&SK[k].r===route).map(k=>`<li>${SK[k].n}・${typePill(SK[k]).replace(/<[^>]+>/g,'')}${isAtk(SK[k])?SK[k].aoe?'・範圍':'・單體':''}</li>`).join('')}</ul>${btn||''}</div>`}
+ return`<div class="rc${on?' on':''}"><div class="rcfig">${bigPic(heroPic(cls,g,true,route,false))}</div><h4>${r.n}${rolePill(route)}</h4><small class="sub">${r.d}</small><small class="rtr">派系特性「${RTRAIT[route].n}」：${RTRAIT[route].d}</small><small class="rtr"><b>${ROLE[route].tip}</b></small><ul>${Object.keys(SK).filter(k=>SK[k].c===cls&&SK[k].r===route).map(k=>`<li>${SK[k].n}・${typePill(SK[k]).replace(/<[^>]+>/g,'')}${isAtk(SK[k])?SK[k].aoe?'・範圍':'・單體':''}</li>`).join('')}</ul>${btn||''}</div>`}
 // 轉職：等級到了直接選派系
 function advHTML(){const ok=advOK(),li=(t,now,need)=>`<li class="${now>=need?'done':'now'}">${now>=need?'✔ ':''}${t} ${need}（目前 ${now}）</li>`;
  return`<h3>轉職：${CLS[S.cls].n} → 二轉派系</h3><p class="sub">等級到了就能直接轉職，不需要任務或材料。從坦克、輸出、輔助三條派系選一條，之後也可以付費更換。</p><ol class="steps">${li('Lv',S.blv,ADV.blv)}${li('職業 Lv',S.jlv,ADV.jlv)}</ol>
@@ -614,10 +614,10 @@ const PANELS={
  tidy(){gnC.clear();return tidyHTML()},
  char(){if(WHO==='_merc'&&!ONLINE)return whoBar('char')+mcPanel();const c=whoC();return whoBar('char')+(c?mcChar(c):PANELS.charMe())},
  charMe(){if(charTab==='adv'&&S.adv)charTab='stat';
-  const h=ctabs('ctab',charTab,[['stat','屬性',S.pts],['eq','裝備',wpHint()?'!':0],['skill','技能',S.skp],['build','流派方案'],['look','外觀'],...(S.adv?[]:[['adv','轉職',advOK()?'!':0]])]);
+  const h=ctabs('ctab',charTab,[['stat','屬性',S.pts],['eq','裝備',wpHint()?'!':0],['skill','技能',S.skp],['build','配點方案'],['look','外觀'],...(S.adv?[]:[['adv','轉職',advOK()?'!':0]])]);
   return h+(charTab==='skill'?PANELS.skillOf():charTab==='adv'?advHTML():charTab==='build'?buildHTML():charTab==='look'?lookHTML():charTab==='eq'?'<p class="sub">點一個欄位，下方會列出能換上的裝備和數值差異。</p>'+eqPanel():statHTML()+mcRst())},
  skill(){return PANELS.char()},
- skillOf(){const tabs=S.adv?[['base',CLS[S.cls].n+'技能'],['route',cn()+'技能'],['respec','更換派系'],['mom','連殺氣勢']]:[['base',CLS[S.cls].n+'技能'],['route','派系預覽'],['mom','連殺氣勢']];
+ skillOf(){const tabs=S.adv?[['base',CLS[S.cls].n+'技能'],['route',cn()+'技能'],['respec','更換派系'],['mom','連殺氣勢']]:[['base',CLS[S.cls].n+'技能'],['route','二轉職業'],['mom','連殺氣勢']];
   if(!tabs.some(t=>t[0]===skTab))skTab='base';
   let h=`<div class="ctabs" role="tablist">${tabs.map(([k,n])=>`<button class="chip" role="tab" data-a="sktab" data-k="${k}" aria-pressed="${skTab===k}" aria-selected="${skTab===k}">${n}</button>`).join('')}</div>`;
   if(skTab==='mom')return h+`<div class="sgrid">${momHTML()}</div>`;
@@ -862,8 +862,8 @@ matList(){const{at,g}=matGrp(),all=Object.keys(ITEMS).filter(k=>ITEMS[k].t==='ma
   <h3>地區與城市</h3><p class="sub">世界分成好幾個地區，每個地區有一座主城：晨鐘平原的晨鐘城、潮鐘海岸的潮鐘港、星冠高地的星冠城。所有地區和獵場都沒有等級限制，一開始就能去；標示的等級只是建議，魔物比你高越多，打你越痛也越容易命中。每座城都有市集、鍛造坊和倉庫，倉庫各城共用；市集除了基本商品，還會賣當地特產。在「獵場」展開「世界地圖」可以看到各地區與地圖的相連關係，按下方城市卡片的「傳送」就能直接過去。返城、倒下或自動回城補給時，會回到所在地區的主城。</p>
   <h3>獵場與派系的平衡</h3><p class="sub">每張獵場的經驗都用數值模擬器量過，同一個等級段的獵場練功速度相近，差別在屬性、掉落和獵場特色；個別獵場在怪物說明會標出「地圖調整」倍率。職業與派系方面，二轉以前透過小幅係數拉近劍／法／弓的練功速度（法師建議開著「只用技能攻擊」）；二轉以後依坦克、輸出、輔助鐵三角定位自然分化，輸出主打單體或範圍傷害，坦克與輔助強化生存、援護與團隊支援。目前的調整值在「角色」能力值的「平衡調整」可以看到。</p>
   <h3>流派、攻速、無詠唱與防抗</h3><p class="sub">配點和裝備沒有固定答案，攻速流、爆擊流、無詠唱流、大砲魔攻流、閃避流或高抗坦都能練。<b>攻速</b>最高 ${ASPD_CAP}（每秒約 7.1 下），攻擊間隔＝（200 − 攻速）÷ 50 秒，單靠等級與敏捷最多約 158，要推上 193 需特別搭配攻速詞條、攻速卡片、套裝或疾風氣勢。<b>詠唱</b>採遞減設計，光靠靈巧最多只縮短兩成多，但配齊「詠唱的」詞條、減詠唱卡片與詠嘆氣勢／吟遊詩人即可達成真正的 <b>0% 無詠唱</b>（超出的詠嘆氣勢會轉成魔傷）。<b>減傷與屬性抗性</b>同樣採遞減公式（上限皆為 75%），需要靠守護詞條、對應屬性防具、抗性卡片與藥水才能逼近滿防／滿抗。魔物每一下都會<b>固定減傷</b>，等級越高減越多：攻速流單下傷害低，被減得多，所以攻擊力也要跟上。<b>會心</b>（爆擊）無視固定減傷，幸運同時提高爆擊率與爆擊傷害；爆擊率超過 100% 的部分轉成爆擊傷害。法師的攻擊魔法也會會心，而且額外 +${R(MCRIT*100)}% 傷害；法師的靈巧和幸運會少量提高魔法攻擊與 SP 回復。攻速很快時，手記和傷害數字會合併顯示。</p>
-  <h3>打造自己的掛機方式</h3><p class="sub">「行動方針」裡可以把掛機調到很細，沒改過就照原本的方式打。<b>技能規則</b>：每個技能都能設定要不要用、對什麼目標（一般怪、變種、菁英、首領、各種屬性）、怪物狀態（還沒被削弱、貼身、蓄力、狂怒等）、自己與怪物的 HP／SP 高於或低於多少、周圍怪物數、連殺數、間隔與次數。「智慧判斷」會在符合條件的技能裡挑傷害最高的；「照我的順序」由你排先後。增益技能也能指定只在打菁英或首領時施放。<b>找怪</b>：在「獵場」裡設定，選好獵場後，每種魔物可以選「優先、打、不打」，再挑先找最近的、經驗高的、菁英、剋屬性、怪堆或好打的；首領、菁英和屬性變種也能分開決定打不打。<b>補給與脫身</b>：每樣物品可以各自勾選「快用完就回城補給」，並設定少於多少時回城、補到多少；最上面的總開關可以一次關掉所有補給回城。藥水、旅人聖牌、料理和抗性藥水都能加。HP 太低、或下一擊可能倒下時，用旅人聖牌換到同一張獵場的別處（隊伍裡有會「餘音」的法師時，可以優先用餘音，或只用餘音），或回城休養約 25 秒；戰鬥中也可以自己從行囊使用聖牌。新角色預設 HP 低於 30% 就脫身，並附 5 枚旅人聖牌。<b>自動成長</b>：自動配點、學技能、換裝備、強化。<b>自訂規則</b>：用「當……就……」換獵場、換流派、換設定檔、回城、停止或提醒，最多 ${AU_MACN} 條；離線時會依事件觸發點即時檢查並切換，結果會列在離線收穫裡。<b>設定檔</b>：存 4 套完整設定，也能產生代碼分享給朋友。</p>
-  <h3>重置與配點方案</h3><p class="sub">在「角色」的「屬性」最下面可以重置屬性與技能（主角要在城市裡，Lv 45 以前免費，之後隨等級收費）；在「流派方案」可以存下 3 套配點、技能與裝備隨時切換，也可以指定其中一套專門打首領，打完自動換回來。</p>
+  <h3>打造自己的掛機方式</h3><p class="sub">「行動方針」裡可以把掛機調到很細，沒改過就照原本的方式打。<b>技能規則</b>：每個技能都能設定要不要用、對什麼目標（一般怪、變種、菁英、首領、各種屬性）、怪物狀態（還沒被削弱、貼身、蓄力、狂怒等）、自己與怪物的 HP／SP 高於或低於多少、周圍怪物數、連殺數、間隔與次數。「智慧判斷」會在符合條件的技能裡挑傷害最高的；「照我的順序」由你排先後。增益技能也能指定只在打菁英或首領時施放。<b>找怪</b>：在「獵場」裡設定，選好獵場後，每種魔物可以選「優先、打、不打」，再挑先找最近的、經驗高的、菁英、剋屬性、怪堆或好打的；首領、菁英和屬性變種也能分開決定打不打。<b>補給與脫身</b>：每樣物品可以各自勾選「快用完就回城補給」，並設定少於多少時回城、補到多少；最上面的總開關可以一次關掉所有補給回城。藥水、旅人聖牌、料理和抗性藥水都能加。HP 太低、或下一擊可能倒下時，用旅人聖牌換到同一張獵場的別處（隊伍裡有會「餘音」的法師時，可以優先用餘音，或只用餘音），或回城休養約 25 秒；戰鬥中也可以自己從行囊使用聖牌。新角色預設 HP 低於 30% 就脫身，並附 5 枚旅人聖牌。<b>自動成長</b>：自動配點、學技能、換裝備、強化。<b>自訂規則</b>：用「當……就……」換獵場、換配點方案、換設定檔、回城、停止或提醒，最多 ${AU_MACN} 條；離線時會依事件觸發點即時檢查並切換，結果會列在離線收穫裡。<b>設定檔</b>：存 4 套完整設定，也能產生代碼分享給朋友。</p>
+  <h3>重置與配點方案</h3><p class="sub">在「角色」的「屬性」最下面可以重置屬性與技能（主角要在城市裡，Lv 45 以前免費，之後隨等級收費）；在「配點方案」可以存下 3 套配點、技能與裝備隨時切換，也可以指定其中一套專門打首領，打完自動換回來。</p>
   <h3>裝備品質與卡片孔</h3><p class="sub">裝備品質分一般、優良、精工、極品、傳說五級，品質越高基礎數值越高、隨機詞條越多（優良 1 條～傳說 4 條）。一般怪也有極低機率掉傳說（約千分之一），菁英約千分之五、首領約百分之二，也可以在鍛造坊用傳說之錘把極品升上去（成功率 30%）；傳說之錘來自試煉塔第 50 層起每 10 層的首次通過、每次轉生，或在鍛造坊用大量古代硬幣、淬火石、聖暗結晶和一千萬銀鐘幣打造。卡片孔數由裝備本身決定、不隨機、和品質無關：Lv 25 起武器、盾、身體有孔，Lv 50 起頭部與腿部也有，Lv 75 起飾品也有，鞋子沒有孔；單手武器最多 2 孔，雙手武器多 1 孔，補回沒有盾的那一孔。裝備名稱後面的 [數字] 就是孔數。</p>
   <h3>魔物卡片</h3><p class="sub">每隻魔物都有一張卡片（在行囊或魔物圖鑑點卡片可以看大圖），分武器、盾／法典、頭部、身體、腿部、飾品六個部位，只能插進同部位裝備的孔。一般卡片的效果有基本數值，也有「對某體型傷害」「對某屬性魔物傷害」「受到某體型傷害減少」這類條件型效果，低等魔物的卡片到後期一樣有用；首領卡片是更強的名卡。卡片和詞條的效果會直接相加。同一張獵場的 4 種一般卡片分在 4 個不同部位，同時插著 2 張、3 張有「卡片組合」效果。重複的卡片 3 張可以在鍛造坊換 1 張同地區的隨機卡片。魔物的體型寫在獵場的怪物資料裡。</p>
   <h3>轉生</h3><p class="sub">Lv ${REB_LV} 並完成二轉後可以轉生，最多 ${REB_MAX} 次。每次回到 Lv 1，換取全屬性 +${REB_ST}、HP／SP +${R(REB_HP*100)}%、更多屬性點和經驗加成，還能：選一個永久天賦（${Object.values(TAL).map(t=>t.n).join('、')}，同一種最多 ${TAL_MAX} 階，回城可以花錢重選）、把裝備等級需求再降 ${REB_LVD} 級。第 ${CTR_AT.join('、')} 次轉生會強化職業特色。傭兵共用這些加成。</p>
@@ -891,7 +891,7 @@ const NAVV={charTab:[()=>charTab,v=>charTab=v],skTab:[()=>skTab,v=>skTab=v],setT
 let NAV=[],navPre=null;
 const navSnap=()=>{const o={p:P,who:WHO,y:$('db').scrollTop,v:{}};for(const k in NAVV)o.v[k]=NAVV[k][0]();return o};
 const navKey=o=>JSON.stringify([o.p,o.who,o.v]);
-const navName=o=>o.p==='char'?o.who==='_merc'?'傭兵':({stat:'屬性',skill:'技能',eq:'裝備',look:'外觀',build:'流派方案',adv:'轉職'})[o.v.charTab]||PN.char:o.p==='map'?({live:'地圖',drop:'掉落查詢',codex:'圖鑑'})[o.v.mapTop]||PN.map:PN[o.p]||'上一頁';
+const navName=o=>o.p==='char'?o.who==='_merc'?'傭兵':({stat:'屬性',skill:'技能',eq:'裝備',look:'外觀',build:'配點方案',adv:'轉職'})[o.v.charTab]||PN.char:o.p==='map'?({live:'地圖',drop:'掉落查詢',codex:'圖鑑'})[o.v.mapTop]||PN.map:PN[o.p]||'上一頁';
 function navDraw(){const b=$('dbk'),o=NAV[NAV.length-1];b.hidden=!o;if(o){b.textContent='‹ 返回'+navName(o);b.setAttribute('aria-label','返回上一頁：'+navName(o))}}
 function navBack(){const o=NAV.pop();if(!o)return closeP();const put=()=>{for(const k in NAVV)NAVV[k][1](o.v[k])};
  setWho(o.who&&o.who!=='_merc'&&!mcById(o.who)?'':o.who);put();openP(o.p,{nb:1,keepWho:1,mt:o.v.mapTop});put();parkMap();$('db').innerHTML=PANELS[P]();syncMapHost();$('db').scrollTop=o.y}
