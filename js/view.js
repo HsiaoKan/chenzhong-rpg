@@ -4,7 +4,7 @@ const pArrow=(p,Wd)=>p.x===0?'⇠':p.x===Wd.w-1?'⇢':p.y===0?'⇡':'⇣';
 // 看不到的（捲到畫面外、手機上被視窗蓋住）和沒有東西在動的都不畫；全部都不用畫時只留低頻檢查，讓手機休息 ──
 const VIS={scene:true,mapvp:true,harv:true,stWin:true},FR=[];
 if(window.IntersectionObserver){const io=new IntersectionObserver(es=>{for(const e of es)VIS[e.target.id]=e.isIntersecting;frWake()});for(const k in VIS){const e=document.getElementById(k);if(e)io.observe(e)}}
-const mapLiveOn=()=>typeof P!=='undefined'&&P==='map'&&typeof mapTop!=='undefined'&&mapTop==='live';
+const mapLiveOn=()=>typeof P!=='undefined'&&typeof mapTop!=='undefined'&&(P==='map'&&mapTop==='live'||WNB.some(w=>w.s&&w.s.n.p==='map'&&w.s.n.v.mapTop==='live'));
 // 視窗寬度記下來，讀 innerWidth 會逼瀏覽器重新排版，被一大群魔物圍毆時會卡
 let IW=innerWidth;addEventListener('resize',()=>{IW=innerWidth});
 // 放大戰鬥畫面（S.ui.scBig）：畫面變寬變高，角色、魔物和特效照比例放大；其他欄位都排到下面
@@ -188,8 +188,10 @@ let cpRd=false;const cpFight=()=>S&&A&&(A.ph==='fight'||A.ph==='loot'||A.ph==='s
 function compReady(now){const on=cpFight();squad().forEach((c,i)=>{const e=cpEl(c.id),q=e&&e.querySelector('.cpic');if(!q)return;const go=on&&!c.dead&&!e.classList.contains('mv'),w=go?.5-.5*Math.cos(now/1000*Math.PI*2/1.15+i*1.9):0;
  q.style.transform=go?`translate(${(w*1.6).toFixed(2)}px,${(-w*1.2).toFixed(2)}px) scale(${(1-.008*w).toFixed(4)},${(1+.022*w).toFixed(4)})`:''});cpRd=on}
 frame(compReady,()=>cpRd||cpFight());
+// 隊伍裡有人跑、有人還是走路時，各自維持自然的步速
+const gaitK=c=>lookRun(c)===lookRun(S)?1:lookRun(c)?2.4:.45;
 function compWalk(dt,v){const L=S?squad():[],on=v>8&&A.ph!=='dead'&&L.length>0;if(!on&&!cwOn)return;cwPh=on?cwPh+v*dt:0;
- L.forEach((c,i)=>{if(CPA.has(c.id))return;const o=on&&!c.dead&&walkSrc(cpKey(c));if(o&&o.fr&&o.fr.length)compDraw(c,frAt(o,(cwPh/(o.st||48)+(i+1)*.29)%1),o.Href);else compStop(c.id)});cwOn=on}
+ L.forEach((c,i)=>{if(CPA.has(c.id))return;const o=on&&!c.dead&&walkSrc(cpKey(c));if(o&&o.fr&&o.fr.length)compDraw(c,frAt(o,(cwPh*gaitK(c)/(o.st||48)+(i+1)*.29)%1),o.Href);else compStop(c.id)});cwOn=on}
 // ── 魔物圖：魔物圖/<名稱>.png（靜態）、魔物動作/<名稱>_待機.png、<名稱>_攻擊.png（各一排連續動作）──
 // 直接開檔時瀏覽器不讓程式讀圖片像素，所以每張圖的切格範圍、地面線與身高事先算好放在這裡；沒有資料的魔物照舊用向量圖
 // 一隻魔物可以有四組動作：idle 待機、atk 攻擊、hurt 受傷、die 倒下（MON_LAY 裡各一組切格資料；src 是圖檔，沒寫就照上面的檔名找）
@@ -328,7 +330,7 @@ function pkList(){if(!A||pkOff()||!S||A.ph==='dead'||A.ph==='travel'||A.ph==='re
  if(pk.length<mx&&an&&!pkBoss()&&(A.mon?A.mon.dist<=10:true))for(const e of A.mons)if(e!==an&&e!==A.mon&&!e.dead&&e.kind!=='boss'&&!pk.includes(e)&&cheb(e.x,e.y,an.x,an.y)<=2&&eligible(e)){pk.push(e);if(pk.length>=mx)break}
  return pk.slice(0,mx)}
 // 造型往左伸出多少（像素）：走路和攻擊裡最寬的那一格
-function lookReach(c){const L=c&&LOOKS[lookId(c)];if(!L)return 39;if(L.lx)return L.lx;let m=0;for(const[k,H]of[['walk',L.Hw],['atk',L.Ha]])for(const f of L[k])m=Math.max(m,f[4]*L.pm.H/H-L.pm.cx+PW/2);return L.lx=m*92/PW+3}
+function lookReach(c){const L=c&&LOOKS[lookId(c)];if(!L)return 39;if(L.lx)return L.lx;let m=0;for(const[k,H]of L.run?[['atk',L.Ha]]:[['walk',L.Hw],['atk',L.Ha]])for(const f of L[k])m=Math.max(m,f[4]*L.pm.H/H-L.pm.cx+PW/2);return L.lx=m*92/PW+3}
 // 放大時魔物跟著往右讓（figOff：佔畫面寬度的百分比）
 let figOff=0;
 const monLeft=(base,dist)=>base+13+figOff+Math.min(dist||1,9)/9*Math.max(4,(miniSc&&S.ui.mini?72:84)-base-13-figOff);
@@ -368,7 +370,8 @@ const bgMove=()=>{const now=performance.now();return A.ph!=='dead'&&(A.mvT&&now-
 function bgTick(now){const dt=Math.min(.1,(now-(bgLast||now))/1000);bgLast=now;
  const st=$('scStrip');if(!st)return;bgDirty=false;
  const moving=bgMove();
- const tgt=moving?60*Math.min(S.speed||1,3):0;bgV+=(tgt-bgV)*Math.min(1,dt*6);if(bgV<.5&&!moving)bgV=0;
+ const sp=Math.min(S.speed||1,3),tgt=moving?lookRun(S)?150*(.5+.5*sp):60*sp:0;   // 會跑步的造型背景捲快一點，只影響畫面
+ bgV+=(tgt-bgV)*Math.min(1,dt*6);if(bgV<.5&&!moving)bgV=0;
  const sc=$('scene'),H=sc.clientHeight,W=sc.clientWidth,tw=Math.max(1,H*bgAsp);
  bgOff=(bgOff+bgV*dt)%tw;const w=Math.ceil(W+tw)+'px';if(st.style.width!==w)st.style.width=w;
  st.style.transform=`translate3d(${-bgOff.toFixed(1)}px,0,0)`;$('hero').classList.toggle('walking',bgV>8);walkTick(dt,bgV);compWalk(dt,bgV)}

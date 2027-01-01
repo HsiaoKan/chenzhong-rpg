@@ -63,11 +63,27 @@ const rebBusy=()=>!!(A&&(A.tw||A.ph==='fight'||A.ph==='dead'||(A.ph==='travel'&&
 let rebArm=false;
 // 等級需求超過 1 的裝備收進倉庫（倉庫滿了就放行囊並自動鎖定，避免回城整理誤賣／誤拆）
 function rebGear(eq){for(const s in eq){const k=eq[s];if(!k||needLv(k)<=1)continue;if(storUsed()<storCap()||S.stor[k])S.stor[k]=(S.stor[k]||0)+1;else{addItem(k);S.lock[k]=1}eq[s]=null}}
-function doRebirth(){if(!rebOK())return;
+// ── 轉生時換職業：RC 是還沒確定的選擇。舊職業的配點方案和技能設定收在 S.clsB[職業]，方案的裝備改記在 S.loadout['#職業+編號']，一樣受保護，換回來時再還原 ──
+let RC=null;
+const RC_SET=['skMode','skOnly','autoBuff','buffIn','buffSp','skR','skA','bossB'],rcOK=()=>!!RC&&!!CLS[RC.c]&&(RC.c===S.cls||!!ROLE[RC.r]);
+function rebStash(k){if(storUsed()<storCap()||S.stor[k])S.stor[k]=(S.stor[k]||0)+1;else{addItem(k);S.lock[k]=1}}
+function clsSwap(cls,route){const old=S.cls;if(!CLS[cls]||!ROLE[route]||cls===old)return;const B=S.clsB=S.clsB||{},o={b:S.builds,s:{}};
+ for(const k of RC_SET)o.s[k]=S.set[k];B[old]=JSON.parse(JSON.stringify(o));
+ for(let i=0;i<BUILD_N;i++)if(S.loadout['#b'+i]){S.loadout['#'+old+i]=S.loadout['#b'+i];delete S.loadout['#b'+i]}
+ S.skp+=skSpent(S.skills)-1;S.cls=cls;S.route=route;S.skills={[CLS[cls].first]:1};S.buffs={};S.pbuffs={};S.freeRespec=false;delete S.skF;SPEND={};
+ for(const s in S.eq){const k=S.eq[s];if(k&&IT(k).cls&&IT(k).cls!==cls){rebStash(k);S.eq[s]=null}}
+ const n=B[cls],d=newSet(cls),q=n?n.s:d,t={...S.set};delete B[cls];for(const k of RC_SET)if(k in q)t[k]=q[k];else delete t[k];
+ if(!n&&cls==='mg'&&route==='sup')t.skOnly=false;S.set=cleanSet(t);S.curP=null;S.builds=n?n.b:[null,null,null];
+ for(let i=0;i<BUILD_N;i++)if(S.loadout['#'+cls+i]){S.loadout['#b'+i]=S.loadout['#'+cls+i];delete S.loadout['#'+cls+i]}}
+function rebPick(){const c=RC.c,ch=c!==S.cls;
+ return`<h4 class="rcq">這次要用什麼職業？</h4><div class="crow">${Object.keys(CLS).map(k=>`<button type="button" class="chip" data-a="rebCls" data-k="${k}" aria-pressed="${k===c}">${CLS[k].n}${k===S.cls?'（維持）':''}</button>`).join('')}</div>`
+ +(ch?`<p class="sub">特性「${TRAIT[c].n}」：${TRAIT[c].d.replace(/。$/,'')}。職業等級保留；技能點全部退還重配；不能穿的裝備收進倉庫，並送一把${CLS[c].n}的基本武器。${CLS[S.cls].n}的配點方案會留著，下次換回來還能用。</p><h4 class="rcq">選一個二轉職業</h4><div class="routes">${Object.keys(ROLE).map(r=>routeCard(c,r,RC.r===r,B('rebRt',RC.r===r?'✓ 已選擇':'選這個',`data-k="${r}" aria-pressed="${RC.r===r}"`,false,RC.r===r?'btn pri':'btn'))).join('')}</div>`
+ :`<p class="sub">維持${CLS[c].n}・${cn()}，技能照舊。</p>`)}
+function doRebirth(cls,route){if(!rebOK())return;const old=cn();
  if(A&&A.tw)towerEnd('轉生中斷挑戰');
  dspStop('主角轉生');S.bbk=null;if(S.loadout)delete S.loadout['#bk'];S.curB=null;S.running=false;
- S.reb=(S.reb||0)+1;const c=CLS[S.cls];
- rebGear(S.eq);for(const m of S.mcs)mcRebirth(m);
+ S.reb=(S.reb||0)+1;rebGear(S.eq);const sw=!!cls&&cls!==S.cls&&!!ROLE[route];if(sw)clsSwap(cls,route);const c=CLS[S.cls];
+ for(const m of S.mcs)mcRebirth(m);
  S.snap={};S.bossH={};if(typeof snapReset==='function')snapReset();
  S.eq.rh=S.eq.rh||c.w;if(S.cls==='sw'&&!S.eq.lh&&!two(S.eq.rh))S.eq.lh='sh1';S.eq.body=S.eq.body||'ar1';S.eq.legs=S.eq.legs||'lg1';S.eq.foot=S.eq.foot||'ft1';
  addItem('lhammer');S.blv=1;S.bexp=0;S.stats={...c.stats};S.pts=12+REB_PTS*S.reb;PEND={};S.hunt='meadow';if(S.pt)leaveParty();else syncParty();
@@ -75,6 +91,7 @@ function doRebirth(){if(!rebOK())return;
  const d=der();S.hp=d.maxhp;S.sp=d.maxsp;
  for(const m of S.mcs){mcGrow(m);const e=der(m);m.hp=e.maxhp;m.sp=e.maxsp}
  log('sys',`✦ ${S.name}完成了第 ${S.reb} 次轉生！回到 Lv 1，全屬性 +${REB_ST*S.reb}、HP／SP +${R(REB_HP*S.reb*100)}%、經驗 ×${(1+REB_EXP*S.reb).toFixed(1)}，並多了 ${REB_PTS*S.reb} 點屬性點，還拿到一把傳說之錘，也可以選一個轉生天賦（在「角色 → 屬性」）。${S.mcs.length?`${S.mcs.map(m=>m.name).join('、')}也一起轉生，得到同樣的加成。`:''}原本的裝備收進倉庫了。`,1);
+ if(sw){log('sys',`${S.name}從${old}轉為${cn()}，退回了 ${S.skp} 點技能點，可以重新學技能。`,1);auGrow0()}
  talClr();notify('gain',`第 ${S.reb} 次轉生`,'永久加成提高了，可以到「角色」選一個天賦','reb'+S.reb)}
 function talHTML(ro){const n=talLeft(),t=ctrTier(),nt=CTR_AT[t],u=S.adv&&CTR_UP[S.route==='dps'?S.cls:S.route],P100=v=>R(v*100);
  let h=`<div class="tal"><b>轉生天賦</b>${n&&!ro?` <span class="pill gd">可以選 ${n} 個</span>`:''}`;
@@ -89,8 +106,8 @@ function rebHTML(){const r=S.reb||0;if(!r&&(S.mc||!rebOK()))return'';const nx=r+
  if(r)h+=talHTML();
  if(r>=REB_MAX)return h+'已經轉生到上限 10 次。</div>';
  if(!rebOK())return h+`<small>Lv ${REB_LV} 並完成二轉後，可以再次轉生。</small></div>`;
- h+=`<small>回到 Lv 1、屬性重新分配（另外多 ${REB_PTS*nx} 點），技能、職業等級、物品與圖鑑都保留；等級需求超過 1 的裝備會收進倉庫；每次轉生送一把傳說之錘，並可以選一個永久天賦，裝備等級需求也會再降 ${REB_LVD} 級。${S.mcs.length?`名冊上的傭兵（${S.mcs.map(m=>esc(m.name)).join('、')}）會一起轉生：同樣回到 Lv 1、屬性重新分配，加成和送的點數也一樣，借給他們的裝備收進倉庫。`:''}轉生後：全屬性 +${REB_ST*nx}、HP／SP +${R(REB_HP*nx*100)}%、經驗 ×${(1+REB_EXP*nx).toFixed(1)}。</small>${dis?'<p class="warnt">▲ 戰鬥中、試煉塔挑戰中或傳送中無法轉生，請先暫停冒險或結束挑戰。</p>':''}<div class="crow">`;
- h+=rebArm&&!dis?`${B('rebGo','確定轉生（無法復原）','',dis,'btn hot')}${B('rebNo','再想想')}`:B('rebArm',`進行第 ${nx} 次轉生`,'',dis,'btn pri');
+ h+=`<small>回到 Lv 1、屬性重新分配（另外多 ${REB_PTS*nx} 點），也可以趁這時候換成別的職業；技能、職業等級、物品與圖鑑都保留；等級需求超過 1 的裝備會收進倉庫；每次轉生送一把傳說之錘，並可以選一個永久天賦，裝備等級需求也會再降 ${REB_LVD} 級。${S.mcs.length?`名冊上的傭兵（${S.mcs.map(m=>esc(m.name)).join('、')}）會一起轉生：同樣回到 Lv 1、屬性重新分配，加成和送的點數也一樣，借給他們的裝備收進倉庫。`:''}轉生後：全屬性 +${REB_ST*nx}、HP／SP +${R(REB_HP*nx*100)}%、經驗 ×${(1+REB_EXP*nx).toFixed(1)}。</small>${dis?'<p class="warnt">▲ 戰鬥中、試煉塔挑戰中或傳送中無法轉生，請先暫停冒險或結束挑戰。</p>':''}<div class="crow">`;
+ h+=rebArm&&!dis&&RC?`</div>${rebPick()}<div class="crow">${B('rebGo',RC.c===S.cls?'確定轉生（無法復原）':RC.r?`確定轉生為${rName(RC.c,RC.r)}（無法復原）`:'先選一個二轉職業','',!rcOK(),'btn hot')}${B('rebNo','再想想')}`:B('rebArm',`進行第 ${nx} 次轉生`,'',dis,'btn pri');
  return h+'</div></div>'}
 
 // ── 無盡試煉塔：一層一隻守衛，越往上越強；屬性每層輪替，每 10 層是首領。倒下不扣經驗 ──

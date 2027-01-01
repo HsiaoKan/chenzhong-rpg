@@ -37,7 +37,7 @@ function rekeyLo(o,n){if(o===n||!o||!n||bid(o)!==bid(n))return;
  if(S.ikeep&&S.ikeep[o]&&!S.ikeep[n]){S.ikeep[n]=S.ikeep[o];if(!keepOld)delete S.ikeep[o]}
  if(keepOld)return;
  for(const m in S.loadout)for(const s in S.loadout[m])if(S.loadout[m][s]===o)S.loadout[m][s]=n}
-const loName=k=>k[0]==='#'?(k==='#bk'?'換方案前的裝備':(S.builds[+k.slice(2)]||{n:'配點方案'}).n):MAPS[k].n+'的裝備組';
+const loName=k=>k[0]==='#'?(k==='#bk'?'換方案前的裝備':CLS[k.slice(1,3)]?CLS[k.slice(1,3)].n+'的配點方案':(S.builds[+k.slice(2)]||{n:'配點方案'}).n):MAPS[k].n+'的裝備組';
 let rstArm='';
 function buildHTML(){
  let h=`<p class="sub">把配點、派系、技能和身上裝備一起存成方案，隨時切換。想重置屬性或技能，請到「屬性」分頁最下面。</p><h3>配點方案</h3>`;

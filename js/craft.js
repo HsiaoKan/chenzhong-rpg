@@ -54,7 +54,7 @@ const rcpOf=k=>RECIPES.find(r=>(r.rk||r.id)===k)||RECIPES.find(r=>r.id===k)||EQ_
 const rcpsOf=k=>[...RECIPES.filter(r=>r.id===k),...EQ_RECIPES.filter(r=>r.id===k)];
 const CRAFT_MAT=new Set([...RECIPES,...EQ_RECIPES].flatMap(r=>Object.keys(r.m)));
 const own=k=>(S.inv[k]||0)+(S.stor[k]||0);
-function takeMat(k,n){const a=Math.min(n,S.inv[k]||0);if(a)addItem(k,-a);n-=a;if(n>0){S.stor[k]-=n;if(S.stor[k]<=0)delete S.stor[k]}}
+function takeMat(k,n){dmUse(k,n);const a=Math.min(n,S.inv[k]||0);if(a)addItem(k,-a);n-=a;if(n>0){S.stor[k]-=n;if(S.stor[k]<=0)delete S.stor[k]}}
 const canCraft=(r,n=1)=>S.zeny>=r.z*n&&Object.entries(r.m).every(([k,v])=>own(k)>=v*n);
 // 依解析結果重組物品鍵
 function buildKey(g,r){const q=g.q;return g.id+(r?'+'+r:'')+(q?'~'+q+String(R(g.roll*100)).padStart(3,'0')+(g.aff.length?':'+g.aff.map(([c,v])=>c+v).join('.'):''):'')+(g.el?'^'+g.el:'')+(g.cards.length?'@'+g.cards.join(','):'')}

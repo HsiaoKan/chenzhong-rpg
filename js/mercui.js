@@ -21,7 +21,7 @@ const MC_ACT=new Set(['stat','statOK','statUndo','statDec','statAuto','au','rstA
 // 暫配的點數屬於誰：換人看時清掉，避免把主角的暫配加到傭兵身上
 const pendFor=id=>{if(pendId!==id){PEND={};SPEND={};rstArm='';auSel=null;pendId=id}};
 const mseg=(a,cur,opts,k)=>`<span class="seg wrapt" role="group">${opts.map(([v,t])=>`<button type="button" class="keep" data-a="${a}"${k?` data-k="${k}"`:''} data-m="${v}" aria-pressed="${cur===v}">${t}</button>`).join('')}</span>`;
-function mcPanel(){const n=S.mcs.length,tabs=[['mine',`我的傭兵 <small>${n} / ${MC_MAX}</small>`],['dsp',`派遣${S.dsp?' <small>進行中</small>':''}`],['hire','雇用']],T=mcList;
+function mcPanel(){const n=S.mcs.length,tabs=[['mine',`我的傭兵 <small>${n} / ${MC_MAX}</small>`],['dsp',`派遣${dspAll().length?` <small>${dspAll().length} 隊</small>`:''}`],['hire','雇用']],T=mcList;
  return`<div class="ctabs" role="tablist">${tabs.map(([k,t])=>`<button class="chip" role="tab" data-a="mctab" data-m="${k}" aria-pressed="${T===k}" aria-selected="${T===k}">${t}</button>`).join('')}</div>`+(T==='hire'?mcHireHTML():T==='dsp'?dspHTML():mcMine())}
 function mcMine(){const sl=mcSlots(),act=mcActive(),nx=MC_SLOT.find(v=>S.blv<v&&!S.reb);
  if(!S.mcs.length)return`<p class="sub">還沒有傭兵。花銀鐘幣雇來的傭兵會跟著你一起戰鬥、一起升級，屬性、技能、裝備和打法都由你決定，掉落物全部歸你。</p>${S.blv<MC_SLOT[0]?`<p class="sub">主角到 Lv ${MC_SLOT[0]} 就能雇用第一位（現在 Lv ${S.blv}）。</p>`:`<div class="row">${B('mctab','去雇用','data-m="hire"',false,'btn pri')}</div>`}`;
@@ -32,7 +32,7 @@ function mcMine(){const sl=mcSlots(),act=mcActive(),nx=MC_SLOT.find(v=>S.blv<v&&
     return`<div class="row"><b class="aun">${i+1}</b>${clsBadge(x.cls,x)}<div class="g"><b>${esc(x.name)}</b>${me?' <span class="pill tl">主角</span>':''} ${rolePill(rl)}<br><small>${slN[i]||`第 ${i+1} 號位`}・Lv ${x.blv||x.lv} ${me?cn():mcCn(x)}・仇恨倍率 ×${th.toFixed(1)}</small></div><span class="crow">${B('formmv','↑',`data-k="${id}" data-m="-1" aria-label="往前移"`,i<1,'btn sm sb')}${B('formmv','↓',`data-k="${id}" data-m="1" aria-label="往後移"`,i>=ord.length-1,'btn sm sb')}</span></div>`}).join('')+'</section>'}
  h+=S.mcs.map(c=>{const on=act.includes(c),hi=c.blv>S.blv,d=on?der(c):null,pt=[mcPts(c)?`屬性 ${c.pts} 點`:'',mcSkp(c)?`技能 ${c.skp} 點`:''].filter(Boolean).join('、');
   return`<div class="mcc${on?'':' off'}"><div class="mct">${clsBadge(c.cls,c)}<div class="g"><input class="bnm" data-mcn="${c.id}" maxlength="8" value="${esc(c.name)}" aria-label="傭兵的名字，可以修改"> ${rolePill(c.adv?c.route:LOOT_ROLE[c.cls])}<br><small>Lv ${c.blv}・${mcCn(c)}・職業 Lv ${c.jlv}</small></div>
-   <small class="sub">${on?c.dead?`<span class="warnt">倒地・${Math.ceil(c.rt)} 秒</span>`:`HP ${R(c.hp)} / ${d.maxhp}`:dspIn(c)?`派遣中・${MAPS[S.dsp.map].n}`:hi?`等主角到 Lv ${c.blv}`:c.on?'名額已滿':'待命'}</small></div>
+   <small class="sub">${on?c.dead?`<span class="warnt">倒地・${Math.ceil(c.rt)} 秒</span>`:`HP ${R(c.hp)} / ${d.maxhp}`:dspIn(c)?`派遣中・${MAPS[dspOf(c).map].n}`:hi?`等主角到 Lv ${c.blv}`:c.on?'名額已滿':'待命'}</small></div>
    ${mcAdvOK(c)?'<small class="warnt">✦ 可以轉職了</small>':pt?`<small class="warnt">還沒分配：${pt}</small>`:''}
    <div class="crow">${[['char','屬性・裝備'],['skill','技能'],['set','行動方針']].map(([p,t])=>B('mcopen',t,`data-k="${c.id}" data-m="${p}"`,false,'btn sm pri')).join('')}</div>
    <div class="crow">${dspIn(c)?B('mctab','看派遣','data-m="dsp"'):B('mcon',c.on?'改為待命':'改為出戰',`data-k="${c.id}"`)}${mcArm===c.id?B('mcfire','確定解雇',`data-k="${c.id}"`,false,'btn pri')+B('mcarm','取消')+'<small class="sub">借給他的裝備全部歸還，雇用費不退。</small>':B('mcarm','解雇',`data-k="${c.id}"`)}</div></div>`}).join('');

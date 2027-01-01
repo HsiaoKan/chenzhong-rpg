@@ -113,6 +113,7 @@ const LOOK_BY={'男劍士':'sw|m','劍士_男':'sw|m','女劍士':'sw|f','劍士
 const lookId=c=>{const b=c.cls+'|'+c.g,r=b+'|'+c.route;return c.adv&&LOOKS[r]?r:b};
 // 造型的名稱：動作圖用「男守誓騎士」，立繪用「守誓騎士_男」
 const lookNm=c=>{const L=LOOKS[lookId(c)];return L?L.n:SEX[c.g][0]+CLS[c.cls].n},lookPn=c=>{const n=lookNm(c);return n.slice(1)+'_'+n[0]};
+const lookRun=c=>!!(LOOKS[lookId(c)]||{}).run;   // 跑步造型才有，走路造型一律是 false
 const lookHas=c=>!!LOOKS[lookId(c)];
 // 沒選過時：主角戴頭盔；傭兵雇用時就有各自的髮型、不戴頭盔，站在一起才認得出誰是誰。換性別後編號超出範圍就繞回來
 function lookOf(c){const n=(LOOK_HAIR[c.g]||[]).length||1,h=(c.hair>=0?c.hair:LOOK_DEF[c.g]||0)%n;
@@ -139,6 +140,7 @@ function lookDraw(x,L,im,f,h,hm,ox,oy,s,act){const[body,hair,helm]=im,[fx,fy,w,h
  hr(0,fl[0]?sw:0);bd(x);hr(1);if(back)hr(2);if(hm&&lb)hel();arm();if(!back)hr(2);if(hm&&!lb)hel();
  if(ep&&!hm){x.save();x.setTransform(s,0,0,s,ox,oy);x.beginPath();for(let i=0;i<ep.length;i+=2)x.lineTo(ep[i],ep[i+1]);x.clip();x.drawImage(body,fx,fy,w,hh,0,0,w,hh);x.restore()}   // 尖耳朵：畫在頭髮上面
  x.setTransform(1,0,0,1,0,0)}
+const HURT_C={};   // 受擊、倒地動作圖的暫存（js/hurt.js 用；造型沒有 hurt 圖就不會播）
 // 走路、攻擊：整組疊好後和原本的動作圖用法相同。只留最近用到的幾種造型，免得佔記憶體
 // 手機（螢幕短邊 600 以下）：動作圖縮成 0.75 倍，剛好等於畫面上實際的解析度，保留的組數也比較少，才不會超過手機瀏覽器的畫布記憶體上限
 const LOOK_LRU=[],LOOK_SM=Math.min(screen.width,screen.height)<=600,LOOK_Q=LOOK_SM?.75:1,LOOK_KEEP=LOOK_SM?5:8;
@@ -148,7 +150,7 @@ function lookAnim(k,kind,C){const o=C[k]={fr:null},{L,h,hm}=lookParse(k);if(!L){
  lookImgs(lookFiles(L,'_動作'),im=>{if(!im){o.fr=[];return}
   const F0=L[kind].map(f=>{const p=Math.ceil(f[8]*(L.s==='女'?2.6:1.7)),c=lookCv(Math.ceil((f[2]+p*2)*q),Math.ceil((f[3]+p*2)*q));lookDraw(c.getContext('2d'),L,im,f,h,hm,p*q,p*q,q,true);return{c,cx:(f[4]+p)*q,feet:(f[5]+p)*q,H:o.Href}});
   o.fr=kind==='walk'&&L.wq?L.wq.map(i=>F0[i]):F0});
- const i=LOOK_LRU.indexOf(k);if(i>=0)LOOK_LRU.splice(i,1);LOOK_LRU.push(k);while(LOOK_LRU.length>LOOK_KEEP){const d=LOOK_LRU.shift();lookDrop(ATK_C,d);lookDrop(WALK_C,d)}
+ const i=LOOK_LRU.indexOf(k);if(i>=0)LOOK_LRU.splice(i,1);LOOK_LRU.push(k);while(LOOK_LRU.length>LOOK_KEEP){const d=LOOK_LRU.shift();lookDrop(ATK_C,d);lookDrop(WALK_C,d);lookDrop(HURT_C,d)}
  return o}
 // 站姿、坐姿：疊成 660×880，再縮一份小的給戰鬥畫面
 function lookPose(k,o,done){const{L,h,hm}=lookParse(k),f=L&&L.pose[/_坐姿@/.test(k)?1:0];if(!L)return;

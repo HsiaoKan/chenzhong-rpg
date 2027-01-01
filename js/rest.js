@@ -21,7 +21,7 @@ const down=c=>c===S?!!A.hd||S.hp<=0:!!c.dead;
 /* 呼吸 */
 const geo={};
 const geoOf=(k)=>{if(geo[k])return geo[k];let top=60,chin=130,feet=414;
- if(k.includes('@')){const{L}=lookParse(k),f=L&&L.pose[1];if(f){const r=Math.abs(f[9]);top=(f[7]-r*1.5)/2;chin=(f[7]+r)/2;feet=f[5]/2}}
+ if(k.includes('@')){const{L}=lookParse(k),f=L&&L.pose[1];if(f){const r=Math.abs(f[9]),y=f[18]?f[18][1]:0;top=(f[7]+y-r*1.5)/2;chin=(f[7]+y+r)/2;feet=(f[5]+y)/2}}
  return geo[k]={top,chin:Math.round(chin),hip:Math.round(chin+(feet-chin)*.36),feet}}
 const breathe=(cv,ph)=>{const k=cv.dataset.k,o=POSE_C[k];if(!o||!o.c||cv._k!==k)return;
  const lv=Math.round((.5-.5*Math.cos(ph*TAU))*STEP);if(cv._br===lv)return;cv._br=lv;

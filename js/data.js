@@ -1,4 +1,6 @@
-const $=i=>document.getElementById(i);
+// 多視窗時（windows.js）同一個 id 可能出現在好幾個視窗，優先找作用中的（WNA）
+let WNA=null,WNB=[];
+const $=i=>{const e=document.getElementById(i);return e&&WNB.length&&!WNA.el.contains(e)&&WNB.some(w=>w.el.contains(e))&&WNA.el.querySelector('#'+i)||e};
 const F=Math.floor,R=Math.round,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick=a=>a[F(Math.random()*a.length)];
@@ -739,7 +741,7 @@ const EXP_J2=[14100000, 14900000, 15800000, 16600000, 17500000, 18600000, 195000
 // 等級上限：補充包擴充時改 LV_CAP，並在 EXP_B 後面補上新等級的經驗值（還沒補的等級先用最後一級每級 ×1.06 暫代）
 const LV_CAP=99;
 // 版本：存檔格式改變時 SAVE_V +1，並在 ui.js 的 MIGR 加一段轉換；GAME_VER 只用來顯示
-const GAME_VER='1.17.1',SAVE_V=16;
+const GAME_VER='1.25.0',SAVE_V=16;
 const bNext=(lv,reb)=>{const base=lv<=EXP_B.length?EXP_B[Math.max(1,lv)-1]:R(EXP_B[EXP_B.length-1]*1.06**(lv-EXP_B.length));return base};
 const hitsOf=(sk,lv)=>typeof sk.hits==='function'?sk.hits(lv):(sk.hits||1);
 const skMul=(sk,lv)=>sk.m[0]+sk.m[1]*lv, skSP=(sk,lv)=>R(sk.sp[0]+sk.sp[1]*lv);

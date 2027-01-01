@@ -7,7 +7,7 @@ const dfPre=()=>{sfImg('掉寶1');sfImg('掉寶2')};setTimeout(()=>{if(S&&S.set.
 // 這件掉落要不要演出：回傳種類，或空字串
 const dropKind=(k,nw)=>{const I=IT(k);return I.t==='card'?MON[I.mon].boss?'boss':nw?'card':'':I.uniq?'uniq':I.t==='eq'&&qOf(k)===4?'leg':''};
 function dropShow(o){if(dfQ.length>=6)dfQ.shift();dfQ.push(o);dropNext()}
-const dfReady=()=>!dfx&&dfQ.length&&S&&!document.hidden&&$('ov').hidden&&seen('scene');
+const dfReady=()=>!dfx&&dfQ.length&&S&&!document.hidden&&($('ov').hidden||winOK())&&seen('scene');
 function dropNext(){if(!dfReady())return;const o=dfQ.shift(),[tag,col]=DFX[o.kind],I=IT(o.k),card=I.t==='card',calm=RMQ.matches,sc=$('scene'),el=document.createElement('div');
  el.className='dfx '+o.kind;el.style.setProperty('--c',o.kind==='leg'?QC[4]:col);el.setAttribute('role','status');
  el.innerHTML=`<canvas aria-hidden="true"></canvas><div class="dfi${card?' cd':''}">${card?`<div class="dfc" style="--c:${CSC[I.cs]}">${cardPic(I.mon,1,90)}</div>`:itIcon(o.k,72)}</div><div class="dft"><small>${o.nw?'第一次收錄':tag}</small><b>${nm(o.k)}</b><span>${card?fxText(CARD_FX[I.mon]):I.uniq&&I.fx?fxText(I.fx):gi(o.k).aff.map(([c,v])=>fxText(affFx(c,v))).join('、')}</span></div>`;

@@ -258,7 +258,7 @@ let MAT_GRP=null;function matGrp(){if(MAT_GRP)return MAT_GRP;const at={},g={};
  for(const k in ITEMS)if(ITEMS[k].t==='mat'&&!ITEMS[k].rare){const a=at[k];if(!a)put('_other',k);else if(a.length>=5)put('_common',k);else a.forEach(id=>put(id,k))}
  for(const id in g)g[id].sort((a,b)=>ITEMS[a].price-ITEMS[b].price);return MAT_GRP={at,g}}
 let matOpen=false,matV=null;
-const sellable=()=>bagPlan().reduce((z,q)=>z+(q.r==='sell'?(IT(q.k).price||0)*q.n:0),0);
+const sellable=()=>bagPlan().reduce((z,q)=>z+(q.r==='sell'?matZ(q.k,q.n):0),0);
 // 倉庫滿格時的最高階保護清單：卡片、特有秘寶、傳說品質裝備、首領稀有材料（溢倉時絕不誤賣／誤拆）
 const isStorProtected=k=>{const it=IT(k);if(!it)return false;return it.t==='card'||!!it.uniq||!!it.rare||(it.t==='eq'&&qOf(k)>=4)};
 const canClearPlanItem=q=>q.pot?true:q.kr||q.up===2?!!S.stor[q.k]||storUsed()<storCap():q.r==='sell'||q.r==='salv'||(q.r==='stor'&&(!!S.stor[q.k]||storUsed()<storCap()||((S.set.storFull==='salv'||S.set.storFull==='sell')&&!isStorProtected(q.k))));
@@ -273,7 +273,7 @@ const ST_HI=.9,ST_LO=.8;
 function storTrim(){if(!S.set.storCl||storUsed()<=storCap()*ST_HI)return;const L=storOld().slice(0,Math.ceil(storUsed()-storCap()*ST_LO));if(!L.length)return;
  const o=salvage(L.map(k=>[k,S.stor[k]]),S.stor);if(Q)Q.trim=(Q.trim||0)+o.n;log('sys',`倉庫快滿了，分解了 ${o.n} 件過時的裝備，得到 ${gotTxt(o.got)}。`)}
 function tidyBag(plan){if(!plan)storTrim();let sn=0,sz=0,dn=0,full=0,ovf=0,upn=0,storStop=false;const pl=plan||bagPlan(),svL=pl.filter(q=>q.r==='salv').map(q=>[q.k,q.n]),ovSalv=[],sf=S.set.storFull||'salv';
- for(const q of pl){if(q.r==='sell'){const z=(IT(q.k).price||0)*q.n;sn+=q.n;sz+=z;sold(q.k,q.n,z);addItem(q.k,-q.n)}
+ for(const q of pl){if(q.r==='sell'){const z=sellZ(q.k,q.n);sn+=q.n;sz+=z;sold(q.k,q.n,z);addItem(q.k,-q.n)}
   else if(q.r==='stor'){const d=deposit(q.k,q.n,true);dn+=d;if(d)led('stor',bid(q.k),d);if(q.up===2)upn+=q.n;
    const rem=q.n-d;if(rem>0){
     if(q.kr||q.up===2||q.up&&sf!=='stop')full++;   // 倉庫滿了：比身上好的留在行囊，不賣也不拆
@@ -281,7 +281,7 @@ function tidyBag(plan){if(!plan)storTrim();let sn=0,sz=0,dn=0,full=0,ovf=0,upn=0
     else if(sf==='stop'){storStop=true;full++}
     else if((sf==='salv'||sf==='sell')&&!isStorProtected(q.k)){
      if(sf==='salv'&&canSalv(q.k)){ovSalv.push([q.k,rem]);ovf+=rem}
-     else if((IT(q.k).price||0)>0){const z=(IT(q.k).price||0)*rem;sn+=rem;sz+=z;ovf+=rem;sold(q.k,rem,z);addItem(q.k,-rem)}
+     else if((IT(q.k).price||0)>0){const z=sellZ(q.k,rem);sn+=rem;sz+=z;ovf+=rem;sold(q.k,rem,z);addItem(q.k,-rem)}
      else full++}
     else full++}}}
  const sv=salvage([...svL,...ovSalv]);
